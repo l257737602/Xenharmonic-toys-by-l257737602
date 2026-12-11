@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>交互式音程不协和度曲线生成器</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+    <div class="container mx-auto p-4 md:p-8">
+        <header class="text-center mb-8">
+            <h1 class="text-3xl md:text-4xl font-bold text-gray-900">音程不协和度曲线生成器</h1>
+            <p class="mt-2 text-md md:text-lg text-gray-600">基于 W. Sethares 的心理声学模型，探索音色与调律的关系。</p>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- 控制面板 -->
+            <div class="lg:col-span-1 bg-white p-6 rounded-xl shadow-lg h-fit">
+                <h2 class="text-2xl font-bold mb-6 border-b pb-3">控制参数</h2>
+                
+                <div class="space-y-6">
+                    <div>
+                        <label for="baseFreq" class="block text-sm font-medium text-gray-700">基频 (Hz)</label>
+                        <input type="number" id="baseFreq" value="256.00" class="mt-1 block w-full bg-gray-50 border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+                        <span class="text-xs text-gray-500">音符1的基频 (例如 C4: 256.00Hz)</span>
+                    </div>
+
+                    <div>
+                        <label for="numHarmonics" class="block text-sm font-medium text-gray-700">谐波数量: <span id="numHarmonicsLabel" class="font-bold text-indigo-600">8</span></label>
+                        <input type="range" id="numHarmonics" min="1" max="256" value="8" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                        <span class="text-xs text-gray-500">每个音符包含的谐波（泛音）数量</span>
+                    </div>
+
+                    <div>
+                        <label for="amplitudeDecay" class="block text-sm font-medium text-gray-700">振幅衰减率: <span id="amplitudeDecayLabel" class="font-bold text-indigo-600">0.88</span></label>
+                        <input type="range" id="amplitudeDecay" min="0.5" max="1.0" step="0.01" value="0.88" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                        <span class="text-xs text-gray-500">谐波振幅的衰减模型 (amp = decay^(n-1))</span>
+                    </div>
+                </div>
+
+                <div class="mt-8">
+                    <button id="recalculate" class="w-full bg-indigo-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors duration-200">
+                        重新计算并绘制
+                    </button>
+                </div>
+            </div>
+
+            <!-- 图表容器 -->
+            <div class="lg:col-span-2 bg-white p-4 md:p-6 rounded-xl shadow-lg">
+                <canvas id="dissonanceChart"></canvas>
+            </div>
+        </div>
+
+        <footer class="text-center mt-12 text-gray-500 text-sm">
+            <p>该模型实现了 Plomp-Levelt 和 Sethares 提出的感觉不协和度理论。</p>
+            <p>通过计算两个复音音色中所有谐波对之间的粗糙度总和来量化和谐程度。</p>
+        </footer>
+    </div>
+
+    <script>
+        // --- 模型核心：不协和度计算 ---
+
+        // Sethares模型中通过实验数据拟合的常数
+        const D_STAR = 0.24;
+        const S1 = 0.0207;
+        const S2 = 18.96;
+        const A1 = -3.51;
+        const A2 = -5.75;
+        const C1 = 5;
+        const C2 = -5;
+
+        /**
+         * 计算两个正弦波（分音）之间的感觉不协和度
+         * @param {number} f1 - 第一个分音的频率 (Hz)
+         * @param {number} f2 - 第二个分音的频率 (Hz)
+         * @param {number} amp1 - 第一个分音的振幅
+         * @param {number} amp2 - 第二个分音的振幅
+         * @returns {number} 这对分音之间的不协和度值
+         */
+        function calculatePairDissonance(f1, f2, amp1, amp2) {
+            const f_min = Math.min(f1, f2);
+            const f_max = Math.max(f1, f2);
+            
+            // 临界频带相关的尺度因子 's'
+            const s = D_STAR / (S1 * f_min + S2);
+            const f_diff = f_max - f_min;
+
+            const term1 = C1 * Math.exp(A1 * s * f_diff);
+            const term2 = C2 * Math.exp(A2 * s * f_diff);
+            
+            // 不协和度由振幅较小的分音决定
+            const amplitudeWeight = Math.min(amp1, amp2);
+            
+            return amplitudeWeight * (term1 + term2);
+        }
+
+        /**
+         * 计算由两个复音（具有指定的频谱）构成的音程的总不协和度
+         * @param {number} ratio - 频率比 (f2 / f1)
+         * @param {number} baseFreq - 音符1的基频
+         * @param {number} numHarmonics - 每个音符的谐波数量
+         * @param {number} amplitudeDecay - 谐波振幅的衰减率
+         * @returns {number} 总不协和度
+         */
+        function calculateTotalDissonance(ratio, baseFreq, numHarmonics, amplitudeDecay) {
+            const f1 = baseFreq;
+            const f2 = baseFreq * ratio;
+
+            // 1. 生成两个音符的频谱（频率和振幅）
+            const spectrum1 = [];
+            const spectrum2 = [];
+            for (let i = 1; i <= numHarmonics; i++) {
+                const amplitude = Math.pow(amplitudeDecay, i - 1);
+                spectrum1.push({ freq: f1 * i, amp: amplitude });
+                spectrum2.push({ freq: f2 * i, amp: amplitude });
+            }
+
+            let totalDissonance = 0;
+
+            // 2. 计算所有音符间谐波对的不协和度
+            for (let i = 0; i < numHarmonics; i++) {
+                for (let j = 0; j < numHarmonics; j++) {
+                    totalDissonance += calculatePairDissonance(
+                        spectrum1[i].freq, 
+                        spectrum2[j].freq, 
+                        spectrum1[i].amp, 
+                        spectrum2[j].amp
+                    );
+                }
+            }
+            
+            // 3. (可选但推荐) 计算每个音符内部的固有不协和度
+            for (let i = 0; i < numHarmonics; i++) {
+                for (let j = i + 1; j < numHarmonics; j++) {
+                    totalDissonance += calculatePairDissonance(
+                        spectrum1[i].freq, 
+                        spectrum1[j].freq, 
+                        spectrum1[i].amp, 
+                        spectrum1[j].amp
+                    );
+                    totalDissonance += calculatePairDissonance(
+                        spectrum2[i].freq, 
+                        spectrum2[j].freq, 
+                        spectrum2[i].amp, 
+                        spectrum2[j].amp
+                    );
+                }
+            }
+
+            return totalDissonance;
+        }
+
+
+        // --- UI 和图表绘制 ---
+        
+        const ui = {
+            baseFreq: document.getElementById('baseFreq'),
+            numHarmonics: document.getElementById('numHarmonics'),
+            numHarmonicsLabel: document.getElementById('numHarmonicsLabel'),
+            amplitudeDecay: document.getElementById('amplitudeDecay'),
+            amplitudeDecayLabel: document.getElementById('amplitudeDecayLabel'),
+            recalculateBtn: document.getElementById('recalculate'),
+            chartCanvas: document.getElementById('dissonanceChart')
+        };
+
+        let chartInstance = null;
+        
+        // 定义重要的音乐音程用于在图表上标注
+        const intervals = [
+            { name: 'm2', ratio: 16/15, label: 'm2 (16:15)', color: 'rgba(255, 99, 132, 0.7)' },
+            { name: 'M2', ratio: 9/8, label: 'M2 (9:8)', color: 'rgba(255, 159, 64, 0.7)' },
+            { name: 'm3', ratio: 6/5, label: 'm3 (6:5)', color: 'rgba(75, 192, 192, 0.9)' },
+            { name: 'M3', ratio: 5/4, label: 'M3 (5:4)', color: 'rgba(54, 162, 235, 0.9)' },
+            { name: 'P4', ratio: 4/3, label: 'P4 (4:3)', color: 'rgba(153, 102, 255, 0.9)' },
+            { name: 'Tritone', ratio: 7/5, label: 'Tritone (7:5)', color: 'rgba(255, 206, 86, 0.7)' },
+            { name: 'P5', ratio: 3/2, label: 'P5 (3:2)', color: 'rgba(23, 162, 74, 0.9)' },
+            { name: 'm6', ratio: 8/5, label: 'm6 (8:5)', color: 'rgba(202, 94, 21, 0.9)' },
+            { name: 'M6', ratio: 5/3, label: 'M6 (5:3)', color: 'rgba(102, 255, 153, 0.9)'},
+            { name: 'm7', ratio: 16/9, label: 'm7 (16:9)', color: 'rgba(1, 97, 192, 0.7)' },
+            { name: 'M7', ratio: 15/8, label: 'M7 (15:8)', color: 'rgba(255, 102, 204, 0.9)' },
+            { name: 'Octave', ratio: 2, color: 'rgba(70, 70, 70, 0.9)' }
+        ];
+
+        function ratioToCents(ratio) {
+            return 1200 * Math.log2(ratio);
+        }
+
+        /**
+         * 绘制不协和度曲线
+         */
+        function drawDissonanceCurve() {
+            const baseFreq = parseFloat(ui.baseFreq.value);
+            const numHarmonics = parseInt(ui.numHarmonics.value);
+            const amplitudeDecay = parseFloat(ui.amplitudeDecay.value);
+
+            if (isNaN(baseFreq)) {
+                alert('请输入有效的基频！');
+                return;
+            }
+
+            ui.recalculateBtn.textContent = '正在计算...';
+            ui.recalculateBtn.disabled = true;
+
+            // 使用setTimeout来防止UI冻结，让浏览器有机会渲染“正在计算”状态
+            setTimeout(() => {
+                const steps = 200; // 图表精细度
+                const data = [];
+                for (let i = 0; i <= steps; i++) {
+                    // 我们在对数（音分）尺度上均匀采样，以更好地展现音乐相关性
+                    const ratio = Math.pow(2, i / steps);
+                    const dissonance = calculateTotalDissonance(ratio, baseFreq, numHarmonics, amplitudeDecay);
+                    data.push({ x: ratioToCents(ratio), y: dissonance });
+                }
+
+                if (chartInstance) {
+                    chartInstance.destroy();
+                }
+
+                // 创建标注线
+                const annotations = {};
+                intervals.forEach(interval => {
+                    const cents = ratioToCents(interval.ratio);
+                    annotations[`line-${interval.name}`] = {
+                        type: 'line',
+                        xMin: cents,
+                        xMax: cents,
+                        borderColor: interval.color,
+                        borderWidth: 2,
+                        borderDash: [6, 6],
+                        label: {
+                            content: interval.label || interval.name,
+                            display: true,
+                            position: 'start',
+                            backgroundColor: interval.color,
+                            color: 'white',
+                            font: {
+                                size: 10
+                            }
+                        }
+                    };
+                });
+
+
+                const ctx = ui.chartCanvas.getContext('2d');
+                chartInstance = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        datasets: [{
+                            label: '总不协和度',
+                            data: data,
+                            borderColor: 'rgb(75, 192, 192)',
+                            backgroundColor: 'rgba(75, 192, 192, 0.1)',
+                            fill: true,
+                            tension: 0.4,
+                            pointRadius: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: {
+                            intersect: false,
+                            mode: 'index',
+                        },
+                        plugins: {
+                            title: {
+                                display: true,
+                                text: '音程不协和度曲线',
+                                font: { size: 18 }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    title: function(context) {
+                                        const cents = context[0].parsed.x;
+                                        const ratio = Math.pow(2, cents / 1200);
+                                        return `音分: ${cents.toFixed(2)} | 频率比: ${ratio.toFixed(4)}`;
+                                    },
+                                    label: function(context) {
+                                        return `不协和度: ${context.parsed.y.toFixed(4)}`;
+                                    }
+                                }
+                            },
+                            annotation: {
+                                annotations: annotations
+                            }
+                        },
+                        scales: {
+                            x: {
+                                type: 'linear',
+                                title: {
+                                    display: true,
+                                    text: '音程 (音分)',
+                                    font: { size: 14 }
+                                },
+                                min: 0,
+                                max: 1200,
+                            },
+                            y: {
+                                title: {
+                                    display: true,
+                                    text: '感觉不协和度 (任意单位)',
+                                    font: { size: 14 }
+                                },
+                                beginAtZero: true
+                            }
+                        }
+                    }
+                });
+                
+                ui.recalculateBtn.textContent = '重新计算并绘制';
+                ui.recalculateBtn.disabled = false;
+            }, 50); // 延迟50毫秒
+        }
+
+        // --- 事件监听器 ---
+        ui.recalculateBtn.addEventListener('click', drawDissonanceCurve);
+        
+        ui.numHarmonics.addEventListener('input', (e) => {
+            ui.numHarmonicsLabel.textContent = e.target.value;
+        });
+
+        ui.amplitudeDecay.addEventListener('input', (e) => {
+            ui.amplitudeDecayLabel.textContent = parseFloat(e.target.value).toFixed(2);
+        });
+
+        // 页面加载后立即绘制初始图表
+        window.addEventListener('load', drawDissonanceCurve);
+
+    </script>
+</body>
+</html>

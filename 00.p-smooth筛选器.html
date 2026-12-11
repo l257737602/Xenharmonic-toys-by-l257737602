@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="zh-cn">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>连续乘积最大素因数过滤器</title>
+<style>
+  :root { --bg:#0b1020; --card:#131a33; --acc:#6aa3ff; --txt:#e8eefc; --mut:#a7b3d9; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto; color:var(--txt); background:linear-gradient(180deg,#0b1020,#0c0f1f 40%,#0a0d1a);}
+  .wrap { max-width: 1100px; margin: 24px auto; padding: 0 16px; }
+  .card { background:var(--card); border:1px solid #1c2446; border-radius:16px; padding:20px; box-shadow: 0 8px 28px rgba(0,0,0,.35); }
+  h1 { margin:0 0 12px; font-size: 22px; }
+  p.hint { color:var(--mut); margin-top:6px; font-size:13px; }
+  .grid { display:grid; grid-template-columns: repeat(3,minmax(180px,1fr)); gap:12px; margin-top:16px; }
+  label { font-size:13px; color:var(--mut); margin-bottom:6px; display:block; }
+  input[type="number"] { width:100%; padding:10px 12px; border-radius:12px; border:1px solid #273055; background:#0e1530; color:var(--txt); outline:none; }
+  .actions { display:flex; gap:12px; flex-wrap: wrap; margin-top: 12px; }
+  button { cursor:pointer; border:none; padding:10px 14px; border-radius:12px; color:#0a1229; background:var(--acc); font-weight:700; }
+  button.sec { background:#223058; color:#e1e9ff; border:1px solid #2c3b6d; }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  .row { display:flex; align-items:center; gap:12px; margin-top:10px; }
+  .prog { flex:1; height:10px; background:#0f1633; border-radius:999px; overflow:hidden; border:1px solid #24305c; }
+  .bar { height:100%; width:0%; background:linear-gradient(90deg,#78a6ff,#b2ccff); }
+  .mono { background:#0b122c; border:1px solid #23305a; border-radius:12px; padding:10px; white-space:pre-wrap; word-break:break-all; max-height: 420px; overflow:auto; font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .stats { display:flex; gap:18px; flex-wrap:wrap; font-size:13px; color:#cdd7f3; }
+  .tag { background:#102048; border:1px solid #273665; color:#cfe0ff; padding:3px 8px; border-radius:999px; }
+  a.dl { color:#cfe0ff; text-decoration: underline; }
+  .warn { color:#ffd39c; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>找出所有满足 <code>maxPF(i·(i+1)) ≤ p</code> 的 <code>i ≤ n</code></h1>
+      <div class="grid">
+        <div>
+          <label for="n">上界 n（建议 ≤ 20,000,000）</label>
+          <input id="n" type="number" min="1" step="1" value="1000000" />
+        </div>
+        <div>
+          <label for="p">阈值 p（最大素因数上限）</label>
+          <input id="p" type="number" min="2" step="1" value="97" />
+        </div>
+        <div>
+          <label for="limit">显示条数上限（避免页面卡顿）</label>
+          <input id="limit" type="number" min="0" step="1" value="100000" />
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="run">开始计算</button>
+        <button id="stop" class="sec" disabled>停止</button>
+        <button id="clear" class="sec">清空输出</button>
+      </div>
+
+      <div class="row">
+        <div class="prog" aria-label="进度">
+          <div class="bar" id="bar"></div>
+        </div>
+        <div id="pct" style="width:70px; text-align:right;">0%</div>
+      </div>
+
+      <p class="hint">
+        算法：一次筛出 1..(n+1) 的最大素因数 <code>maxPF(x)</code>（改进埃氏筛 + TypedArray，O(n log log n) 时间，约 5·(n+2) 字节内存），然后判断每个 <code>i</code> 的 <code>max(maxPF(i), maxPF(i+1)) ≤ p</code>。<br>
+        <span class="warn">注意：</span>浏览器内存有限，过大的 <code>n</code> 会导致内存不足或页面变慢。若结果很多，页面只展示前若干条，同时提供完整下载。
+      </p>
+
+      <div class="stats" id="stats">
+        <span class="tag">状态：空闲</span>
+      </div>
+
+      <div class="actions" style="margin-top:10px;">
+        <a id="download" class="dl" href="javascript:void(0)" style="display:none;">下载全部结果（TXT）</a>
+      </div>
+
+      <div class="mono" id="out" aria-live="polite"></div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const runBtn = $('run');
+  const stopBtn = $('stop');
+  const clearBtn = $('clear');
+  const out = $('out');
+  const pct = $('pct');
+  const bar = $('bar');
+  const download = $('download');
+  const stats = $('stats');
+
+  let worker = null;
+  let chunks = [];
+  let totalMatches = 0;
+  let displayed = 0;
+  let startTime = 0;
+
+  function fmtNum(x){ return x.toLocaleString('en-US'); }
+
+  function setStatus(text){
+    stats.innerHTML = `<span class="tag">状态：${text}</span>` +
+      (totalMatches ? `<span class="tag">已匹配：${fmtNum(totalMatches)}</span>` : '') +
+      (displayed ? `<span class="tag">已展示：${fmtNum(displayed)}</span>` : '');
+  }
+
+  function resetUI() {
+    chunks = [];
+    totalMatches = 0;
+    displayed = 0;
+    out.textContent = '';
+    download.style.display = 'none';
+    bar.style.width = '0%';
+    pct.textContent = '0%';
+    setStatus('空闲');
+  }
+
+  clearBtn.addEventListener('click', resetUI);
+
+  function makeWorker() {
+    const code = `
+      // Web Worker: sieve max prime factor up to n+1, then stream valid i (1..n) with maxPF(i,i+1) ≤ p
+      function sieveMaxPF(limit) {
+        // maxPF[x] stores the largest prime factor of x
+        const maxPF = new Uint32Array(limit + 1);
+        if (limit >= 1) maxPF[1] = 1;
+
+        // Simple sieve to mark composites
+        const isComp = new Uint8Array(limit + 1);
+        const root = Math.floor(Math.sqrt(limit));
+        for (let q = 2; q <= root; q++) {
+          if (!isComp[q]) {
+            for (let m = q*q; m <= limit; m += q) isComp[m] = 1;
+          }
+        }
+        // For each prime q, set maxPF[m] = q for all multiples m
+        for (let q = 2; q <= limit; q++) {
+          if (!isComp[q]) {
+            for (let m = q; m <= limit; m += q) {
+              maxPF[m] = q; // larger primes overwrite smaller ones, leaving largest
+            }
+          }
+        }
+        return maxPF;
+      }
+
+      function now(){ return performance && performance.now ? performance.now() : Date.now(); }
+
+      self.onmessage = (ev) => {
+        const { n, p, softLimit } = ev.data;
+        const t0 = now();
+        // guardrails
+        if (!Number.isFinite(n) || !Number.isFinite(p) || n < 1 || p < 2) {
+          self.postMessage({ type:'error', message:'参数无效：需要 n≥1 且 p≥2。' });
+          return;
+        }
+        if (n > 20000000) {
+          self.postMessage({ type:'error', message:'为防止内存不足，n 需 ≤ 20,000,000（可自行修改源码放宽）。' });
+          return;
+        }
+
+        // Step 1: sieve maxPF up to n+1
+        self.postMessage({ type:'phase', phase:'构建最大素因数表', progress:0 });
+        const maxPF = sieveMaxPF(n + 1);
+
+        // Step 2: scan i and stream results
+        const chunk = [];
+        let emitted = 0;
+        let matches = 0;
+        const chunkEvery = 100000;     // send a batch every X scanned i
+        const flushEvery = 2000;       // or when batch length reaches Y
+        const t1 = now();
+        self.postMessage({ type:'phase', phase:'筛选满足条件的 i', progress:0, elapsedSieve:(t1-t0)/1000 });
+
+        for (let i = 1; i <= n; i++) {
+          const m = maxPF[i] > maxPF[i+1] ? maxPF[i] : maxPF[i+1];
+          if (m <= p) {
+            matches++;
+            chunk.push(i);
+            if (chunk.length >= flushEvery) {
+              self.postMessage({ type:'data', items: chunk.slice() });
+              chunk.length = 0;
+            }
+          }
+          emitted++;
+          if (emitted % chunkEvery === 0) {
+            self.postMessage({ type:'progress', scanned: emitted, total: n });
+          }
+          // cooperative yield (keeps worker responsive in some browsers)
+          if ((emitted & 0x3FFF) === 0) { /* no-op */ }
+        }
+        if (chunk.length) self.postMessage({ type:'data', items: chunk });
+
+        const t2 = now();
+        self.postMessage({
+          type:'done',
+          totalMatches: matches,
+          elapsedTotal: (t2 - t0)/1000,
+          elapsedScan: (t2 - t1)/1000
+        });
+      };
+    `;
+    const blob = new Blob([code], { type:'application/javascript' });
+    return new Worker(URL.createObjectURL(blob));
+  }
+
+  runBtn.addEventListener('click', () => {
+    const n = parseInt($('n').value, 10);
+    const p = parseInt($('p').value, 10);
+    const displayLimit = Math.max(0, parseInt($('limit').value, 10) || 0);
+
+    resetUI();
+
+    if (!Number.isFinite(n) || n < 1 || !Number.isFinite(p) || p < 2) {
+      setStatus('参数无效：需要 n≥1 且 p≥2');
+      return;
+    }
+
+    worker = makeWorker();
+    startTime = performance.now();
+    setStatus('准备中…');
+    runBtn.disabled = true;
+    stopBtn.disabled = false;
+
+    worker.onmessage = (ev) => {
+      const msg = ev.data;
+      if (msg.type === 'error') {
+        setStatus('错误：' + msg.message);
+        runBtn.disabled = false;
+        stopBtn.disabled = true;
+        worker.terminate(); worker = null;
+        return;
+      }
+      if (msg.type === 'phase') {
+        setStatus(msg.phase);
+        bar.style.width = msg.progress + '%';
+        pct.textContent = (msg.progress|0) + '%';
+        return;
+      }
+      if (msg.type === 'progress') {
+        const pctVal = Math.min(100, Math.floor(msg.scanned * 100 / msg.total));
+        bar.style.width = pctVal + '%';
+        pct.textContent = pctVal + '%';
+        setStatus('筛选中…');
+        return;
+      }
+      if (msg.type === 'data') {
+        totalMatches += msg.items.length;
+        // append to output (respect display limit)
+        if (displayed < displayLimit || displayLimit === 0) {
+          const remain = displayLimit === 0 ? msg.items.length : Math.max(0, displayLimit - displayed);
+          const toShow = displayLimit === 0 ? msg.items : msg.items.slice(0, remain);
+          if (toShow.length) {
+            const text = toShow.join(', ') + ', ';
+            out.textContent += text;
+            displayed += toShow.length;
+          }
+        }
+        // keep chunks for download
+        chunks.push(msg.items.join('\n'));
+        setStatus('筛选中…');
+        return;
+      }
+      if (msg.type === 'done') {
+        const dur = (performance.now() - startTime)/1000;
+        bar.style.width = '100%';
+        pct.textContent = '100%';
+        setStatus('完成（共 ' + fmtNum(msg.totalMatches) + ' 条，耗时 ' + msg.elapsedTotal.toFixed(2) + 's）');
+        // build downloadable file
+        const blob = new Blob([chunks.join('\n') + (chunks.length?'\n':'')], { type:'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        download.href = url;
+        download.download = `i_maxPF_le_${p}_n_${n}.txt`;
+        download.style.display = 'inline-block';
+        download.textContent = `下载全部结果（${fmtNum(msg.totalMatches)} 条）`;
+        // tidy
+        runBtn.disabled = false;
+        stopBtn.disabled = true;
+        worker.terminate(); worker = null;
+      }
+    };
+
+    worker.postMessage({ n, p });
+  });
+
+  stopBtn.addEventListener('click', () => {
+    if (worker) {
+      worker.terminate();
+      worker = null;
+      setStatus('已停止');
+      runBtn.disabled = false;
+      stopBtn.disabled = true;
+    }
+  });
+
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>分数逼近计算器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2em;
+        }
+        
+        .input-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 600;
+        }
+        
+        input[type="text"], input[type="number"], select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .radio-group {
+            display: flex;
+            gap: 20px;
+            margin-top: 8px;
+        }
+        
+        .radio-option {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        input[type="radio"] {
+            width: 18px;
+            height: 18px;
+        }
+        
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 14px 40px;
+            font-size: 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            display: block;
+            margin: 30px auto;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        .results {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        
+        .results h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.4em;
+        }
+        
+        .result-item {
+            padding: 10px;
+            margin-bottom: 8px;
+            background: white;
+            border-radius: 6px;
+            border-left: 4px solid #667eea;
+            transition: transform 0.2s;
+        }
+        
+        .result-item.dominated {
+            opacity: 0.4;
+            background: #fafafa;
+            border-left-color: #ccc;
+        }
+        
+        .result-item:hover {
+            transform: translateX(5px);
+        }
+        
+        .result-item.dominated:hover {
+            transform: translateX(2px);
+        }
+        
+        .fraction {
+            font-weight: bold;
+            color: #667eea;
+            font-size: 1.1em;
+        }
+        
+        .dominated .fraction {
+            color: #999;
+        }
+        
+        .distance {
+            color: #666;
+            margin-left: 15px;
+        }
+        
+        .dominated .distance {
+            color: #aaa;
+        }
+        
+        .error {
+            color: #e74c3c;
+            padding: 15px;
+            background: #fee;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+        
+        .info {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            color: #1976d2;
+        }
+        
+        .formula-info {
+            background: #fff3e0;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            color: #e65100;
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔢 分数逼近计算器</h1>
+        
+        <div class="info">
+            支持的UnicodeMath运算符：+ - * / ^ √ π e 以及括号运算
+        </div>
+        
+        <div class="formula-info">
+            📐 距离公式：线性距离 = 1200(x-y)，对数距离 = 1200log₂(x/y)<br>
+            💡 变浅的项表示存在分母更小且更精确的逼近值
+        </div>
+        
+        <div class="input-group">
+            <label for="expression">UnicodeMath算式：</label>
+            <input type="text" id="expression" placeholder="例如: √2, π/4, (1+√5)/2, 2^(1/3)" value="√2">
+        </div>
+        
+        <div class="input-group">
+            <label>距离类型：</label>
+            <div class="radio-group">
+                <div class="radio-option">
+                    <input type="radio" id="linear" name="distance" value="linear" checked>
+                    <label for="linear">线性距离</label>
+                </div>
+                <div class="radio-option">
+                    <input type="radio" id="log" name="distance" value="log">
+                    <label for="log">对数距离</label>
+                </div>
+            </div>
+        </div>
+        
+        <div class="input-group">
+            <label>算法选择：</label>
+            <div class="radio-group">
+                <div class="radio-option">
+                    <input type="radio" id="farey" name="algorithm" value="farey" checked>
+                    <label for="farey">法里树</label>
+                </div>
+                <div class="radio-option">
+                    <input type="radio" id="brute" name="algorithm" value="brute">
+                    <label for="brute">暴力查找</label>
+                </div>
+            </div>
+        </div>
+        
+        <div class="input-group">
+            <label for="maxDenom">最大分母：</label>
+            <input type="number" id="maxDenom" min="1" max="10000" value="100">
+        </div>
+        
+        <button onclick="calculate()">计算逼近值</button>
+        
+        <div id="results"></div>
+    </div>
+
+    <script>
+        // UnicodeMath表达式解析器
+        class ExpressionParser {
+            constructor(expr) {
+                this.expr = expr.replace(/\s/g, '');
+                this.pos = 0;
+            }
+            
+            parse() {
+                return this.parseExpression();
+            }
+            
+            parseExpression() {
+                let left = this.parseTerm();
+                
+                while (this.pos < this.expr.length) {
+                    const op = this.expr[this.pos];
+                    if (op === '+' || op === '-') {
+                        this.pos++;
+                        const right = this.parseTerm();
+                        left = op === '+' ? left + right : left - right;
+                    } else {
+                        break;
+                    }
+                }
+                
+                return left;
+            }
+            
+            parseTerm() {
+                let left = this.parseFactor();
+                
+                while (this.pos < this.expr.length) {
+                    const op = this.expr[this.pos];
+                    if (op === '*' || op === '/') {
+                        this.pos++;
+                        const right = this.parseFactor();
+                        left = op === '*' ? left * right : left / right;
+                    } else {
+                        break;
+                    }
+                }
+                
+                return left;
+            }
+            
+            parseFactor() {
+                let base = this.parsePrimary();
+                
+                if (this.pos < this.expr.length && this.expr[this.pos] === '^') {
+                    this.pos++;
+                    const exp = this.parseFactor();
+                    return Math.pow(base, exp);
+                }
+                
+                return base;
+            }
+            
+            parsePrimary() {
+                // 处理括号
+                if (this.expr[this.pos] === '(') {
+                    this.pos++;
+                    const val = this.parseExpression();
+                    if (this.expr[this.pos] === ')') {
+                        this.pos++;
+                    }
+                    return val;
+                }
+                
+                // 处理根号
+                if (this.expr[this.pos] === '√') {
+                    this.pos++;
+                    const val = this.parsePrimary();
+                    return Math.sqrt(val);
+                }
+                
+                // 处理常数
+                if (this.expr.substr(this.pos, 2) === 'pi' || this.expr[this.pos] === 'π') {
+                    this.pos += this.expr[this.pos] === 'π' ? 1 : 2;
+                    return Math.PI;
+                }
+                
+                if (this.expr[this.pos] === 'e') {
+                    this.pos++;
+                    return Math.E;
+                }
+                
+                // 处理负数
+                if (this.expr[this.pos] === '-') {
+                    this.pos++;
+                    return -this.parsePrimary();
+                }
+                
+                // 处理数字
+                let numStr = '';
+                while (this.pos < this.expr.length && 
+                       (this.expr[this.pos] >= '0' && this.expr[this.pos] <= '9' || 
+                        this.expr[this.pos] === '.')) {
+                    numStr += this.expr[this.pos];
+                    this.pos++;
+                }
+                
+                if (numStr === '') {
+                    throw new Error('解析错误：意外的字符 ' + this.expr[this.pos]);
+                }
+                
+                return parseFloat(numStr);
+            }
+        }
+        
+        // 计算最大公约数
+        function gcd(a, b) {
+            a = Math.abs(a);
+            b = Math.abs(b);
+            while (b) {
+                let t = b;
+                b = a % b;
+                a = t;
+            }
+            return a;
+        }
+        
+        // 简化分数
+        function simplifyFraction(num, den) {
+            const g = gcd(num, den);
+            return { num: num / g, den: den / g };
+        }
+        
+        // 计算距离
+        function calculateDistance(value, target, distanceType) {
+            if (distanceType === 'log') {
+                if (value === 0 || target === 0) return Infinity;
+                return 1200 * Math.log2(Math.abs(value / target));
+            } else {
+                return 1200 * (value - target);
+            }
+        }
+        
+        // 法里树算法
+        function fareyApproximation(target, maxDenom, distanceType) {
+            const results = [];
+            
+            // Stern-Brocot树遍历
+            let a = 0, b = 1; // 左边界 0/1
+            let c = 1, d = 1; // 右边界 1/1
+            
+            // 调整初始边界
+            if (target > 1) {
+                c = Math.floor(target) + 1;
+                d = 1;
+            }
+            
+            while (true) {
+                // 计算中位数（法里和）
+                let p = a + c;
+                let q = b + d;
+                
+                // 简化
+                const g = gcd(p, q);
+                p = p / g;
+                q = q / g;
+                
+                if (q > maxDenom) break;
+                
+                const value = p / q;
+                const distance = calculateDistance(value, target, distanceType);
+                
+                results.push({
+                    num: p,
+                    den: q,
+                    value: value,
+                    distance: distance,
+                    absDistance: Math.abs(distance)
+                });
+                
+                // 决定搜索方向
+                if (value < target) {
+                    a = p;
+                    b = q;
+                } else if (value > target) {
+                    c = p;
+                    d = q;
+                } else {
+                    break; // 找到精确值
+                }
+                
+                // 如果距离已经很小，可以提前结束
+                if (Math.abs(distance) < 1e-10) break;
+            }
+            
+            return results;
+        }
+        
+        // 暴力查找算法
+        function bruteForceApproximation(target, maxDenom, distanceType) {
+            const results = [];
+            
+            for (let den = 1; den <= maxDenom; den++) {
+                // 计算最接近的分子
+                const num = Math.round(target * den);
+                const value = num / den;
+                
+                // 简化分数
+                const simplified = simplifyFraction(num, den);
+                
+                // 只保留最简形式
+                if (simplified.den === den) {
+                    const distance = calculateDistance(value, target, distanceType);
+                    
+                    results.push({
+                        num: simplified.num,
+                        den: simplified.den,
+                        value: value,
+                        distance: distance,
+                        absDistance: Math.abs(distance)
+                    });
+                }
+            }
+            
+            return results;
+        }
+        
+        // 标记被支配的逼近值
+        function markDominated(results) {
+            for (let i = 0; i < results.length; i++) {
+                results[i].dominated = false;
+                
+                // 检查是否存在分母更小且更精确的逼近值
+                for (let j = 0; j < results.length; j++) {
+                    if (results[j].den < results[i].den && 
+                        results[j].absDistance < results[i].absDistance) {
+                        results[i].dominated = true;
+                        break;
+                    }
+                }
+            }
+            return results;
+        }
+        
+        function calculate() {
+            const expression = document.getElementById('expression').value;
+            const distanceType = document.querySelector('input[name="distance"]:checked').value;
+            const algorithm = document.querySelector('input[name="algorithm"]:checked').value;
+            const maxDenom = parseInt(document.getElementById('maxDenom').value);
+            
+            const resultsDiv = document.getElementById('results');
+            
+            try {
+                // 解析表达式
+                const parser = new ExpressionParser(expression);
+                const target = parser.parse();
+                
+                if (isNaN(target) || !isFinite(target)) {
+                    throw new Error('表达式计算结果无效');
+                }
+                
+                // 计算逼近值
+                let results;
+                if (algorithm === 'farey') {
+                    results = fareyApproximation(target, maxDenom, distanceType);
+                } else {
+                    results = bruteForceApproximation(target, maxDenom, distanceType);
+                }
+                
+                // 标记被支配的逼近值
+                results = markDominated(results);
+                
+                // 显示结果
+                let html = '<div class="results">';
+                html += `<h2>目标值: ${target.toFixed(10)}</h2>`;
+                html += `<h2>逼近结果 (${algorithm === 'farey' ? '法里树' : '暴力查找'}, ${distanceType === 'log' ? '对数' : '线性'}距离):</h2>`;
+                
+                results.forEach(r => {
+                    const distanceStr = !isFinite(r.distance) 
+                        ? '∞' 
+                        : r.distance.toFixed(6);
+                    
+                    const className = r.dominated ? 'result-item dominated' : 'result-item';
+                    
+                    html += `<div class="${className}">
+                        <span class="fraction">${r.num}/${r.den}</span> 
+                        = ${r.value.toFixed(10)}
+                        <span class="distance">距离: ${distanceStr}</span>
+                    </div>`;
+                });
+                
+                html += '</div>';
+                resultsDiv.innerHTML = html;
+                
+            } catch (error) {
+                resultsDiv.innerHTML = `<div class="error">错误: ${error.message}</div>`;
+            }
+        }
+        
+        // 回车键触发计算
+        document.getElementById('expression').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                calculate();
+            }
+        });
+    </script>
+</body>
+</html>

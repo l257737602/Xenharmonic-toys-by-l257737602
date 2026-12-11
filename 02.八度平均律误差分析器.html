@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>音律误差分析器 (Temperament Error Analyzer)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans SC', sans-serif;
+            background-color: #111827;
+            color: #d1d5db;
+        }
+        .input-label {
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: #9ca3af;
+            margin-bottom: 0.5rem;
+        }
+        .input-area, .select-area {
+            background-color: #1f2937;
+            border: 1px solid #374151;
+            color: #d1d5db;
+            border-radius: 0.5rem;
+            padding: 0.75rem;
+            width: 100%;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .input-area:focus, .select-area:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 2px #1e40af;
+        }
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            transition: background-color 0.2s;
+            cursor: pointer;
+            border: none;
+        }
+        .btn-primary {
+            background-color: #2563eb;
+            color: white;
+        }
+        .btn-primary:hover:not(:disabled) {
+            background-color: #1d4ed8;
+        }
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        #resultsTable th, #resultsTable td {
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid #374151;
+            text-align: right;
+        }
+        #resultsTable th:first-child, #resultsTable td:first-child {
+            text-align: left;
+        }
+        #resultsTable th {
+            background-color: #1f2937;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        #resultsTable th:hover {
+            background-color: #374151;
+        }
+        .spinner {
+            border: 4px solid #374151;
+            border-top: 4px solid #3b82f6;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-4xl mx-auto">
+        <header class="text-center mb-8">
+            <h1 class="text-3xl md:text-4xl font-bold text-white mb-2">音律误差分析器</h1>
+            <p class="text-md text-gray-400">寻找误差最小的最佳平均律 (n-EDO)</p>
+        </header>
+
+        <main class="space-y-6">
+            <!-- 音阶输入区 -->
+            <div class="bg-gray-800 p-6 rounded-lg shadow-lg">
+                <h2 class="text-xl font-semibold text-white mb-4">1. 输入音阶</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label for="scaleInput" class="input-label">手动输入 (每行一个音程)</label>
+                        <textarea id="scaleInput" class="input-area h-48" placeholder="示例:&#10;28/27&#10;32/27&#10;4/3&#10;3/2&#10;14/9&#10;16/9"></textarea>
+                    </div>
+                    <div>
+                        <label for="fileInput" class="input-label">或上传文件 (.scl)</label>
+                        <input type="file" id="fileInput" accept=".scl" class="input-area file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+                        <p class="text-xs text-gray-500 mt-2">上传文件后，内容会自动填充到左侧文本框。</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 参数设置区 -->
+            <div class="bg-gray-800 p-6 rounded-lg shadow-lg">
+                <h2 class="text-xl font-semibold text-white mb-4">2. 设置参数</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label for="nMaxInput" class="input-label">最大律制数 (n_MAX)</label>
+                        <input type="number" id="nMaxInput" value="100" class="input-area">
+                    </div>
+                    <div>
+                        <label for="sortCriteria" class="input-label">结果排序标准</label>
+                        <select id="sortCriteria" class="select-area">
+                            <option value="rmse">均方根误差 (RMSE)</option>
+                            <option value="maxError">最大绝对误差</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 控制与输出 -->
+            <div class="text-center">
+                <button id="calculateBtn" class="btn btn-primary">开始分析</button>
+            </div>
+
+            <div id="output" class="bg-gray-800 p-6 rounded-lg shadow-lg min-h-[100px]">
+                <h2 class="text-xl font-semibold text-white mb-4">3. 分析结果</h2>
+                <div id="loading" class="hidden flex flex-col items-center justify-center">
+                    <div class="spinner"></div>
+                    <p id="progressText" class="mt-4 text-gray-400">正在计算中...</p>
+                </div>
+                <div id="resultsContainer" class="overflow-x-auto">
+                    <table class="w-full text-left">
+                        <thead id="resultsHeader" class="hidden">
+                            <tr>
+                                <th data-sort="rank">排名</th>
+                                <th data-sort="n">律制 (n)</th>
+                                <th data-sort="rmse">均方根误差 (音分)</th>
+                                <th data-sort="maxError">最大误差 (音分)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="resultsBody"></tbody>
+                    </table>
+                    <p id="noResults" class="text-gray-500 hidden">在指定范围内未找到有效律制。</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const log2 = (n) => Math.log(n) / Math.log(2);
+
+        function parseScaleText(text) {
+            const lines = text.split('\n').map(line => line.trim()).filter(line => line && !line.startsWith('!'));
+            const ratios = [];
+            for (const line of lines) {
+                if (line.includes('/')) {
+                    const parts = line.split('/');
+                    const num = parseFloat(parts[0]);
+                    const den = parseFloat(parts[1]);
+                    if (!isNaN(num) && !isNaN(den) && den !== 0) {
+                        ratios.push(num / den);
+                    }
+                } else {
+                    const cents = parseFloat(line);
+                    if (!isNaN(cents)) {
+                        ratios.push(Math.pow(2, cents / 1200));
+                    }
+                }
+            }
+            return ratios.filter(r => Math.abs(r - 1.0) > 1e-9 && Math.abs(r - 2.0) > 1e-9);
+        }
+
+        function parseScl(fileContent) {
+            const lines = fileContent.split('\n').map(line => line.trim()).filter(line => line && !line.startsWith('!'));
+            const scaleLines = lines.slice(2);
+            return parseScaleText(scaleLines.join('\n'));
+        }
+
+        const scaleInput = document.getElementById('scaleInput');
+        const fileInput = document.getElementById('fileInput');
+        const nMaxInput = document.getElementById('nMaxInput');
+        const sortCriteria = document.getElementById('sortCriteria');
+        const calculateBtn = document.getElementById('calculateBtn');
+        const loading = document.getElementById('loading');
+        const progressText = document.getElementById('progressText');
+        const resultsHeader = document.getElementById('resultsHeader');
+        const resultsBody = document.getElementById('resultsBody');
+        const noResults = document.getElementById('noResults');
+
+        let allResults = [];
+        let currentSort = { key: 'rmse', order: 'asc' };
+
+        // 预填充我们讨论过的音阶
+        scaleInput.value = "28/27\n32/27\n4/3\n3/2\n14/9\n16/9";
+
+        fileInput.addEventListener('change', (event) => {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const ratios = parseScl(e.target.result);
+                scaleInput.value = ratios.map(r => r.toFixed(8)).join('\n');
+            };
+            reader.readAsText(file);
+        });
+
+        calculateBtn.addEventListener('click', () => {
+            calculateBtn.disabled = true;
+            calculateBtn.textContent = '分析中...';
+            loading.classList.remove('hidden');
+            resultsBody.innerHTML = '';
+            resultsHeader.classList.add('hidden');
+            noResults.classList.add('hidden');
+            setTimeout(runCalculation, 50);
+        });
+        
+        resultsHeader.addEventListener('click', (e) => {
+            const key = e.target.dataset.sort;
+            if (!key) return;
+            if (currentSort.key === key) {
+                currentSort.order = currentSort.order === 'asc' ? 'desc' : 'asc';
+            } else {
+                currentSort.key = key;
+                currentSort.order = 'asc';
+            }
+            sortAndDisplayResults();
+        });
+
+        function runCalculation() {
+            const nMax = parseInt(nMaxInput.value);
+            if (isNaN(nMax) || nMax <= 1) {
+                alert('n_MAX必须是大于1的整数。');
+                resetUi();
+                return;
+            }
+
+            const targetRatios = parseScaleText(scaleInput.value);
+            if (targetRatios.length === 0) {
+                alert('没有有效的音程用于计算。');
+                resetUi();
+                return;
+            }
+
+            allResults = [];
+            let n = 2;
+
+            function processChunk() {
+                const CHUNK_SIZE = 50;
+                const endN = Math.min(n + CHUNK_SIZE, nMax + 1);
+
+                for (; n < endN; n++) {
+                    const errorsInCents = [];
+                    for (const ratio of targetRatios) {
+                        const T = n * log2(ratio);
+                        const S = Math.round(T);
+                        const errorInSteps = S - T;
+                        const errorInCents = errorInSteps * (1200 / n);
+                        errorsInCents.push(errorInCents);
+                    }
+
+                    const squaredErrors = errorsInCents.map(e => e * e);
+                    const sumOfSquaredErrors = squaredErrors.reduce((a, b) => a + b, 0);
+                    const rmse = Math.sqrt(sumOfSquaredErrors / errorsInCents.length);
+
+                    const absErrors = errorsInCents.map(e => Math.abs(e));
+                    const maxError = Math.max(...absErrors);
+
+                    allResults.push({ n, rmse, maxError });
+                }
+
+                progressText.textContent = `正在分析中... ${n - 1} / ${nMax}`;
+
+                if (n <= nMax) {
+                    requestAnimationFrame(processChunk);
+                } else {
+                    currentSort.key = sortCriteria.value;
+                    currentSort.order = 'asc';
+                    sortAndDisplayResults();
+                    resetUi();
+                }
+            }
+            requestAnimationFrame(processChunk);
+        }
+
+        function sortAndDisplayResults() {
+            const key = currentSort.key;
+            const order = currentSort.order;
+            
+            allResults.sort((a, b) => {
+                if (a[key] < b[key]) return order === 'asc' ? -1 : 1;
+                if (a[key] > b[key]) return order === 'asc' ? 1 : -1;
+                return 0;
+            });
+            
+            displayResults();
+        }
+
+        function displayResults() {
+            loading.classList.add('hidden');
+            resultsBody.innerHTML = '';
+
+            if (allResults.length === 0) {
+                noResults.classList.remove('hidden');
+            } else {
+                resultsHeader.classList.remove('hidden');
+                allResults.forEach((res, index) => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td class="text-left">${index + 1}</td>
+                        <td class="text-left font-semibold text-white">${res.n}</td>
+                        <td>${res.rmse.toFixed(3)}</td>
+                        <td>${res.maxError.toFixed(3)}</td>
+                    `;
+                    resultsBody.appendChild(row);
+                });
+            }
+        }
+
+        function resetUi() {
+            calculateBtn.disabled = false;
+            calculateBtn.textContent = '开始分析';
+            loading.classList.add('hidden');
+        }
+
+    </script>
+
+</body>
+</html>

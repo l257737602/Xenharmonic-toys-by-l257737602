@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>律制简化查找器 (Temperament Simplification Finder)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans SC', sans-serif;
+            background-color: #111827;
+            color: #d1d5db;
+        }
+        .input-label {
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: #9ca3af;
+            margin-bottom: 0.5rem;
+        }
+        .input-area {
+            background-color: #1f2937;
+            border: 1px solid #374151;
+            color: #d1d5db;
+            border-radius: 0.5rem;
+            padding: 0.75rem;
+            width: 100%;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .input-area:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 2px #1e40af;
+        }
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            transition: background-color 0.2s;
+            cursor: pointer;
+            border: none;
+        }
+        .btn-primary {
+            background-color: #2563eb;
+            color: white;
+        }
+        .btn-primary:hover {
+            background-color: #1d4ed8;
+        }
+        .btn-secondary {
+            background-color: #4b5563;
+            color: white;
+        }
+        .btn-secondary:hover {
+            background-color: #374151;
+        }
+        #resultsTable th, #resultsTable td {
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid #374151;
+        }
+        #resultsTable th {
+            text-align: left;
+            background-color: #1f2937;
+            font-weight: 600;
+        }
+        .spinner {
+            border: 4px solid #374151;
+            border-top: 4px solid #3b82f6;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-4xl mx-auto">
+        <header class="text-center mb-8">
+            <h1 class="text-3xl md:text-4xl font-bold text-white mb-2">律制简化查找器</h1>
+            <p class="text-md text-gray-400">根据您的算法，寻找可被简化的平均律 (n-EDO)</p>
+        </header>
+
+        <main class="space-y-6">
+            <!-- 音阶输入区 -->
+            <div class="bg-gray-800 p-6 rounded-lg shadow-lg">
+                <h2 class="text-xl font-semibold text-white mb-4">1. 输入音阶</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label for="scaleInput" class="input-label">手动输入 (每行一个音程)</label>
+                        <textarea id="scaleInput" class="input-area h-48" placeholder="示例:&#10;28/27&#10;32/27&#10;4/3&#10;3/2&#10;14/9&#10;16/9"></textarea>
+                    </div>
+                    <div>
+                        <label for="fileInput" class="input-label">或上传文件 (.scl)</label>
+                        <input type="file" id="fileInput" accept=".scl" class="input-area file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+                        <p class="text-xs text-gray-500 mt-2">上传文件后，内容会自动填充到左侧文本框。</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 参数设置区 -->
+            <div class="bg-gray-800 p-6 rounded-lg shadow-lg">
+                <h2 class="text-xl font-semibold text-white mb-4">2. 设置参数</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label for="nMaxInput" class="input-label">最大律制数 (n_MAX)</label>
+                        <input type="number" id="nMaxInput" value="200" class="input-area">
+                    </div>
+                    <div>
+                        <label for="intervalsToConsider" class="input-label">指定要计算的音程 (r)</label>
+                        <textarea id="intervalsToConsider" class="input-area h-24" placeholder="留空则使用左侧音阶的所有音程(自动排除1/1和2/1)。&#10;若填写，则只使用此处指定的音程。"></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 控制与输出 -->
+            <div class="text-center">
+                <button id="calculateBtn" class="btn btn-primary">开始计算</button>
+                <button id="clearBtn" class="btn btn-secondary ml-4">清除</button>
+            </div>
+
+            <div id="output" class="bg-gray-800 p-6 rounded-lg shadow-lg min-h-[100px]">
+                <h2 class="text-xl font-semibold text-white mb-4">3. 计算结果</h2>
+                <div id="loading" class="hidden flex flex-col items-center justify-center">
+                    <div class="spinner"></div>
+                    <p id="progressText" class="mt-4 text-gray-400">正在计算中...</p>
+                </div>
+                <div id="resultsContainer">
+                    <table class="w-full text-left">
+                        <thead id="resultsHeader" class="hidden">
+                            <tr>
+                                <th>原始律制 (n)</th>
+                                <th>最大公约数 (g)</th>
+                                <th>简化律制 (m = n/g)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="resultsBody"></tbody>
+                    </table>
+                    <p id="noResults" class="text-gray-500 hidden">在指定范围内未找到可简化的律制。</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // --- 核心工具函数 ---
+        const log2 = (n) => Math.log(n) / Math.log(2);
+        
+        // 计算两个数的最大公约数
+        const gcd = (a, b) => {
+            a = Math.abs(a);
+            b = Math.abs(b);
+            while (b) {
+                [a, b] = [b, a % b];
+            }
+            return a;
+        };
+
+        // 计算一个数组的最大公约数
+        const arrayGcd = (arr) => {
+            if (!arr || arr.length === 0) return 1;
+            // 过滤掉0，因为gcd(x, 0) = x，会影响结果
+            const filteredArr = arr.filter(n => n !== 0);
+            if (filteredArr.length === 0) return 1; // 如果全是0，返回1
+
+            let result = filteredArr[0];
+            for (let i = 1; i < filteredArr.length; i++) {
+                result = gcd(result, filteredArr[i]);
+                if (result === 1) return 1; // 提前退出以提高性能
+            }
+            return result;
+        };
+
+        // --- 解析函数 ---
+        
+        // 解析音阶文本
+        function parseScaleText(text) {
+            const lines = text.split('\n').map(line => line.trim()).filter(line => line && !line.startsWith('!'));
+            const ratios = [];
+            for (const line of lines) {
+                if (line.includes('/')) {
+                    const parts = line.split('/');
+                    const num = parseFloat(parts[0]);
+                    const den = parseFloat(parts[1]);
+                    if (!isNaN(num) && !isNaN(den) && den !== 0) {
+                        ratios.push(num / den);
+                    }
+                } else {
+                    const cents = parseFloat(line);
+                    if (!isNaN(cents)) {
+                        ratios.push(Math.pow(2, cents / 1200));
+                    }
+                }
+            }
+            return ratios;
+        }
+        
+        // 解析.scl文件内容
+        function parseScl(fileContent) {
+            const lines = fileContent.split('\n').map(line => line.trim()).filter(line => line && !line.startsWith('!'));
+            // 跳过描述和音阶音数行
+            const scaleLines = lines.slice(2);
+            return parseScaleText(scaleLines.join('\n'));
+        }
+
+        // --- DOM 元素 ---
+        const scaleInput = document.getElementById('scaleInput');
+        const fileInput = document.getElementById('fileInput');
+        const nMaxInput = document.getElementById('nMaxInput');
+        const intervalsToConsider = document.getElementById('intervalsToConsider');
+        const calculateBtn = document.getElementById('calculateBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const loading = document.getElementById('loading');
+        const progressText = document.getElementById('progressText');
+        const resultsContainer = document.getElementById('resultsContainer');
+        const resultsHeader = document.getElementById('resultsHeader');
+        const resultsBody = document.getElementById('resultsBody');
+        const noResults = document.getElementById('noResults');
+
+        // --- 事件监听 ---
+        
+        // 文件上传监听
+        fileInput.addEventListener('change', (event) => {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const content = e.target.result;
+                const ratios = parseScl(content);
+                // 将解析出的纯律比率格式化后填入文本框
+                scaleInput.value = ratios.map(r => {
+                    // 尝试还原为简单分数，这里用一个简化版逻辑
+                    // 实际应用中可能需要更复杂的分数还原算法
+                    return r.toFixed(6); 
+                }).join('\n');
+            };
+            reader.readAsText(file);
+        });
+
+        // 清除按钮
+        clearBtn.addEventListener('click', () => {
+            scaleInput.value = '';
+            fileInput.value = '';
+            nMaxInput.value = '200';
+            intervalsToConsider.value = '';
+            resultsBody.innerHTML = '';
+            resultsHeader.classList.add('hidden');
+            noResults.classList.add('hidden');
+        });
+
+        // 计算按钮
+        calculateBtn.addEventListener('click', () => {
+            // 禁用按钮防止重复点击
+            calculateBtn.disabled = true;
+            calculateBtn.textContent = '计算中...';
+            
+            // 显示加载动画
+            loading.classList.remove('hidden');
+            resultsBody.innerHTML = '';
+            resultsHeader.classList.add('hidden');
+            noResults.classList.add('hidden');
+
+            // 使用setTimeout让UI有机会更新，防止长时间计算导致页面卡死
+            setTimeout(runCalculation, 50);
+        });
+        
+        // --- 主计算逻辑 ---
+        function runCalculation() {
+            const nMax = parseInt(nMaxInput.value);
+            if (isNaN(nMax) || nMax <= 1) {
+                alert('n_MAX必须是大于1的整数。');
+                resetUi();
+                return;
+            }
+
+            let primaryRatios = parseScaleText(scaleInput.value);
+            let considerationRatios = parseScaleText(intervalsToConsider.value);
+
+            let targetRatios;
+            if (considerationRatios.length > 0) {
+                targetRatios = considerationRatios;
+            } else {
+                // 如果r区为空，则使用音阶区的所有音程，并自动排除1/1和2/1
+                targetRatios = primaryRatios.filter(r => Math.abs(r - 1.0) > 1e-9 && Math.abs(r - 2.0) > 1e-9);
+            }
+            
+            if (targetRatios.length === 0) {
+                alert('没有有效的音程用于计算。请在音阶区或r区输入音程。');
+                resetUi();
+                return;
+            }
+
+            let results = [];
+            let n = 2;
+
+            function processChunk() {
+                const CHUNK_SIZE = 50; // 每次处理的n的数量
+                const endN = Math.min(n + CHUNK_SIZE, nMax + 1);
+
+                for (; n < endN; n++) {
+                    const S = [];
+                    for (const ratio of targetRatios) {
+                        const T = n * log2(ratio);
+                        S.push(Math.round(T));
+                    }
+                    
+                    const g = arrayGcd(S);
+
+                    if (g > 1) {
+                        results.push({ n: n, g: g, m: n / g });
+                    }
+                }
+
+                // 更新进度条
+                progressText.textContent = `正在计算中... ${n - 1} / ${nMax}`;
+
+                if (n <= nMax) {
+                    // 继续处理下一块
+                    requestAnimationFrame(processChunk);
+                } else {
+                    // 计算完成
+                    displayResults(results);
+                    resetUi();
+                }
+            }
+            
+            requestAnimationFrame(processChunk);
+        }
+
+        // --- UI更新函数 ---
+
+        function displayResults(results) {
+            loading.classList.add('hidden');
+            if (results.length === 0) {
+                noResults.classList.remove('hidden');
+            } else {
+                resultsHeader.classList.remove('hidden');
+                results.forEach(res => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${res.n}</td>
+                        <td>${res.g}</td>
+                        <td>${res.m}</td>
+                    `;
+                    resultsBody.appendChild(row);
+                });
+            }
+        }
+
+        function resetUi() {
+            calculateBtn.disabled = false;
+            calculateBtn.textContent = '开始计算';
+            loading.classList.add('hidden');
+        }
+
+    </script>
+
+</body>
+</html>

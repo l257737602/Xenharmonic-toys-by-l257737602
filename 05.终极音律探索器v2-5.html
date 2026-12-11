@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>终极音律探索器 v2.5 (The Ultimate Temperament Explorer)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', 'Noto Sans SC', sans-serif; background-color: #111827; color: #d1d5db; }
+        .section-container { background-color: #1f2937; border: 1px solid #374151; border-radius: 0.75rem; padding: 1.5rem; }
+        .input-label { font-size: 0.875rem; font-weight: 500; color: #9ca3af; margin-bottom: 0.5rem; display: block; text-align: left; }
+        .input-area, .select-area { background-color: #111827; border: 1px solid #4b5563; color: #d1d5db; border-radius: 0.5rem; padding: 0.75rem; width: 100%; }
+        .input-area:focus, .select-area:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 2px #1e40af; }
+        .btn { padding: 0.75rem 1.5rem; border-radius: 0.5rem; font-weight: 600; transition: all 0.2s; cursor: pointer; border: none; text-align: center; }
+        .btn-sm { padding: 0.25rem 0.75rem; font-size: 0.75rem; }
+        .btn-primary { background-color: #2563eb; color: white; }
+        .btn-primary:hover:not(:disabled) { background-color: #1d4ed8; }
+        .btn-secondary { background-color: #4f46e5; color: white; }
+        .btn-secondary:hover:not(:disabled) { background-color: #4338ca; }
+        .btn-danger { background-color: #dc2626; color: white; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-copy { background-color: #374151; color: #d1d5db; font-size: 0.75rem; padding: 0.25rem 0.75rem; }
+        .btn-copy:hover { background-color: #4b5563; }
+        #resultsTable th, #resultsTable td { padding: 0.75rem 1rem; border-bottom: 1px solid #374151; text-align: right; white-space: nowrap; font-size: 0.875rem; }
+        #resultsTable th:first-child, #resultsTable td:first-child { text-align: left; }
+        #resultsTable th { background-color: #111827; font-weight: 600; cursor: pointer; position: sticky; top: 0; white-space: normal; vertical-align: middle; }
+        #resultsTable th:hover { background-color: #374151; }
+        .spinner { border: 4px solid #374151; border-top: 4px solid #3b82f6; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .checkbox-label { display: flex; align-items: center; color: #d1d5db; font-size: 0.875rem; }
+        .checkbox { width: 1rem; height: 1rem; margin-right: 0.5rem; background-color: #111827; border: 1px solid #4b5563; border-radius: 0.25rem; }
+        .checkbox:checked { background-color: #3b82f6; }
+        #columnToggleDropdown { position: absolute; right: 0; top: 100%; background-color: #1f2937; border: 1px solid #374151; border-radius: 0.5rem; padding: 0.75rem; z-index: 10; min-width: 24rem; }
+    </style>
+    <style id="dynamic-column-styles"></style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-screen-2xl mx-auto">
+        <header class="text-center mb-8">
+            <h1 class="text-3xl md:text-4xl font-bold text-white mb-2">终极音律探索器 v2.5</h1>
+            <p class="text-md text-gray-400">The Ultimate Temperament Explorer</p>
+        </header>
+
+        <main class="space-y-8">
+            <div id="module1" class="section-container">
+                <h2 class="text-2xl font-bold text-white mb-6">模块一：广义探索器</h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <div class="space-y-2"><div class="flex justify-between items-center"><label for="targetIntervals" class="input-label !mb-0">1. 目标音程集</label><div class="flex gap-2"><button id="copyM1toM2" class="btn btn-copy">复制到 M2</button><button id="copyM1toM3" class="btn btn-copy">复制到 M3</button></div></div><textarea id="targetIntervals" class="input-area h-96" placeholder="例如:&#10;3/2&#10;5/4&#10;203.91"></textarea></div>
+                    <div class="space-y-6">
+                        <div><label for="searchMode" class="input-label">2. 搜索模式</label><select id="searchMode" class="select-area"><option value="generalized-edo">广义 n-EDO (四重循环)</option><option value="mapping-search">等分映射搜索</option></select></div>
+                        <div id="params-generalized-edo" class="space-y-4">
+                            <fieldset class="border border-gray-600 p-4 rounded-lg">
+                                <legend class="text-sm font-medium px-2">周期 Period (p/q) 范围</legend>
+                                <div class="space-y-3 mt-2">
+                                    <div class="grid grid-cols-[auto,1fr,auto,1fr] items-center gap-3"><label for="p_min" class="font-mono text-lg">p</label><input type="number" id="p_min" value="2" class="input-area text-center"><span class="text-gray-500">to</span><input type="number" id="p_max" value="2" class="input-area text-center"></div>
+                                    <div class="grid grid-cols-[auto,1fr,auto,1fr] items-center gap-3"><label for="q_min" class="font-mono text-lg">q</label><input type="number" id="q_min" value="1" class="input-area text-center"><span class="text-gray-500">to</span><input type="number" id="q_max" value="1" class="input-area text-center"></div>
+                                </div>
+                            </fieldset>
+                            <fieldset class="border border-gray-600 p-4 rounded-lg">
+                                <legend class="text-sm font-medium px-2">分割 Division (m/n) 范围</legend>
+                                <div class="space-y-3 mt-2">
+                                    <div class="grid grid-cols-[auto,1fr,auto,1fr] items-center gap-3"><label for="m_min" class="font-mono text-lg">m</label><input type="number" id="m_min" value="1" class="input-area text-center"><span class="text-gray-500">to</span><input type="number" id="m_max" value="1" class="input-area text-center"></div>
+                                    <div class="grid grid-cols-[auto,1fr,auto,1fr] items-center gap-3"><label for="n_min" class="font-mono text-lg">n</label><input type="number" id="n_min" value="12" class="input-area text-center"><span class="text-gray-500">to</span><input type="number" id="n_max" value="53" class="input-area text-center"></div>
+                                </div>
+                            </fieldset>
+                            <div class="grid grid-cols-2 gap-4 pt-2"><label class="checkbox-label"><input type="checkbox" id="simplestPq" class="checkbox" checked>仅最简周期分数(p/q)</label><label class="checkbox-label"><input type="checkbox" id="simplestMn" class="checkbox" checked>仅最简分割分数(m/n)</label></div>
+                        </div>
+                        <div id="params-mapping-search" class="hidden space-y-4">
+                             <div><label for="anchorInterval" class="input-label">锚定音程 (如 28/27)</label><input type="text" id="anchorInterval" value="28/27" class="input-area"></div>
+                             <div><label for="maxAnchorSteps" class="input-label">最大锚定步数 (i_MAX)</label><input type="number" id="maxAnchorSteps" value="100" class="input-area"></div>
+                            <label class="checkbox-label"><input type="checkbox" id="coprimeMapping" class="checkbox" checked>仅显示互素映射</label>
+                        </div>
+                    </div>
+                    <div class="space-y-6 flex flex-col">
+                        <div><label class="input-label">3. 步长范围过滤器 (音分)</label><div class="flex items-center gap-2"><input type="number" id="minStepCents" value="5" class="input-area text-center" placeholder="Min"><span>to</span><input type="number" id="maxStepCents" value="250" class="input-area text-center" placeholder="Max"></div></div>
+                        <div><label for="sortCriteria" class="input-label">4. 结果排序标准</label><select id="sortCriteria" class="select-area"><option value="rmse_cents">均方根误差(音分)</option><option value="max_err_cents">最大误差(音分)</option><option value="rmse_steps">均方根误差(步数)</option><option value="max_err_steps">最大误差(步数)</option></select></div>
+                        <div><label for="displayLimit" class="input-label">5. 仅展示前N个结果</label><input type="number" id="displayLimit" value="500" class="input-area text-center"></div>
+                        <div class="flex-grow"></div>
+                        <div class="pt-2"><button id="explorerBtn" class="btn btn-primary w-full text-lg">开始探索</button></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="module2" class="section-container">
+                 <h2 class="text-2xl font-bold text-white mb-6">模块二：映射优化器</h2>
+                 <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div class="space-y-6">
+                        <div><div class="flex justify-between items-center mb-2"><label for="optimizerIntervals" class="input-label !mb-0">1. 目标音程集</label><div class="flex gap-2"><button id="copyM2toM1" class="btn btn-copy">复制到 M1</button><button id="copyM2toM3" class="btn btn-copy">复制到 M3</button></div></div><textarea id="optimizerIntervals" class="input-area h-32"></textarea></div>
+                        <div><label class="input-label">2. 映射生成元 g = (p/q)^(m/n)</label><div class="flex items-center gap-4"><span class="text-2xl text-gray-400">(</span><div class="flex items-center gap-2"><input type="number" id="optimizer_p" value="2" class="input-area text-center" placeholder="p"> / <input type="number" id="optimizer_q" value="1" class="input-area text-center" placeholder="q"></div><span class="text-2xl text-gray-400">)</span><span class="text-lg text-gray-400">^</span><span class="text-2xl text-gray-400">(</span><div class="flex items-center gap-2"><input type="number" id="optimizer_m" value="1" class="input-area text-center" placeholder="m"> / <input type="number" id="optimizer_n" value="12" class="input-area text-center" placeholder="n"></div><span class="text-2xl text-gray-400">)</span></div></div>
+                        <div><label for="optimizerGoal" class="input-label">3. 优化目标</label><select id="optimizerGoal" class="select-area"><option value="rmse_cents">最小化 RMSE (音分)</option><option value="max_err_cents">最小化 最大误差 (音分)</option><option value="rmse_steps">最小化 RMSE (步数)</option><option value="max_err_steps">最小化 最大误差 (步数)</option></select></div>
+                        <div class="pt-2"><button id="optimizerBtn" class="btn btn-secondary w-full text-lg">计算最优解</button></div>
+                    </div>
+                    <div>
+                        <div id="optimizerOutput" class="mt-4 space-y-3 hidden pt-4 border-t border-gray-700 md:border-none md:pt-0">
+                            <div class="flex justify-between items-baseline"><span class="text-gray-400">最优步长 (音分):</span><span id="optimalStep" class="text-2xl font-bold text-green-400"></span></div>
+                            <div class="pt-2 space-y-2">
+                                <p class="text-gray-400 text-sm mb-2">在此最优步长下的详细信息:</p>
+                                <div class="flex justify-between items-baseline text-sm"><span class="text-gray-400">均方根误差 (音分):</span><span id="optimizerRmseCents" class="font-mono text-white"></span></div>
+                                <div class="flex justify-between items-baseline text-sm"><span class="text-gray-400">最大误差 (音分):</span><span id="optimizerMaxErrorCents" class="font-mono text-white"></span></div>
+                                <div class="flex justify-between items-baseline text-sm"><span class="text-gray-400">均方根误差 (步数):</span><span id="optimizerRmseSteps" class="font-mono text-white"></span></div>
+                                <div class="flex justify-between items-baseline text-sm"><span class="text-gray-400">最大误差 (步数):</span><span id="optimizerMaxErrorSteps" class="font-mono text-white"></span></div>
+                                <div class="flex justify-between items-baseline text-sm"><span class="text-gray-400">折合 EDO:</span><span id="optimizerEdo" class="font-mono text-white"></span></div>
+                                <div class="flex justify-between items-baseline text-sm"><span class="text-gray-400">MIDI 音域 (八度):</span><span id="optimizerMidiRange" class="font-mono text-white"></span></div>
+                                <div class="flex justify-between items-baseline text-sm"><span class="text-gray-400">最大音分误差来源:</span><span id="optimizerMaxErrCentsSource" class="font-mono text-white text-right"></span></div>
+                                <div class="flex justify-between items-baseline text-sm"><span class="text-gray-400">最大步数误差来源:</span><span id="optimizerMaxErrStepsSource" class="font-mono text-white text-right"></span></div>
+                            </div>
+                        </div>
+                    </div>
+                 </div>
+            </div>
+
+            <div id="module3" class="section-container">
+                <h2 class="text-2xl font-bold text-white mb-6">模块三：连续步长优化器</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div class="space-y-6">
+                        <div><div class="flex justify-between items-center mb-2"><label for="continuousIntervals" class="input-label !mb-0">1. 目标音程集</label><div class="flex gap-2"><button id="copyM3toM1" class="btn btn-copy">复制到 M1</button><button id="copyM3toM2" class="btn btn-copy">复制到 M2</button></div></div><textarea id="continuousIntervals" class="input-area h-48"></textarea></div>
+                        <div><label class="input-label">2. 步长搜索范围 (音分)</label><div class="flex items-center gap-2"><input type="number" id="continuous_minStep" value="5" class="input-area text-center"><span>to</span><input type="number" id="continuous_maxStep" value="250" class="input-area text-center"></div></div>
+                        <div><label for="continuous_precision" class="input-label">3. 搜索精度</label><input type="number" id="continuous_precision" value="0.001" step="0.0001" class="input-area text-center"></div>
+                        <div><label for="continuous_optimizerGoal" class="input-label">4. 优化目标</label><select id="continuous_optimizerGoal" class="select-area"><option value="max_err_cents">最小化 最大误差 (音分)</option><option value="rmse_cents">最小化 RMSE (音分)</option><option value="max_err_steps">最小化 最大误差 (步数)</option><option value="rmse_steps">最小化 RMSE (步数)</option></select></div>
+                    </div>
+                    <div class="flex flex-col space-y-4">
+                         <button id="continuousBtn" class="btn btn-primary w-full text-lg">开始高精度搜索</button>
+                         <div id="continuousLoading" class="hidden flex-col items-center justify-center p-8"><div class="spinner"></div><p id="continuousLoadingText" class="mt-4 text-gray-400 text-sm"></p></div>
+                         <div id="continuousOutput" class="mt-4 space-y-3 hidden pt-4 border-t border-gray-700">
+                             <div class="flex justify-between items-baseline"><span class="text-gray-400">最优步长 (音分):</span><span id="continuousOptimalStep" class="text-2xl font-bold text-green-400"></span></div>
+                            <div class="pt-2 space-y-2">
+                                <p class="text-gray-400 text-sm mb-2">在此最优步长下的详细信息:</p>
+                                <div class="flex justify-between items-baseline text-sm"><span class="text-gray-400">均方根误差 (音分):</span><span id="continuousRmseCents" class="font-mono text-white"></span></div>
+                                <div class="flex justify-between items-baseline text-sm"><span class="text-gray-400">最大误差 (音分):</span><span id="continuousMaxErrorCents" class="font-mono text-white"></span></div>
+                                <div class="flex justify-between items-baseline text-sm"><span class="text-gray-400">均方根误差 (步数):</span><span id="continuousRmseSteps" class="font-mono text-white"></span></div>
+                                <div class="flex justify-between items-baseline text-sm"><span class="text-gray-400">最大误差 (步数):</span><span id="continuousMaxErrorSteps" class="font-mono text-white"></span></div>
+                                <div class="flex justify-between items-baseline text-sm"><span class="text-gray-400">折合 EDO:</span><span id="continuousEdo" class="font-mono text-white"></span></div>
+                                <div class="flex justify-between items-baseline text-sm"><span class="text-gray-400">MIDI 音域 (八度):</span><span id="continuousMidiRange" class="font-mono text-white"></span></div>
+                                <div class="flex justify-between items-baseline text-sm"><span class="text-gray-400">最大音分误差来源:</span><span id="continuousMaxErrCentsSource" class="font-mono text-white text-right"></span></div>
+                                <div class="flex justify-between items-baseline text-sm"><span class="text-gray-400">最大步数误差来源:</span><span id="continuousMaxErrStepsSource" class="font-mono text-white text-right"></span></div>
+                            </div>
+                         </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="resultsModule" class="section-container hidden">
+                <div class="flex justify-between items-center mb-4"><h2 class="text-2xl font-bold text-white">探索结果</h2><div class="relative"><button id="toggleColumnsBtn" class="btn btn-secondary text-sm py-2 px-4">显示/隐藏列</button><div id="columnToggleDropdown" class="hidden"><div class="flex justify-end gap-2 mb-3 border-b border-gray-700 pb-2"><button id="showAllColsBtn" class="btn btn-sm btn-primary">显示全部</button><button id="resetColsBtn" class="btn btn-sm btn-secondary">重置默认</button></div><div id="columnTogglesContainer" class="grid grid-cols-2 gap-x-4 gap-y-2"></div></div></div></div>
+                <div class="flex justify-between items-center mb-4 text-sm text-gray-400"><p id="totalCountText"></p></div>
+                <div id="loading" class="hidden flex-col items-center justify-center p-8"><div class="spinner"></div><p id="loadingText" class="mt-4 text-gray-400 text-sm"></p></div>
+                <div id="resultsContainer" class="overflow-x-auto max-h-[60vh]"><table id="resultsTable" class="w-full text-left"><thead id="resultsHeader"></thead><tbody id="resultsBody"></tbody></table><p id="noResults" class="text-gray-500 hidden text-center py-8">在指定范围内未找到满足条件的律制。</p></div>
+            </div>
+        </main>
+    </div>
+
+<script>
+window.addEventListener('DOMContentLoaded', () => {
+    // --- 1. 全局变量和DOM元素引用 ---
+    const ui = {
+        module1: {
+            targetIntervals: document.getElementById('targetIntervals'), searchMode: document.getElementById('searchMode'), paramsGeneralized: document.getElementById('params-generalized-edo'), paramsMapping: document.getElementById('params-mapping-search'), p_min: document.getElementById('p_min'), p_max: document.getElementById('p_max'), q_min: document.getElementById('q_min'), q_max: document.getElementById('q_max'), m_min: document.getElementById('m_min'), m_max: document.getElementById('m_max'), n_min: document.getElementById('n_min'), n_max: document.getElementById('n_max'), simplestPq: document.getElementById('simplestPq'), simplestMn: document.getElementById('simplestMn'), anchorInterval: document.getElementById('anchorInterval'), maxAnchorSteps: document.getElementById('maxAnchorSteps'), coprimeMapping: document.getElementById('coprimeMapping'), minStepCents: document.getElementById('minStepCents'), maxStepCents: document.getElementById('maxStepCents'), sortCriteria: document.getElementById('sortCriteria'), displayLimit: document.getElementById('displayLimit'), explorerBtn: document.getElementById('explorerBtn'), copyToM2Btn: document.getElementById('copyM1toM2'), copyToM3Btn: document.getElementById('copyM1toM3'),
+        },
+        module2: {
+            optimizerIntervals: document.getElementById('optimizerIntervals'), p: document.getElementById('optimizer_p'), q: document.getElementById('optimizer_q'), m: document.getElementById('optimizer_m'), n: document.getElementById('optimizer_n'), optimizerGoal: document.getElementById('optimizerGoal'), optimizerBtn: document.getElementById('optimizerBtn'), output: document.getElementById('optimizerOutput'), optimalStep: document.getElementById('optimalStep'), rmseCents: document.getElementById('optimizerRmseCents'), maxErrorCents: document.getElementById('optimizerMaxErrorCents'), rmseSteps: document.getElementById('optimizerRmseSteps'), maxErrorSteps: document.getElementById('optimizerMaxErrorSteps'), edo: document.getElementById('optimizerEdo'), midiRange: document.getElementById('optimizerMidiRange'), maxErrCentsSource: document.getElementById('optimizerMaxErrCentsSource'), maxErrStepsSource: document.getElementById('optimizerMaxErrStepsSource'), copyToM1Btn: document.getElementById('copyM2toM1'), copyToM3Btn: document.getElementById('copyM2toM3'),
+        },
+        module3: {
+            continuousIntervals: document.getElementById('continuousIntervals'), minStep: document.getElementById('continuous_minStep'), maxStep: document.getElementById('continuous_maxStep'), precision: document.getElementById('continuous_precision'), optimizerGoal: document.getElementById('continuous_optimizerGoal'), continuousBtn: document.getElementById('continuousBtn'), loading: document.getElementById('continuousLoading'), loadingText: document.getElementById('continuousLoadingText'), output: document.getElementById('continuousOutput'), optimalStep: document.getElementById('continuousOptimalStep'), rmseCents: document.getElementById('continuousRmseCents'), maxErrorCents: document.getElementById('continuousMaxErrorCents'), rmseSteps: document.getElementById('continuousRmseSteps'), maxErrorSteps: document.getElementById('continuousMaxErrorSteps'), edo: document.getElementById('continuousEdo'), midiRange: document.getElementById('continuousMidiRange'), maxErrCentsSource: document.getElementById('continuousMaxErrCentsSource'), maxErrStepsSource: document.getElementById('continuousMaxErrStepsSource'), copyToM1Btn: document.getElementById('copyM3toM1'), copyToM2Btn: document.getElementById('copyM3toM2'),
+        },
+        results: {
+            module: document.getElementById('resultsModule'), loading: document.getElementById('loading'), loadingText: document.getElementById('loadingText'), totalCountText: document.getElementById('totalCountText'), container: document.getElementById('resultsContainer'), header: document.getElementById('resultsHeader'), body: document.getElementById('resultsBody'), noResults: document.getElementById('noResults'), toggleColumnsBtn: document.getElementById('toggleColumnsBtn'), columnToggleDropdown: document.getElementById('columnToggleDropdown'), columnTogglesContainer: document.getElementById('columnTogglesContainer'), showAllColsBtn: document.getElementById('showAllColsBtn'), resetColsBtn: document.getElementById('resetColsBtn'),
+        }
+    };
+    let explorerWorker=null,continuousWorker=null,allResults=[],currentSort={key:"rmse_cents",order:"asc"},currentSearchMode=null;
+    const columnDefinitions={'generalized-edo':{rank:{label:'排名',default:!0},p:{label:'p',default:!0},q:{label:'q',default:!0},m:{label:'m',default:!0},n:{label:'n',default:!0},step_cents:{label:'步长(音分)',default:!0,format:v=>v.toFixed(5)},midi_range:{label:'MIDI音域(八度)',default:!0,format:v=>v.toFixed(2)},rmse_cents:{label:'RMSE(音分)',default:!0,format:v=>v.toFixed(5)},max_err_cents:{label:'Max Err(音分)',default:!0,format:v=>v.toFixed(5)},edo:{label:'折合EDO',default:!1,format:v=>v.toFixed(2)},rmse_steps:{label:'RMSE(步数)',default:!1,format:v=>v.toFixed(5)},max_err_steps:{label:'Max Err(步数)',default:!1,format:v=>v.toFixed(5)},max_err_cents_interval:{label:'Max Err音分来源(音程)',default:!1},max_err_cents_mapping:{label:'Max Err音分来源(映射)',default:!1},max_err_steps_interval:{label:'Max Err步数来源(音程)',default:!1},max_err_steps_mapping:{label:'Max Err步数来源(映射)',default:!1},action:{label:'操作',default:!0}},'mapping-search':{rank:{label:'排名',default:!0},mapping:{label:'映射',default:!0},step_cents:{label:'最优步长(音分)',default:!0,format:v=>v.toFixed(5)},midi_range:{label:'MIDI音域(八度)',default:!0,format:v=>v.toFixed(2)},rmse_cents:{label:'RMSE(音分)',default:!0,format:v=>v.toFixed(5)},max_err_cents:{label:'Max Err(音分)',default:!0,format:v=>v.toFixed(5)},edo:{label:'折合EDO',default:!1,format:v=>v.toFixed(2)},rmse_steps:{label:'RMSE(步数)',default:!1,format:v=>v.toFixed(5)},max_err_steps:{label:'Max Err(步数)',default:!1,format:v=>v.toFixed(5)},max_err_cents_interval:{label:'Max Err音分来源(音程)',default:!1},max_err_steps_interval:{label:'Max Err步数来源(音程)',default:!1},action:{label:'操作',default:!0}}};
+    let columnVisibility={};
+    const log2=(n)=>Math.log(n)/Math.log(2),gcd=(a,b)=>{a=Math.abs(a),b=Math.abs(b);for(;b;)[a,b]=[b,a%b];return a};
+    function parseTextToCents(t){const e=t.split("\n").map(t=>t.trim()).filter(t=>t&&!t.startsWith("!")),s=[],a=[];for(const n of e){let t;if(n.includes("/")){const e=n.split("/"),o=parseFloat(e[0]),l=parseFloat(e[1]);!isNaN(o)&&!isNaN(l)&&0!==l&&(t=1200*log2(o/l))}else t=parseFloat(n);!isNaN(t)&&(s.push(t),a.push(n))}return{cents:s,labels:a}}
+    function setupEventListeners(){ui.module1.searchMode.addEventListener("change",toggleSearchMode),ui.module1.explorerBtn.addEventListener("click",handleExplorer),ui.module1.sortCriteria.addEventListener("change",()=>{0<allResults.length&&(currentSort.key=ui.module1.sortCriteria.value,currentSort.order="asc",sortAndDisplayResults())}),ui.module1.copyToM2Btn.addEventListener("click",()=>{ui.module2.optimizerIntervals.value=ui.module1.targetIntervals.value}),ui.module1.copyToM3Btn.addEventListener("click",()=>{ui.module3.continuousIntervals.value=ui.module1.targetIntervals.value}),ui.module2.optimizerBtn.addEventListener("click",runOptimizer),ui.module2.copyToM1Btn.addEventListener("click",()=>{ui.module1.targetIntervals.value=ui.module2.optimizerIntervals.value}),ui.module2.copyToM3Btn.addEventListener("click",()=>{ui.module3.continuousIntervals.value=ui.module2.optimizerIntervals.value}),ui.module3.continuousBtn.addEventListener("click",handleContinuous),ui.module3.copyToM1Btn.addEventListener("click",()=>{ui.module1.targetIntervals.value=ui.module3.continuousIntervals.value}),ui.module3.copyToM2Btn.addEventListener("click",()=>{ui.module2.optimizerIntervals.value=ui.module3.continuousIntervals.value}),ui.results.header.addEventListener("click",handleSort),ui.results.body.addEventListener("click",handleResultAction),ui.results.toggleColumnsBtn.addEventListener("click",t=>{t.stopPropagation(),ui.results.columnToggleDropdown.classList.toggle("hidden")}),document.addEventListener("click",()=>{ui.results.columnToggleDropdown.classList.add("hidden")}),ui.results.columnToggleDropdown.addEventListener("click",t=>t.stopPropagation()),ui.results.showAllColsBtn.addEventListener("click",()=>{for(const t in columnVisibility)columnVisibility[t]=!0;updateCheckboxesState(),updateColumnVisibilityCSS()}),ui.results.resetColsBtn.addEventListener("click",()=>{setupColumnToggles(currentSearchMode),updateColumnVisibilityCSS()})}
+    function initializeUI(){ui.module1.targetIntervals.value="3/2\n5/4\n6/5\n7/4",ui.module2.optimizerIntervals.value=ui.module1.targetIntervals.value,ui.module3.continuousIntervals.value=ui.module1.targetIntervals.value,toggleSearchMode()}
+    function toggleSearchMode(){const t=ui.module1.searchMode.value;ui.module1.paramsGeneralized.classList.toggle("hidden","generalized-edo"!==t),ui.module1.paramsMapping.classList.toggle("hidden","generalized-edo"===t),allResults=[],ui.results.module.classList.add("hidden")}
+    function updateColumnVisibilityCSS(){const t=document.getElementById("dynamic-column-styles");let e="";for(const s in columnVisibility)columnVisibility[s]||(e+=`#resultsTable .col-${s} { display: none; }\n`);t.textContent=e}
+    function updateCheckboxesState(){ui.results.columnTogglesContainer.querySelectorAll("input[type=checkbox]").forEach(t=>{t.checked=columnVisibility[t.dataset.key]})}
+    function setupColumnToggles(t){const e=columnDefinitions[t];columnVisibility={},ui.results.columnTogglesContainer.innerHTML="";for(const s in e){columnVisibility[s]=e[s].default;if("action"===s)continue;const a=document.createElement("label");a.className="checkbox-label";const n=document.createElement("input");n.type="checkbox",n.className="checkbox",n.checked=e[s].default,n.dataset.key=s,n.addEventListener("change",t=>{columnVisibility[t.target.dataset.key]=t.target.checked,updateColumnVisibilityCSS()}),a.appendChild(n),a.append(` ${e[s].label}`),ui.results.columnTogglesContainer.appendChild(a)}}
+    function handleExplorer(){explorerWorker?(explorerWorker.terminate(),explorerWorker=null,resetExplorerUI()):runExplorer()}
+    function runExplorer(){const{cents:t,labels:e}=parseTextToCents(ui.module1.targetIntervals.value);if(0===t.length)return void alert("请输入至少一个有效的目标音程。");const s={mode:ui.module1.searchMode.value,targetCents:t,targetLabels:e,minStepCents:parseFloat(ui.module1.minStepCents.value),maxStepCents:parseFloat(ui.module1.maxStepCents.value)};if("generalized-edo"===s.mode){const t=["p","q","m","n"].map(t=>({min:parseInt(ui.module1[`${t}_min`].value),max:parseInt(ui.module1[`${t}_max`].value),name:t}));for(const a of t)if(a.min>a.max)return void alert(`参数错误: ${a.name}的最小值不能大于最大值。`);Object.assign(s,{p_min:t[0].min,p_max:t[0].max,q_min:t[1].min,q_max:t[1].max,m_min:t[2].min,m_max:t[2].max,n_min:t[3].min,n_max:t[3].max,simplestPq:ui.module1.simplestPq.checked,simplestMn:ui.module1.simplestMn.checked})}else{const t=parseTextToCents(ui.module1.anchorInterval.value).cents;if(1!==t.length)return void alert("锚定音程无效。");Object.assign(s,{anchorCent:t[0],maxAnchorSteps:parseInt(ui.module1.maxAnchorSteps.value),coprimeMapping:ui.module1.coprimeMapping.checked})}const a=ui.module1.searchMode.value;a!==currentSearchMode&&(setupColumnToggles(a),currentSearchMode=a),ui.module1.explorerBtn.textContent="探索中... (点击停止)",ui.module1.explorerBtn.classList.add("btn-danger"),ui.results.module.classList.remove("hidden"),ui.results.loading.classList.remove("hidden"),ui.results.loadingText.textContent="正在初始化 Web Worker...",ui.results.container.classList.add("hidden"),ui.results.noResults.classList.add("hidden"),ui.results.body.innerHTML="",ui.results.header.innerHTML="",allResults=[];const n=new Blob([document.getElementById("explorerWorkerScript").textContent],{type:"application/javascript"});explorerWorker=new Worker(URL.createObjectURL(n)),explorerWorker.onmessage=t=>{const{type:e,data:s}=t.data;"progress"===e?ui.results.loadingText.textContent=s.message:"complete"===e&&(allResults=s.results,sortAndDisplayResults(),resetExplorerUI())},explorerWorker.postMessage(s)}
+    function resetExplorerUI(){explorerWorker&&(explorerWorker.terminate(),explorerWorker=null),ui.module1.explorerBtn.textContent="开始探索",ui.module1.explorerBtn.classList.remove("btn-danger"),ui.results.loading.classList.add("hidden"),ui.results.container.classList.remove("hidden")}
+    function runOptimizer(){const{cents:t,labels:e}=parseTextToCents(ui.module2.optimizerIntervals.value);if(0===t.length)return void alert("音程集无效。");const s=parseFloat(ui.module2.p.value),a=parseFloat(ui.module2.q.value),n=parseFloat(ui.module2.m.value),o=parseFloat(ui.module2.n.value);let r;try{if(0===a||0===o)throw new Error;const i=s/a,l=n/o;if(isNaN(i)||isNaN(l)||i<=0)throw new Error;if(r=1200*log2(i)*l,isNaN(r)||r<=0)throw new Error}catch(c){return void alert("映射生成元参数无效。")}const p=t.map(t=>Math.round(t/r)),u=ui.module2.optimizerGoal.value;let d=0;if(p.every(t=>0===t))return void alert("根据当前生成元，所有目标音程都被映射到0步，无法优化。");switch(u){case"rmse_cents":{const s=p.reduce((e,s,a)=>e+s*t[a],0),a=p.reduce((t,e)=>t+e*e,0);d=0===a?0:s/a;break}case"max_err_cents":{let s=1/0;const a=[];p.forEach((s,n)=>{0!==s&&a.push(t[n]/s)});for(let n=0;n<t.length;n++)for(let o=n+1;o<t.length;o++)p[n]+p[o]!==0&&a.push((t[n]+t[o])/(p[n]+p[o])),p[n]-p[o]!==0&&a.push((t[n]-t[o])/(p[n]-p[o]));a.forEach(e=>{if(e<=0)return;const a=Math.max(...t.map((t,s)=>Math.abs(p[s]*e-t)));a<s&&(s=a,d=e)});break}case"rmse_steps":{const s=t.reduce((t,e)=>t+e*e,0),a=t.reduce((e,s,a)=>e+p[a]*s,0);d=0===a?0:s/a;break}case"max_err_steps":{let s=1/0;const a=[];p.forEach((s,n)=>{0!==s&&a.push(t[n]/s)});for(let n=0;n<t.length;n++)for(let o=n+1;o<t.length;o++)p[n]+p[o]!==0&&a.push((t[n]+t[o])/(p[n]+p[o])),p[n]-p[o]!==0&&a.push((t[n]-t[o])/(p[n]-p[o]));a.forEach(e=>{if(e<=0)return;const a=Math.max(...t.map((t,s)=>Math.abs(p[s]-t/e)));a<s&&(s=a,d=e)});break}}const m=t.map((t,e)=>p[e]*d-t),f=m.map(Math.abs),h=Math.max(...f),g=f.indexOf(h),v=Math.sqrt(m.reduce((t,e)=>t+e*e,0)/m.length);let y=0,b=0,C=-1;d>0&&(b=Math.max(...t.map((t,e)=>p[e]-t/d).map(Math.abs)),C=t.map((t,e)=>p[e]-t/d).map(Math.abs).indexOf(b),y=Math.sqrt(t.map((t,e)=>p[e]-t/d).reduce((t,e)=>t+e*e,0)/t.length)),ui.module2.optimalStep.textContent=d.toFixed(8),ui.module2.rmseCents.textContent=`${v.toFixed(5)} 音分`,ui.module2.maxErrorCents.textContent=`${h.toFixed(5)} 音分`,ui.module2.rmseSteps.textContent=`${y.toFixed(5)} 步`,ui.module2.maxErrorSteps.textContent=`${b.toFixed(5)} 步`,ui.module2.edo.textContent=d>0?(1200/d).toFixed(5):"N/A",ui.module2.midiRange.textContent=d>0?`${(127*d/1200).toFixed(3)} 八度`:"N/A",ui.module2.maxErrCentsSource.textContent=`来自用 ${p[g]} 步模拟 ${e[g]}`,ui.module2.maxErrStepsSource.textContent=d>0?`来自用 ${p[C]} 步模拟 ${e[C]}`:"N/A",ui.module2.output.classList.remove("hidden")}
+    function handleContinuous(){continuousWorker?(continuousWorker.terminate(),continuousWorker=null,resetContinuousUI()):runContinuous()}
+    function runContinuous(){const{cents:t,labels:e}=parseTextToCents(ui.module3.continuousIntervals.value);if(0===t.length)return void alert("请输入至少一个有效的目标音程。");const s={targetCents:t,targetLabels:e,g_min:parseFloat(ui.module3.minStep.value),g_max:parseFloat(ui.module3.maxStep.value),g_increment:parseFloat(ui.module3.precision.value),optimizationGoal:ui.module3.optimizerGoal.value};if(isNaN(s.g_min)||isNaN(s.g_max)||isNaN(s.g_increment)||s.g_increment<=0||s.g_min>s.g_max)return void alert("搜索参数无效或范围错误。");ui.module3.continuousBtn.textContent="搜索中... (点击停止)",ui.module3.continuousBtn.classList.add("btn-danger"),ui.module3.output.classList.add("hidden"),ui.module3.loading.classList.remove("hidden"),ui.module3.loadingText.textContent="准备开始...";const a=new Blob([document.getElementById("continuousWorkerScript").textContent],{type:"application/javascript"});continuousWorker=new Worker(URL.createObjectURL(a)),continuousWorker.onmessage=s=>{const{type:a,data:n}=s.data;if("progress"===a){const t=(100*n.progress).toFixed(1);ui.module3.loadingText.textContent=`扫描进度: ${t}%`}else if("complete"===a){const{best_g:s}=n,a=s,o=t.map(t=>Math.round(t/a)),r=t.map((t,e)=>o[e]*a-t),i=r.map(Math.abs),l=Math.max(...i),c=i.indexOf(l),p=Math.sqrt(r.reduce((t,e)=>t+e*e,0)/r.length);let u=0,d=0,m=-1;a>0&&(d=Math.max(...t.map((t,e)=>o[e]-t/a).map(Math.abs)),m=t.map((t,e)=>o[e]-t/a).map(Math.abs).indexOf(d),u=Math.sqrt(t.map((t,e)=>o[e]-t/a).reduce((t,e)=>t+e*e,0)/t.length)),ui.module3.optimalStep.textContent=a.toFixed(8),ui.module3.maxErrorCents.textContent=`${l.toFixed(5)} 音分`,ui.module3.rmseCents.textContent=`${p.toFixed(5)} 音分`,ui.module3.maxErrorSteps.textContent=`${d.toFixed(5)} 步`,ui.module3.rmseSteps.textContent=`${u.toFixed(5)} 步`,ui.module3.edo.textContent=a>0?(1200/a).toFixed(5):"N/A",ui.module3.midiRange.textContent=a>0?`${(127*a/1200).toFixed(3)} 八度`:"N/A",ui.module3.maxErrCentsSource.textContent=`来自用 ${o[c]} 步模拟 ${e[c]}`,ui.module3.maxErrStepsSource.textContent=a>0?`来自用 ${o[m]} 步模拟 ${e[m]}`:"N/A",ui.module3.output.classList.remove("hidden"),resetContinuousUI()}},continuousWorker.postMessage(s)}
+    function resetContinuousUI(){continuousWorker&&(continuousWorker.terminate(),continuousWorker=null),ui.module3.continuousBtn.textContent="开始高精度搜索",ui.module3.continuousBtn.classList.remove("btn-danger"),ui.module3.loading.classList.add("hidden")}
+    function sortAndDisplayResults(){allResults.sort((t,e)=>{const s=t[currentSort.key],a=e[currentSort.key];return s<a?"asc"===currentSort.order?-1:1:s>a?"asc"===currentSort.order?1:-1:0}),displayResults()}
+    function displayResults(){const t=parseInt(ui.module1.displayLimit.value)||500,e=ui.module1.searchMode.value,s=columnDefinitions[e];ui.results.header.innerHTML="";const a=document.createElement("tr");for(const n in s){const t=document.createElement("th");t.textContent=s[n].label,t.dataset.sort=n,t.classList.add(`col-${n}`),a.appendChild(t)}ui.results.header.appendChild(a),ui.results.body.innerHTML="";const n=allResults.slice(0,t);if(ui.results.totalCountText.textContent=`共找到 ${allResults.length.toLocaleString()} 个结果 (正在显示前 ${n.length} 个)。`,0===allResults.length)return void ui.results.noResults.classList.remove("hidden");ui.results.noResults.classList.add("hidden");const o=document.createDocumentFragment();n.forEach((a,n)=>{const r=document.createElement("tr");a.rank=n+1;for(const i in s){const n=document.createElement("td");if(n.classList.add(`col-${i}`),"action"===i){const s=document.createElement("button");s.textContent="优化",s.className="btn btn-secondary py-1 px-2 text-xs",s.dataset.action="optimize","generalized-edo"===e?(s.dataset.p=a.p,s.dataset.q=a.q,s.dataset.m=a.m,s.dataset.n=a.n):s.dataset.stepCents=a.step_cents,n.appendChild(s)}else{const e=a[i];n.textContent=s[i].format?s[i].format(e):e}r.appendChild(n)}o.appendChild(r)}),ui.results.body.appendChild(o),updateColumnVisibilityCSS()}
+    function handleSort(t){const e=t.target.dataset.sort;e&&"action"!==e&&(currentSort.key===e?currentSort.order="asc"===currentSort.order?"desc":"asc":(currentSort.key=e,currentSort.order="asc"),sortAndDisplayResults())}
+    function handleResultAction(t){const e=t.target;if("optimize"===e.dataset.action){if(e.dataset.p)ui.module2.p.value=e.dataset.p,ui.module2.q.value=e.dataset.q,ui.module2.m.value=e.dataset.m,ui.module2.n.value=e.dataset.n;else if(e.dataset.stepCents){const t=parseFloat(e.dataset.stepCents);ui.module2.p.value=2,ui.module2.q.value=1,ui.module2.m.value=t.toFixed(8),ui.module2.n.value=1200}const s=document.getElementById("module2");s.scrollIntoView({behavior:"smooth"}),s.style.transition="background-color 0.5s",s.style.backgroundColor="#3730a3",setTimeout(()=>{s.style.backgroundColor=""},1e3)}}
+    initializeUI(),setupEventListeners();
+});
+</script>
+
+<script id="explorerWorkerScript" type="text/plain">
+    const log2 = (n) => Math.log(n) / Math.log(2);
+    const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) { [a, b] = [b, a % b]; } return a; };
+    const arrayGcd = (arr) => arr.reduce(gcd);
+    self.onmessage = function(e) {
+        const params = e.data; let results = [], skipped = 0, count = 0;
+        if (params.mode === 'generalized-edo') {
+            const p_range = params.p_max - params.p_min + 1, q_range = params.q_max - params.q_min + 1, n_range = params.n_max - params.n_min + 1, m_range = params.m_max - params.m_min + 1;
+            const total = p_range * q_range * n_range * m_range;
+            for (let p = params.p_min; p <= params.p_max; p++) for (let q = params.q_min; q <= params.q_max; q++) {
+                if (q === 0 || (params.simplestPq && gcd(p, q) !== 1)) continue;
+                const periodRatio = p / q; if (periodRatio <= 0) continue;
+                const periodInCents = 1200 * log2(periodRatio);
+                for (let n = params.n_min; n <= params.n_max; n++) for (let m = params.m_min; m <= params.m_max; m++) {
+                    count++;
+                    if (n === 0 || (params.simplestMn && gcd(m, n) !== 1)) continue;
+                    const step_cents = periodInCents * (m / n);
+                    if (step_cents < params.minStepCents || step_cents > params.maxStepCents) { skipped++; continue; }
+                    const res = calculateErrors(step_cents, params.targetCents, params.targetLabels); Object.assign(res, { p, q, m, n, step_cents }); results.push(res);
+                    if (count % 20000 === 0) { self.postMessage({ type: 'progress', data: { message: `已扫描 ${count.toLocaleString()} / ${total.toLocaleString()} (${(count/total*100).toFixed(1)}%)` } }); }
+                }
+            }
+        } else if (params.mode === 'mapping-search') {
+            const { anchorCent, maxAnchorSteps, coprimeMapping, targetCents, targetLabels } = params; if (anchorCent <= 0) { self.postMessage({ type: 'complete', data: { results: [], skipped: 0 } }); return; }
+            for (let i = 1; i <= maxAnchorSteps; i++) {
+                const temp_g = anchorCent / i, mapping = targetCents.map(c => Math.round(c / temp_g));
+                if (mapping.every(m => m === 0) || (coprimeMapping && arrayGcd(mapping.map(Math.abs)) !== 1)) continue;
+                const num = mapping.reduce((sum, p_i, j) => sum + p_i * targetCents[j], 0), den = mapping.reduce((sum, p_i) => sum + p_i * p_i, 0); if (den === 0) continue;
+                const step_cents = num / den;
+                if (step_cents < params.minStepCents || step_cents > params.maxStepCents) { skipped++; continue; }
+                const res = calculateErrors(step_cents, targetCents, targetLabels); Object.assign(res, { mapping: `[${mapping.join(',')}]`, step_cents }); results.push(res);
+                if (i % 100 === 0) { self.postMessage({ type: 'progress', data: { message: `已测试 ${i} / ${maxAnchorSteps} 个锚定步数... (${(i/maxAnchorSteps*100).toFixed(1)}%)` } }); }
+            }
+        }
+        self.postMessage({ type: 'complete', data: { results, skipped } });
+    };
+    function calculateErrors(step_cents, targetCents, targetLabels) {
+        if (step_cents <= 0) return null;
+        const errors_cents = [], errors_steps = [], mappings = [];
+        targetCents.forEach(c => { const T = c / step_cents, S = Math.round(T); mappings.push(S); errors_steps.push(S - T); errors_cents.push((S - T) * step_cents); });
+        const abs_err_cents = errors_cents.map(Math.abs), max_err_cents = Math.max(...abs_err_cents), max_err_cents_idx = abs_err_cents.indexOf(max_err_cents);
+        const abs_err_steps = errors_steps.map(Math.abs), max_err_steps = Math.max(...abs_err_steps), max_err_steps_idx = abs_err_steps.indexOf(max_err_steps);
+        return { rmse_cents: Math.sqrt(errors_cents.reduce((s, e) => s + e * e, 0) / errors_cents.length), max_err_cents: max_err_cents, rmse_steps: Math.sqrt(errors_steps.reduce((s, e) => s + e * e, 0) / errors_steps.length), max_err_steps: max_err_steps, midi_range: (127 * step_cents) / 1200, edo: 1200 / step_cents, max_err_cents_interval: targetLabels[max_err_cents_idx], max_err_cents_mapping: mappings[max_err_cents_idx], max_err_steps_interval: targetLabels[max_err_steps_idx], max_err_steps_mapping: mappings[max_err_steps_idx] };
+    }
+</script>
+
+<script id="continuousWorkerScript" type="text/plain">
+    self.onmessage = function(e) {
+        const { targetCents, g_min, g_max, g_increment, optimizationGoal } = e.data;
+        let best_g = 0, min_error = Infinity;
+        const totalSteps = Math.floor((g_max - g_min) / g_increment) || 1;
+        let currentStep = 0;
+        for (let g = g_min; g <= g_max; g += g_increment) {
+            if (g <= 0) continue;
+            const mapping = targetCents.map(c => Math.round(c / g)); if (mapping.every(m => m === 0)) continue;
+            let current_error;
+            switch(optimizationGoal) {
+                case 'rmse_cents': { const errors = targetCents.map((c, i) => mapping[i] * g - c); current_error = Math.sqrt(errors.reduce((s, err) => s + err*err, 0) / errors.length); break; }
+                case 'max_err_steps': { const errors = targetCents.map((c, i) => Math.abs(mapping[i] - c/g)); current_error = Math.max(...errors); break; }
+                case 'rmse_steps': { const errors = targetCents.map((c, i) => mapping[i] - c/g); current_error = Math.sqrt(errors.reduce((s, err) => s + err*err, 0) / errors.length); break; }
+                case 'max_err_cents': default: { const errors = targetCents.map((c, i) => Math.abs(mapping[i] * g - c)); current_error = Math.max(...errors); break; }
+            }
+            if (current_error < min_error) { min_error = current_error; best_g = g; }
+            currentStep++;
+            if (currentStep % 2000 === 0) { self.postMessage({ type: 'progress', data: { progress: currentStep / totalSteps } }); }
+        }
+        self.postMessage({ type: 'complete', data: { best_g } });
+    };
+</script>
+
+</body>
+</html>

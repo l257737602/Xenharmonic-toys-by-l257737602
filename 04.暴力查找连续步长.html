@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>连续步长优化器</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', 'Noto Sans SC', sans-serif; background-color: #111827; color: #d1d5db; }
+        .section-container { background-color: #1f2937; border: 1px solid #374151; border-radius: 0.75rem; padding: 1.5rem; }
+        .input-label { font-size: 0.875rem; font-weight: 500; color: #9ca3af; margin-bottom: 0.5rem; display: block; }
+        .input-area { background-color: #111827; border: 1px solid #4b5563; color: #d1d5db; border-radius: 0.5rem; padding: 0.75rem; width: 100%; }
+        .input-area:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 2px #1e40af; }
+        .btn { padding: 0.75rem 1.5rem; border-radius: 0.5rem; font-weight: 600; transition: all 0.2s; cursor: pointer; border: none; text-align: center; }
+        .btn-primary { background-color: #2563eb; color: white; }
+        .btn-primary:hover:not(:disabled) { background-color: #1d4ed8; }
+        .btn-secondary { background-color: #6b7280; color: white; }
+        .btn-secondary:hover:not(:disabled) { background-color: #4b5563; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .spinner { border: 4px solid #374151; border-top: 4px solid #3b82f6; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .output-label { color: #9ca3af; }
+        .output-value { color: white; font-weight: 600; font-family: 'Inter', monospace; }
+        .output-value-large { font-size: 2.25rem; font-weight: 700; color: #4ade80; }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-4xl mx-auto">
+        <header class="text-center mb-8">
+            <h1 class="text-3xl md:text-4xl font-bold text-white mb-2">连续步长优化器</h1>
+            <p class="text-md text-gray-400">在连续的实数域中寻找最大误差最小化的最优步长</p>
+        </header>
+
+        <main class="space-y-8">
+            <div class="section-container">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <!-- 左侧：输入 -->
+                    <div class="space-y-6">
+                        <div>
+                            <label for="scaleInput" class="input-label !text-left">1. 目标音程集</label>
+                            <textarea id="scaleInput" class="input-area h-64" placeholder="每行输入一个音程..."></textarea>
+                        </div>
+                    </div>
+                    <!-- 右侧：控制 -->
+                    <div class="space-y-6">
+                        <div>
+                            <label class="input-label !text-left">2. 步长搜索范围 (音分)</label>
+                            <div class="flex items-center gap-2">
+                                <input type="number" id="minStep" value="5" class="input-area">
+                                <span class="text-gray-500">to</span>
+                                <input type="number" id="maxStep" value="250" class="input-area">
+                            </div>
+                            <button id="autoSpanBtn" class="btn btn-secondary text-xs w-full mt-2">使用音程集总跨度作为最大值</button>
+                        </div>
+                        <div>
+                            <label for="precision" class="input-label !text-left">3. 搜索精度 (音分)</label>
+                            <input type="number" id="precision" value="0.01" step="0.001" class="input-area">
+                            <p class="text-xs text-gray-500 mt-1">每次迭代的步长增量，越小越精确，但计算越慢。</p>
+                        </div>
+                        <div class="pt-6">
+                            <button id="calculateBtn" class="btn btn-primary w-full text-lg">开始优化</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 结果模块 -->
+            <div id="resultsModule" class="section-container hidden">
+                <h2 class="text-2xl font-bold text-white mb-6 text-center">优化结果</h2>
+                <div id="loading" class="hidden flex flex-col items-center justify-center p-8">
+                    <div class="spinner"></div>
+                    <p id="progressText" class="mt-4 text-gray-400 text-sm"></p>
+                </div>
+                <div id="output" class="hidden">
+                    <div class="text-center">
+                        <p class="output-label">最优步长 (音分)</p>
+                        <p id="optimalStep" class="output-value-large mt-1"></p>
+                    </div>
+                    <div class="mt-6 pt-6 border-t border-gray-700 space-y-3">
+                        <div class="flex justify-between">
+                            <span class="output-label">产生的最大误差:</span>
+                            <span id="maxError" class="output-value"></span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="output-label">对应的均方根误差 (RMSE):</span>
+                            <span id="rmse" class="output-value"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+    window.addEventListener('DOMContentLoaded', () => {
+        // --- 核心数学与解析函数 ---
+        const log2 = (n) => Math.log(n) / Math.log(2);
+
+        function parseTextToRatios(text) {
+            const lines = text.split('\n').map(line => line.trim()).filter(line => line && !line.startsWith('!'));
+            const ratios = [];
+            for (const line of lines) {
+                if (line.includes('/')) {
+                    const parts = line.split('/');
+                    const num = parseFloat(parts[0]);
+                    const den = parseFloat(parts[1]);
+                    if (!isNaN(num) && !isNaN(den) && den !== 0) ratios.push(num / den);
+                } else {
+                    const cents = parseFloat(line);
+                    if (!isNaN(cents)) ratios.push(Math.pow(2, cents / 1200));
+                }
+            }
+            return ratios;
+        }
+        
+        // --- DOM 元素 ---
+        const ui = {
+            scaleInput: document.getElementById('scaleInput'),
+            minStep: document.getElementById('minStep'),
+            maxStep: document.getElementById('maxStep'),
+            autoSpanBtn: document.getElementById('autoSpanBtn'),
+            precision: document.getElementById('precision'),
+            calculateBtn: document.getElementById('calculateBtn'),
+            resultsModule: document.getElementById('resultsModule'),
+            loading: document.getElementById('loading'),
+            progressText: document.getElementById('progressText'),
+            output: document.getElementById('output'),
+            optimalStep: document.getElementById('optimalStep'),
+            maxError: document.getElementById('maxError'),
+            rmse: document.getElementById('rmse'),
+        };
+
+        let worker = null;
+
+        // --- 初始化与事件监听 ---
+        ui.scaleInput.value = "28/27\n32/27\n4/3\n3/2\n14/9\n16/9";
+
+        ui.autoSpanBtn.addEventListener('click', () => {
+            const ratios = parseTextToRatios(ui.scaleInput.value);
+            if (ratios.length < 2) {
+                alert("音程集至少需要2个音程才能计算总跨度。");
+                return;
+            }
+            const cents = ratios.map(r => 1200 * log2(r));
+            const minCent = Math.min(...cents);
+            const maxCent = Math.max(...cents);
+            ui.maxStep.value = (maxCent - minCent).toFixed(4);
+        });
+
+        ui.calculateBtn.addEventListener('click', () => {
+            if (worker) {
+                worker.terminate();
+                worker = null;
+                resetUi();
+                return;
+            }
+            ui.calculateBtn.disabled = true;
+            ui.calculateBtn.textContent = '优化中... (点击停止)';
+            ui.resultsModule.classList.remove('hidden');
+            ui.loading.classList.remove('hidden');
+            ui.output.classList.add('hidden');
+            runCalculation();
+        });
+        
+        // --- 主计算逻辑 ---
+        function runCalculation() {
+            const targetRatios = parseTextToRatios(ui.scaleInput.value);
+            if (targetRatios.length === 0) {
+                alert('请输入至少一个有效的目标音程。');
+                resetUi();
+                return;
+            }
+
+            const params = {
+                targetCents: targetRatios.map(r => 1200 * log2(r)),
+                g_min: parseFloat(ui.minStep.value),
+                g_max: parseFloat(ui.maxStep.value),
+                g_increment: parseFloat(ui.precision.value),
+            };
+            
+            if (isNaN(params.g_min) || isNaN(params.g_max) || isNaN(params.g_increment) || params.g_increment <= 0) {
+                alert(`搜索参数无效。`);
+                resetUi();
+                return;
+            }
+
+            const workerScript = `
+                self.onmessage = function(e) {
+                    const { params } = e.data;
+                    let best_g = 0;
+                    let min_max_error = Infinity;
+                    const totalSteps = Math.floor((params.g_max - params.g_min) / params.g_increment);
+                    let currentStep = 0;
+
+                    for (let g = params.g_min; g <= params.g_max; g += params.g_increment) {
+                        if (g <= 0) continue;
+                        
+                        const errors = params.targetCents.map(c => {
+                            const S = Math.round(c / g);
+                            return S * g - c;
+                        });
+                        
+                        const max_error_g = Math.max(...errors.map(e => Math.abs(e)));
+
+                        if (max_error_g < min_max_error) {
+                            min_max_error = max_error_g;
+                            best_g = g;
+                        }
+                        
+                        currentStep++;
+                        if (currentStep % 1000 === 0) {
+                             self.postMessage({ type: 'progress', progress: currentStep, total: totalSteps });
+                        }
+                    }
+                    
+                    self.postMessage({ type: 'complete', best_g, min_max_error });
+                };
+            `;
+            
+            const blob = new Blob([workerScript], { type: 'application/javascript' });
+            worker = new Worker(URL.createObjectURL(blob));
+
+            worker.onmessage = (e) => {
+                if (e.data.type === 'progress') {
+                    const percent = ((e.data.progress / e.data.total) * 100).toFixed(1);
+                    ui.progressText.textContent = `扫描进度: ${percent}%`;
+                } else if (e.data.type === 'complete') {
+                    displayResults(e.data.best_g, params.targetCents);
+                    resetUi();
+                    worker.terminate();
+                    worker = null;
+                }
+            };
+
+            worker.postMessage({ params });
+        }
+
+        // --- UI更新函数 ---
+        function displayResults(g_opt, targetCents) {
+            ui.loading.classList.add('hidden');
+            
+            const errors = targetCents.map(c => {
+                const S = Math.round(c / g_opt);
+                return S * g_opt - c;
+            });
+            const maxError = Math.max(...errors.map(e => Math.abs(e)));
+            const squaredErrors = errors.map(e => e * e);
+            const rmse = Math.sqrt(squaredErrors.reduce((a, b) => a + b, 0) / errors.length);
+
+            ui.optimalStep.textContent = g_opt.toFixed(8);
+            ui.maxError.textContent = `${maxError.toFixed(6)} 音分`;
+            ui.rmse.textContent = `${rmse.toFixed(6)} 音分`;
+
+            ui.output.classList.remove('hidden');
+        }
+
+        function resetUi() {
+            ui.calculateBtn.disabled = false;
+            ui.calculateBtn.textContent = '开始优化';
+            ui.progressText.textContent = '';
+        }
+    });
+    </script>
+</body>
+</html>
