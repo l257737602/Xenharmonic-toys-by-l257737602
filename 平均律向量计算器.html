@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>集合 S 的排列</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 24px;
+    font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #0f1115; color: #e6e6e6;
+  }
+  h1 { font-size: 20px; font-weight: 600; margin: 0 0 6px; }
+  .desc { font-size: 12.5px; color: #8b94a3; line-height: 1.7; margin: 0 0 18px; max-width: 980px; }
+  .desc code { color: #b9c4d4; }
+  .panel { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; margin-bottom: 14px; }
+  label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: #9aa4b2; }
+  input {
+    background: #171a21; border: 1px solid #2b303b; color: #e6e6e6;
+    padding: 8px 10px; border-radius: 6px; font: inherit; font-size: 14px; min-width: 160px;
+  }
+  input:focus { outline: none; border-color: #2f6fed; }
+  button {
+    background: #2f6fed; color: #fff; border: 0; padding: 9px 18px;
+    border-radius: 6px; font: inherit; font-size: 14px; cursor: pointer;
+  }
+  button:hover:not(:disabled) { background: #3d7bf5; }
+  button:disabled { opacity: .45; cursor: default; }
+  #status { font-size: 13px; color: #9aa4b2; min-height: 22px; margin-bottom: 12px; }
+  #status b { color: #d7dee9; font-weight: 500; }
+  .wrap { overflow: auto; max-height: 70vh; border: 1px solid #232833; border-radius: 8px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { border-bottom: 1px solid #1d222b; padding: 7px 10px; text-align: left; vertical-align: top; white-space: nowrap; }
+  th { color: #9aa4b2; font-weight: 500; background: #12151b; position: sticky; top: 0; z-index: 1; }
+  tbody tr:hover { background: #141820; }
+  code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12.5px; color: #cfe0ff; }
+  .muted { color: #6b7280; }
+  .warn { color: #f0a020; }
+  .err { color: #ff6b6b; }
+</style>
+</head>
+<body>
+
+<h1>集合 S 的排列</h1>
+<p class="desc">
+  S = {(a,b) | a,b ∈ ℕ*, a,b &lt; N}，z(x,y) = (ax+by) mod N。<br>
+  对每个 (a,b) ∈ S，求 n（长度 2k），使 z(n[2i], n[2i+1]) ≡ A[i] (mod N)，
+  且 ⌊−N/2−1⌋ ≤ n[j] ≤ ⌈N/2+1⌉，且各向量 (n[2i], n[2i+1]) 两两不平行，
+  并使 max|n[j]| 最小。<br>
+  随后按 ①逆序对数↑ ②max|n|↑ ③max(|x|+|y|)↑ ④最小整数关系 Σ|α|↓ 排序。
+</p>
+
+<div class="panel">
+  <label>N（整数）<input id="inN" value="57" autocomplete="off"></label>
+  <label>A（空格分隔的整数）<input id="inA" value="33 18 46 26" autocomplete="off" style="min-width:340px"></label>
+  <button id="run">计算并排序</button>
+</div>
+
+<div id="status"></div>
+<div class="wrap" id="outWrap"><div id="out"></div></div>
+
+<script>
+(function () {
+  'use strict';
+
+  const INT_RE = /[+-]?\d+/g;
+
+  const MAXCAND      = 400;    // 每层最多保留的候选数
+  const DFS_BUDGET   = 250000; // 每个 M 的搜索节点预算
+  const L1_BUDGET    = 60000;  // 整数关系搜索节点预算
+  const L1_LIMIT     = 14;     // 整数关系系数 L1 上限
+
+  /* ---------- 数论工具 ---------- */
+  function gcd(a, b) {
+    a = Math.abs(a); b = Math.abs(b);
+    while (b) { const t = a % b; a = b; b = t; }
+    return a;
+  }
+  function extgcd(a, b) {
+    if (b === 0) return [a, 1, 0];
+    const [g, x, y] = extgcd(b, a % b);
+    return [g, y, x - Math.floor(a / b) * y];
+  }
+  function modInv(a, m) {
+    const [g, x] = extgcd(((a % m) + m) % m, m);
+    if (g !== 1) return null;
+    return ((x % m) + m) % m;
+  }
+  function parseIntegers(str) {
+    const m = String(str).match(INT_RE);
+    return m ? m.map(s => parseInt(s, 10)) : [];
+  }
+
+  /* ---------- 求解单个 (a,b) 的 n ---------- */
+  function solveN(a, b, A, N, lo, hi) {
+    const k = A.length;
+    const g = gcd(b, N);
+    const layers = [];
+
+    for (let i = 0; i < k; i++) {
+      const target = ((A[i] % N) + N) % N;
+      const cands = [];
+      const seen = new Set();
+
+      for (let x = lo; x <= hi; x++) {
+        let c = (target - a * x) % N;
+        if (c < 0) c += N;
+        if (c % g !== 0) continue;
+
+        const Np = N / g;
+        let y0;
+        if (Np === 1) {
+          y0 = 0;
+        } else {
+          const cp = (c / g) % Np;
+          const bp = (b / g) % Np;
+          const inv = modInv(bp, Np);
+          if (inv === null) continue;
+          y0 = (((cp * inv) % Np) + Np) % Np;
+        }
+
+        const tmin = Math.ceil((lo - y0) / Np);
+        const tmax = Math.floor((hi - y0) / Np);
+        for (let t = tmin; t <= tmax; t++) {
+          const y = y0 + t * Np;
+          const key = x + ',' + y;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          const ax = Math.abs(x), ay = Math.abs(y);
+          cands.push({ x, y, m: Math.max(ax, ay), l: x * x + y * y, s: ax + ay });
+        }
+      }
+
+      if (cands.length === 0) return null;
+      cands.sort((p, q) => p.m - q.m || p.l - q.l || p.s - q.s);
+      if (cands.length > MAXCAND) cands.length = MAXCAND;
+      layers.push(cands);
+    }
+
+    // 最小可能的最大绝对值下界
+    let Mstart = 0;
+    for (const cs of layers) Mstart = Math.max(Mstart, cs[0].m);
+    const Mmax = Math.max(Math.abs(lo), hi);
+
+    for (let M = Mstart; M <= Mmax; M++) {
+      const filtered = [];
+      let ok = true;
+      for (const cs of layers) {
+        const f = cs.filter(c => c.m <= M);
+        if (f.length === 0) { ok = false; break; }
+        filtered.push(f);
+      }
+      if (!ok) continue;
+
+      const chosen = [];
+      const budget = { nodes: DFS_BUDGET };
+      if (dfsPick(filtered, 0, chosen, budget)) {
+        return chosen.map(c => ({ x: c.x, y: c.y }));
+      }
+    }
+    return null;
+  }
+
+  function dfsPick(layers, i, chosen, budget) {
+    if (i === layers.length) return true;
+    const cs = layers[i];
+    for (let j = 0; j < cs.length; j++) {
+      if (budget.nodes-- <= 0) return false;
+      const c = cs[j];
+      let parallel = false;
+      for (let t = 0; t < chosen.length; t++) {
+        const d = chosen[t];
+        if (c.x * d.y - c.y * d.x === 0) { parallel = true; break; }
+      }
+      if (parallel) continue;
+      chosen.push(c);
+      if (dfsPick(layers, i + 1, chosen, budget)) return true;
+      chosen.pop();
+    }
+    return false;
+  }
+
+  /* ---------- 最小整数关系 L1 范数 ---------- */
+  // 求非全零整数 α 使 Σ α_i·v_i = 0 的最小 Σ|α_i|；找不到返回 Infinity
+  function minL1(vectors) {
+    const k = vectors.length;
+    // 存在零向量时，取 α_j = 1 即可
+    for (const v of vectors) if (v.x === 0 && v.y === 0) return 1;
+
+    const sufmax = new Array(k + 1).fill(0);
+    for (let i = k - 1; i >= 0; i--) {
+      sufmax[i] = Math.max(sufmax[i + 1], Math.abs(vectors[i].x), Math.abs(vectors[i].y));
+    }
+
+    let nodes = L1_BUDGET;
+
+    // used: 是否已经使用过至少一个非零系数
+    function dfs(i, remain, sx, sy, used) {
+      if (nodes-- <= 0) return false;
+      if (i === k) return used && sx === 0 && sy === 0;
+      if (Math.abs(sx) > remain * sufmax[i] || Math.abs(sy) > remain * sufmax[i]) return false;
+
+      const v = vectors[i];
+      for (let c = -remain; c <= remain; c++) {
+        if (dfs(i + 1, remain - Math.abs(c), sx + c * v.x, sy + c * v.y, used || c !== 0)) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    for (let t = 1; t <= L1_LIMIT; t++) {
+      if (dfs(0, t, 0, 0, false)) return t;
+      if (nodes <= 0) break;
+    }
+    return Infinity;
+  }
+
+  /* ---------- 计算排序键 ---------- */
+  function buildRow(a, b, n) {
+    const k = n.length;
+    const lens = n.map(v => v.x * v.x + v.y * v.y);
+
+    let cnt = 0;
+    for (let p = 0; p < k; p++) {
+      for (let q = p + 1; q < k; q++) {
+        if (lens[p] >= lens[q]) cnt++;
+      }
+    }
+
+    let M = 0, maxSum = 0;
+    for (const v of n) {
+      const ax = Math.abs(v.x), ay = Math.abs(v.y);
+      if (ax > M) M = ax;
+      if (ay > M) M = ay;
+      if (ax + ay > maxSum) maxSum = ax + ay;
+    }
+
+    return { a, b, n, cnt, M, maxSum, l1: minL1(n) };
+  }
+
+  /* ---------- 渲染 ---------- */
+  function render(rows) {
+    if (!rows.length) {
+      document.getElementById('out').innerHTML = '<p class="muted" style="padding:16px">无结果</p>';
+      return;
+    }
+
+    const table = document.createElement('table');
+    const thead = document.createElement('thead');
+    thead.innerHTML = '<tr>' +
+      '<th>#</th><th>(a, b)</th><th>n</th>' +
+      '<th>count{len<sub>p</sub> ≥ len<sub>q</sub>} ↑</th>' +
+      '<th>max|n[j]| ↑</th>' +
+      '<th>max(|x|+|y|) ↑</th>' +
+      '<th>min Σ|α| ↓</th>' +
+      '</tr>';
+    table.appendChild(thead);
+
+    const tbody = document.createElement('tbody');
+    const frag = document.createDocumentFragment();
+
+    rows.forEach((r, idx) => {
+      const tr = document.createElement('tr');
+      const nStr = r.n
+        ? r.n.map(v => `(${v.x},${v.y})`).join(' ')
+        : '<span class="warn">无解</span>';
+      const l1Str = r.n ? (r.l1 === Infinity ? '∞' : r.l1) : '—';
+
+      tr.innerHTML =
+        '<td>' + (idx + 1) + '</td>' +
+        '<td><code>(' + r.a + ', ' + r.b + ')</code></td>' +
+        '<td><code>' + nStr + '</code></td>' +
+        '<td>' + (r.n ? r.cnt : '—') + '</td>' +
+        '<td>' + (r.n ? r.M : '—') + '</td>' +
+        '<td>' + (r.n ? r.maxSum : '—') + '</td>' +
+        '<td>' + l1Str + '</td>';
+      frag.appendChild(tr);
+    });
+
+    tbody.appendChild(frag);
+    table.appendChild(tbody);
+
+    const out = document.getElementById('out');
+    out.innerHTML = '';
+    out.appendChild(table);
+  }
+
+  /* ---------- 主流程 ---------- */
+  const statusEl = document.getElementById('status');
+  const runBtn = document.getElementById('run');
+
+  async function runCompute(N, A) {
+    const k = A.length;
+    const lo = -Math.ceil(N / 2) - 1;
+    const hi = Math.ceil(N / 2) + 1;
+    const total = (N - 1) * (N - 1);
+
+    const rows = [];
+    let count = 0;
+    const t0 = performance.now();
+    let lastYield = t0;
+
+    for (let a = 1; a < N; a++) {
+      for (let b = 1; b < N; b++) {
+        const n = solveN(a, b, A, N, lo, hi);
+        rows.push(n ? buildRow(a, b, n) : { a, b, n: null });
+        count++;
+
+        if (performance.now() - lastYield > 40) {
+          statusEl.innerHTML = '计算中… <b>' + count + '/' + total + '</b>' +
+            ' &nbsp;|&nbsp; N = ' + N + ', k = ' + k +
+            ', n[j] ∈ [' + lo + ', ' + hi + ']';
+          await new Promise(r => setTimeout(r, 0));
+          lastYield = performance.now();
+        }
+      }
+    }
+
+    // 排序：① 逆序对数↑ ② max|n|↑ ③ max(|x|+|y|)↑ ④ minΣ|α|↓
+    rows.sort((p, q) => {
+      if (!p.n && !q.n) return 0;
+      if (!p.n) return 1;
+      if (!q.n) return -1;
+
+      if (p.cnt !== q.cnt) return p.cnt - q.cnt;
+      if (p.M !== q.M) return p.M - q.M;
+      if (p.maxSum !== q.maxSum) return p.maxSum - q.maxSum;
+
+      const pl = p.l1 === Infinity ? Number.POSITIVE_INFINITY : p.l1;
+      const ql = q.l1 === Infinity ? Number.POSITIVE_INFINITY : q.l1;
+      if (pl === ql) return 0;
+      return ql > pl ? 1 : -1;
+    });
+
+    const solved = rows.filter(r => r.n).length;
+    const elapsed = ((performance.now() - t0) / 1000).toFixed(2);
+
+    statusEl.innerHTML =
+      '完成：<b>' + total + '</b> 个 S 元素，' +
+      '可解 <b>' + solved + '</b> 个，无解 <b>' + (total - solved) + '</b> 个' +
+      ' &nbsp;|&nbsp; N = ' + N + ', k = ' + k +
+      ', n[j] ∈ [' + lo + ', ' + hi + ']' +
+      ' &nbsp;|&nbsp; 用时 ' + elapsed + ' s';
+
+    render(rows);
+  }
+
+  runBtn.addEventListener('click', async () => {
+    runBtn.disabled = true;
+    document.getElementById('out').innerHTML = '';
+
+    try {
+      const nMatch = String(document.getElementById('inN').value).match(INT_RE);
+      if (!nMatch) throw new Error('N 必须包含一个整数');
+      const N = parseInt(nMatch[0], 10);
+
+      if (!Number.isSafeInteger(N) || N < 2) {
+        throw new Error('N 需要是 ≥ 2 的整数（受 JS 数值精度限制，实际可用范围有限）');
+      }
+
+      const A = parseIntegers(document.getElementById('inA').value);
+      if (A.length === 0) throw new Error('A 中未解析到任何整数');
+
+      const total = (N - 1) * (N - 1);
+      if (total > 60000) {
+        const go = confirm(
+          'S 共有 ' + total + ' 个元素，每个元素都要做同余求解与回溯搜索，' +
+          '可能非常慢甚至卡死页面。是否继续？'
+        );
+        if (!go) {
+          statusEl.textContent = '已取消。';
+          return;
+        }
+      }
+
+      statusEl.textContent = '准备计算…';
+      await runCompute(N, A);
+    } catch (err) {
+      statusEl.innerHTML = '<span class="err">错误：' + String(err.message || err) + '</span>';
+    } finally {
+      runBtn.disabled = false;
+    }
+  });
+})();
+</script>
+</body>
+</html>
