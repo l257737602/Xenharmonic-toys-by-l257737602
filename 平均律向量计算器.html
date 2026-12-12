@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>EDO Vector Lab · 平均律向量计算器</title>
+<title>EDO Vector Lab · 平均律步向 atlas</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b1022'/%3E%3Cpath d='M16 16L26 8' stroke='%2338e1ff' stroke-width='2'/%3E%3Cpath d='M16 16L8 24' stroke='%23ff5c9e' stroke-width='2'/%3E%3Cpath d='M16 16L25 22' stroke='%233ce08c' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='3.4' fill='%23ffb020'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -49,6 +49,7 @@ header{position:sticky;top:0;z-index:50;height:60px;display:flex;align-items:cen
 header .sp{flex:1}
 .hchip{font:600 12px var(--mono);color:var(--cyan);background:rgba(56,225,255,.08);border:1px solid rgba(56,225,255,.3);padding:5px 12px;border-radius:999px;white-space:nowrap}
 .hchip.pop{animation:pop .35s}
+.hchip.run{color:var(--amber);border-color:rgba(255,176,32,.45);background:rgba(255,176,32,.09)}
 @keyframes pop{40%{transform:scale(1.12)}}
 .btn{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line2);background:rgba(20,27,51,.7);color:var(--ink);font:500 12.5px var(--sans);padding:7px 13px;border-radius:10px;cursor:pointer;transition:.16s;white-space:nowrap;user-select:none}
 .btn:hover{border-color:var(--cyan);color:var(--cyan);background:rgba(56,225,255,.07);transform:translateY(-1px)}
@@ -59,8 +60,6 @@ header .sp{flex:1}
 .btn.primary{background:linear-gradient(135deg,var(--amber),var(--amber2));border-color:transparent;color:#221302;font-weight:700;box-shadow:0 4px 18px rgba(255,150,30,.3)}
 .btn.primary:hover{color:#221302;filter:brightness(1.1);box-shadow:0 6px 24px rgba(255,150,30,.45)}
 .btn.danger:hover{border-color:var(--red);color:var(--red);background:rgba(255,77,97,.08)}
-.btn.sound-on{border-color:rgba(255,176,32,.55);color:var(--amber);background:rgba(255,176,32,.08)}
-.btn.sound-off{border-color:rgba(255,77,97,.5);color:var(--red);background:rgba(255,77,97,.07)}
 .btn.stale::after{content:'';width:6px;height:6px;border-radius:50%;background:#221302;animation:blink 1.4s infinite}
 @keyframes blink{50%{opacity:.25}}
 .btn.busy{pointer-events:none;opacity:.7}
@@ -73,11 +72,12 @@ header .sp{flex:1}
 .chipbtn.on .dot{opacity:1;box-shadow:0 0 7px currentColor}
 .chipbtn.star.on{color:var(--amber);border-color:rgba(255,176,32,.5);background:rgba(255,176,32,.09)}
 .chipbtn.nat.on{color:var(--green);border-color:rgba(60,224,140,.5);background:rgba(60,224,140,.09)}
+.chipbtn.cop.on{color:var(--lime);border-color:rgba(183,240,77,.5);background:rgba(183,240,77,.09)}
 .app{position:relative;z-index:2;display:grid;grid-template-columns:384px minmax(0,1fr);gap:14px;padding:14px;height:calc(100dvh - 60px)}
 aside{overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;gap:12px;padding-right:3px;min-height:0}
 main{display:flex;flex-direction:column;gap:14px;min-height:0;min-width:0}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.045);backdrop-filter:blur(10px);animation:rise .55s cubic-bezier(.2,.7,.3,1) both}
-aside .panel:nth-child(2){animation-delay:.04s}aside .panel:nth-child(3){animation-delay:.09s}aside .panel:nth-child(4){animation-delay:.14s}aside .panel:nth-child(5){animation-delay:.19s}aside .panel:nth-child(6){animation-delay:.24s}aside .panel:nth-child(7){animation-delay:.29s}
+aside .panel:nth-child(2){animation-delay:.04s}aside .panel:nth-child(3){animation-delay:.09s}aside .panel:nth-child(4){animation-delay:.14s}aside .panel:nth-child(5){animation-delay:.19s}aside .panel:nth-child(6){animation-delay:.24s}
 main .panel:nth-child(1){animation-delay:.1s}main .panel:nth-child(2){animation-delay:.2s}
 @keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
 .ph{display:flex;align-items:center;gap:9px;padding:11px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
@@ -108,16 +108,10 @@ input[type=range]::-moz-range-progress{height:4px;border-radius:2px;background:l
 input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:var(--amber);border:2px solid var(--bg1);box-shadow:0 0 10px rgba(255,176,32,.65)}
 .rlab{display:flex;justify-content:space-between;align-items:baseline;font-size:11px;color:var(--dim);margin-bottom:2px;gap:8px}
 .rlab b{font:600 12px var(--mono);color:var(--amber);white-space:nowrap}
-.switch{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:12px;color:var(--dim);user-select:none}
-.switch:hover{color:var(--ink)}
-.switch input{display:none}
-.switch .tr{flex:none;width:34px;height:19px;border-radius:10px;background:#1a2242;border:1px solid var(--line);position:relative;transition:.2s}
-.switch .tr::after{content:'';position:absolute;left:2px;top:2px;width:13px;height:13px;border-radius:50%;background:var(--faint);transition:.2s}
-.switch input:checked+.tr{background:linear-gradient(90deg,#0e3b46,#123a52);border-color:rgba(56,225,255,.5)}
-.switch input:checked+.tr::after{left:17px;background:var(--cyan);box-shadow:0 0 8px rgba(56,225,255,.8)}
 .formula{font:400 11px/1.85 var(--mono);color:var(--dim);background:rgba(13,20,48,.7);border:1px solid var(--line);border-left:2px solid var(--violet);border-radius:9px;padding:9px 11px;margin-bottom:11px}
 .formula b{color:var(--cyan);font-weight:600}
 .formula em{font-style:normal;color:var(--amber)}
+.formula .warn{color:var(--amber)}
 .achips{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px;min-height:22px}
 .achip{font:600 11px var(--mono);padding:2px 9px;border-radius:999px;border:1px solid}
 .prog{margin-top:11px;display:none}
@@ -129,7 +123,6 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;bac
 .conv th{font:600 10px var(--sans);color:var(--faint);text-align:right;padding:4px 5px;border-bottom:1px solid var(--line2);letter-spacing:.06em}
 .conv td{padding:5px;text-align:right;border-bottom:1px solid rgba(126,150,255,.08);color:var(--dim)}
 .conv th:first-child,.conv td:first-child{text-align:left}
-.conv .r{color:var(--cyan);font-weight:600}
 .conv .st{color:var(--amber);font-weight:600}
 .conv .er{color:var(--faint)}
 .obs-bad,.obs-ok{display:flex;gap:8px;align-items:flex-start;font-size:11.5px;line-height:1.7;border-radius:10px;padding:9px 11px;margin-top:10px}
@@ -155,10 +148,11 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;bac
 .critrow .dirbtn:hover{background:rgba(56,225,255,.12)}
 .critrow .tg{height:26px;border-radius:7px;border:1px solid var(--line2);background:transparent;color:var(--faint);cursor:pointer;font:700 10px var(--mono);transition:.14s}
 .critrow .tg.on{color:var(--green);border-color:rgba(60,224,140,.5);background:rgba(60,224,140,.1)}
-.strictbadge{display:inline-block;font:700 9px var(--mono);color:#221302;background:linear-gradient(135deg,var(--amber),var(--amber2));padding:1px 5px;border-radius:5px;margin-left:5px;vertical-align:1px}
 .presets,.views{display:flex;flex-wrap:wrap;gap:7px}
 .preset{display:inline-flex;align-items:center;gap:6px;font:500 12px var(--sans);color:var(--dim);border:1px solid var(--line2);background:rgba(20,27,51,.6);padding:7px 12px;border-radius:999px;cursor:pointer;transition:.15s}
 .preset:hover{color:var(--amber);border-color:rgba(255,176,32,.55);background:rgba(255,176,32,.07);transform:translateY(-1px)}
+.preset.frac{border-color:rgba(183,240,77,.4)}
+.preset.frac:hover{color:var(--lime);border-color:rgba(183,240,77,.6);background:rgba(183,240,77,.08)}
 .preset:active{transform:scale(.96)}
 .vchip{display:inline-flex;align-items:center;gap:5px;font:500 11.5px var(--sans);color:var(--violet);border:1px solid rgba(143,123,255,.45);background:rgba(143,123,255,.09);padding:5px 6px 5px 11px;border-radius:999px;cursor:pointer;transition:.15s}
 .vchip:hover{background:rgba(143,123,255,.18)}
@@ -166,7 +160,7 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;bac
 .vchip button:hover{opacity:1;color:var(--red)}
 .errban{display:none;align-items:flex-start;gap:8px;background:rgba(255,77,97,.1);border:1px solid rgba(255,77,97,.45);color:#ffb3bc;font-size:12px;border-radius:12px;padding:9px 12px;animation:rise .3s both}
 .errban.show{display:flex}
-.latpanel{flex:1.4;display:flex;flex-direction:column;min-height:300px}
+.latpanel{flex:1.35;display:flex;flex-direction:column;min-height:300px}
 .stats{display:flex;flex-wrap:wrap;gap:6px}
 .stat{display:inline-flex;align-items:center;gap:6px;font:600 11px var(--mono);color:var(--dim);background:rgba(13,20,48,.7);border:1px solid var(--line);padding:4px 10px;border-radius:999px}
 .stat i{width:7px;height:7px;border-radius:50%;flex:none}
@@ -183,8 +177,9 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;bac
 .legend .hint{margin-left:auto}
 .selchip{display:none;align-items:center;gap:8px;font:600 11.5px var(--mono);color:var(--cyan);background:rgba(56,225,255,.08);border:1px solid rgba(56,225,255,.4);padding:3px 6px 3px 11px;border-radius:999px}
 .selchip.show{display:inline-flex}
-.selchip button{background:transparent;border:0;color:var(--cyan);cursor:pointer;display:flex;padding:3px;border-radius:50%}
-.selchip button:hover{background:rgba(56,225,255,.15)}
+.selchip.probe{color:var(--lime);border-color:rgba(183,240,77,.45);background:rgba(183,240,77,.08)}
+.selchip button{background:transparent;border:0;color:inherit;cursor:pointer;display:flex;padding:3px;border-radius:50%}
+.selchip button:hover{background:rgba(255,255,255,.12)}
 .gradbar{width:70px;height:10px;border-radius:5px;background:linear-gradient(90deg,hsl(262,85%,62%),hsl(150,80%,55%),hsl(40,90%,58%));border:1px solid rgba(255,255,255,.2)}
 .respanel{flex:1;display:flex;flex-direction:column;min-height:250px}
 .seg{display:inline-flex;border:1px solid var(--line2);border-radius:9px;overflow:hidden}
@@ -210,7 +205,6 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;bac
 .trow{position:absolute;left:0;right:0;height:42px;font:400 12px var(--mono);color:var(--dim);border-bottom:1px solid rgba(126,150,255,.07);cursor:pointer;transition:background .12s}
 .trow:hover{background:rgba(56,225,255,.06)}
 .trow.selected{background:rgba(56,225,255,.09);box-shadow:inset 3px 0 0 var(--cyan)}
-.trow.playing{background:rgba(255,176,32,.13);box-shadow:inset 3px 0 0 var(--amber)}
 .trow .rk{color:var(--faint);font-size:10.5px}
 .trow .vl{color:var(--amber);font-weight:600}
 .trow .nn{color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -229,6 +223,29 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;bac
 #textview{display:none;flex:1;overflow:auto;padding:13px 15px;font:400 12px/1.8 var(--mono);color:var(--ink);white-space:pre;tab-size:4}
 .tbl-zone.textmode .tbl-scroll{display:none}
 .tbl-zone.textmode #textview{display:block}
+/* ---- 步谱 ---- */
+#atlas-zone{display:none;flex:1;min-height:0;flex-direction:column}
+#atlas-zone.on{display:flex}
+.atlas-toolbar{display:flex;align-items:center;gap:9px;padding:9px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.atlas-toolbar select.tin{width:auto;height:31px;min-width:104px}
+.atlas-toolbar .rangewrap{display:flex;align-items:center;gap:8px;flex:0 1 190px;min-width:150px}
+.atlas-toolbar .rangewrap span{font-size:11px;color:var(--faint);white-space:nowrap}
+.atlas-toolbar .fl{font-size:11px;color:var(--faint);white-space:nowrap}
+.atlas-grid{flex:1;overflow-y:auto;padding:12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:9px;align-content:start}
+.atile{position:relative;border:1px solid var(--line);border-radius:12px;background:rgba(13,20,48,.66);padding:7px 8px 8px;cursor:pointer;transition:.15s;overflow:hidden}
+.atile:hover{border-color:var(--cyan);transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,0,0,.4)}
+.atile.active{border-color:var(--lime);box-shadow:0 0 0 2px rgba(183,240,77,.22)}
+.atile.none{opacity:.42;cursor:default}
+.atile.none:hover{transform:none;border-color:var(--line);box-shadow:none}
+.atile .ah{display:flex;align-items:baseline;justify-content:space-between;gap:4px}
+.atile .at{font:700 15px var(--mono);color:var(--ink);line-height:1}
+.atile .am{font:600 9.5px var(--mono);color:var(--faint)}
+.atile .aar{display:block;width:100%;height:46px;margin:2px 0 1px}
+.atile .av{font:600 11.5px var(--mono);color:var(--cyan);text-align:center}
+.atile .ac{font:400 9.5px var(--mono);color:var(--faint);text-align:center;margin-top:1px}
+.atile .adot{position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;box-shadow:0 0 7px currentColor}
+.atlas-empty{flex:1;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--faint);font-size:13px;text-align:center;padding:20px}
+.atlas-empty.show{display:flex}
 #drawer{position:fixed;top:60px;right:0;bottom:0;width:min(410px,94vw);z-index:80;background:rgba(13,19,40,.97);border-left:1px solid var(--line2);box-shadow:-24px 0 60px rgba(0,0,0,.5);backdrop-filter:blur(14px);transform:translateX(102%);transition:transform .3s cubic-bezier(.2,.7,.3,1);display:flex;flex-direction:column}
 #drawer.show{transform:none}
 #drawer .dh{display:flex;align-items:center;gap:9px;padding:13px 15px;border-bottom:1px solid var(--line)}
@@ -293,8 +310,8 @@ kbd{display:inline-block;border:1px solid var(--line2);border-bottom-width:2px;b
 @media (max-width:1060px){
   .app{grid-template-columns:1fr;height:auto}
   aside{overflow:visible}
-  .latpanel{height:62vh;min-height:390px;flex:none}
-  .respanel{height:540px;flex:none}
+  .latpanel{height:60vh;min-height:380px;flex:none}
+  .respanel{height:560px;flex:none}
   .brand .t2{display:none}
   #drawer{top:0}
 }
@@ -305,8 +322,9 @@ kbd{display:inline-block;border:1px solid var(--line2);border-bottom-width:2px;b
   .btn .lbl{display:none}
   .btn{padding:7px 9px}
   .app{padding:10px;gap:10px}
-  .latpanel{height:56vh;min-height:340px}
+  .latpanel{height:54vh;min-height:330px}
   .legend .hint{display:none}
+  .atlas-grid{grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:7px}
   #toasts{right:10px;bottom:10px}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}}
@@ -320,12 +338,11 @@ kbd{display:inline-block;border:1px solid var(--line2);border-bottom-width:2px;b
     <svg width="30" height="30" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#131a33" stroke="rgba(140,165,255,.35)"/><path d="M16 16L26 8" stroke="#38e1ff" stroke-width="1.8"/><path d="M16 16L8 24" stroke="#ff5c9e" stroke-width="1.8"/><path d="M16 16L25 21" stroke="#3ce08c" stroke-width="1.8"/><circle cx="26" cy="8" r="2" fill="#38e1ff"/><circle cx="8" cy="24" r="2" fill="#ff5c9e"/><circle cx="25" cy="21" r="2" fill="#3ce08c"/><circle cx="16" cy="16" r="3.2" fill="#ffb020"/></svg>
     <div>
       <div class="t1">EDO VECTOR <em>LAB</em></div>
-      <div class="t2">z(x,y)=(ax+by) mod N · 两两不平行 · min max|n[j]|</div>
+      <div class="t2">每一步的二维向量表示 · z(x,y)=(ax+by) mod N · N ∈ ℚ</div>
     </div>
   </div>
   <div class="sp"></div>
   <span class="hchip" id="hdr-count">就绪</span>
-  <button class="btn sound-on" id="btn-sound" title="静音 / 取消静音 (M)"></button>
   <button class="btn icon" id="btn-help" title="问题定义与快捷键"></button>
 </header>
 
@@ -344,16 +361,21 @@ kbd{display:inline-block;border:1px solid var(--line2);border-bottom-width:2px;b
           z(n₀,n₁)=A₀, z(n₂,n₃)=A₁, … z(n₂ₖ₋₂,n₂ₖ₋₁)=Aₖ₋₁<br>
           ⌊−N/2−1⌋ ≤ n[j] ≤ ⌈N/2+1⌉，向量两两不平行，<em>max|n[j]| 最小</em>
         </div>
-        <div class="rlab"><span>N · 平均律等分数</span><b id="n-label">57-EDO · 界 [−30, 30]</b></div>
-        <input type="range" id="rng-n" min="2" max="64" step="1" value="57">
+        <div class="rlab"><span>N · 平均律等分数（可小数 / 分数）</span><b id="n-label">57</b></div>
+        <input type="range" id="rng-n" min="2" max="64" step="0.05" value="57">
         <div class="fgrid" style="margin-top:9px">
-          <div class="field"><label>N 精确值</label><div class="step"><button data-d="-1">−</button><input id="in-n" type="number" value="57" min="2" max="64" step="1"><button data-d="1">+</button></div></div>
+          <div class="field"><label>N 精确值：57 / 18.8 / 200/13</label><input class="tin" id="in-n" value="57" spellcheck="false"></div>
+          <div class="field"><label>步长 ¢（= 1200 / N）</label><input class="tin" id="in-cents" value="21.0526" spellcheck="false"></div>
+        </div>
+        <div class="fgrid" style="margin-top:9px">
+          <div class="field"><label>N 微调</label><div class="step"><button data-d="-1">−</button><input id="in-nstep" type="number" value="57" min="2" max="64" step="1"><button data-d="1">+</button></div></div>
           <div class="field"><label>Σ|α| 搜索上限（k&gt;3 生效）</label><div class="step"><button data-d="-1">−</button><input id="in-relcap" type="number" value="8" min="2" max="14" step="1"><button data-d="1">+</button></div></div>
         </div>
-        <div class="field" style="margin-top:9px"><label>A · 需要简单表示的步数（空格 / 逗号分隔，k ≤ 12）</label>
+        <div class="field" style="margin-top:9px"><label>A · 需要简单表示的步数（整数，空格 / 逗号分隔，k ≤ 12）</label>
           <input class="tin" id="in-a" value="31 17 43" spellcheck="false" placeholder="例如 31 17 43">
         </div>
         <div class="achips" id="a-chips"></div>
+        <div class="formula" id="mod-info" style="margin:11px 0 0"></div>
         <div style="display:flex;gap:8px;margin-top:12px">
           <button class="btn primary" id="btn-solve" style="flex:1;justify-content:center;padding:9px"><span class="ic"></span>计算并排序</button>
           <button class="btn danger" id="btn-cancel" style="display:none"><span class="ic"></span>取消</button>
@@ -398,31 +420,6 @@ kbd{display:inline-block;border:1px solid var(--line2);border-bottom-width:2px;b
     </section>
 
     <section class="panel">
-      <div class="ph"><span class="pt" id="pt-sound">生成元 · 声音</span></div>
-      <div class="pb">
-        <div class="fgrid">
-          <div class="field"><label>r₁ · 生成元 (1,0) 的比值</label><input class="tin" id="in-r1" value="3/2" spellcheck="false"></div>
-          <div class="field"><label>r₂ · 生成元 (0,1) 的比值</label><input class="tin" id="in-r2" value="5/4" spellcheck="false"></div>
-        </div>
-        <div class="rlab" style="margin-top:10px"><span>基准频率（1/1）</span><b id="base-label">220 Hz ≈ A3</b></div>
-        <input type="range" id="rng-base" min="55" max="880" step="1" value="220">
-        <div class="fgrid" style="margin-top:9px">
-          <div class="field"><label>音高来源</label><select class="tin" id="sel-src"><option value="ji">JI 比值 r₁ˣr₂ʸ</option><option value="edo">EDO 步数 A[i]</option></select></div>
-          <div class="field"><label>波形</label><select class="tin" id="sel-wave"><option value="sine">正弦 · 纯净</option><option value="triangle" selected>三角 · 柔和</option><option value="sawtooth">锯齿 · 泛音</option><option value="square">方波 · 空心</option></select></div>
-        </div>
-        <div class="fgrid" style="margin-top:9px">
-          <div class="field"><label>音量 <b id="vol-label" style="color:var(--amber);font-family:var(--mono)">70%</b></label><input type="range" id="rng-vol" min="0" max="100" step="1" value="70" style="margin-top:5px"></div>
-          <div class="field"><label>琶音步进 <b id="step-label" style="color:var(--amber);font-family:var(--mono)">280ms</b></label><input type="range" id="rng-step" min="80" max="600" step="10" value="280" style="margin-top:5px"></div>
-        </div>
-        <label class="switch" style="margin-top:11px"><input type="checkbox" id="sw-fold" checked><span class="tr"></span>八度折叠（收进一个八度内）</label>
-        <div style="display:flex;gap:8px;margin-top:11px">
-          <button class="btn" id="btn-arp" style="flex:1;justify-content:center"></button>
-          <button class="btn" id="btn-chord" style="flex:1;justify-content:center"></button>
-        </div>
-      </div>
-    </section>
-
-    <section class="panel">
       <div class="ph"><span class="pt" id="pt-preset">预设 · 保存的视图</span><span class="sp"></span>
         <button class="btn sm" id="btn-save-view"><span class="ic"></span>保存当前</button>
       </div>
@@ -436,7 +433,7 @@ kbd{display:inline-block;border:1px solid var(--line2);border-bottom-width:2px;b
         <div class="views" id="views" style="margin-top:10px"></div>
       </div>
     </section>
-    <div class="aside-foot">纯前端 · 零依赖 · gcd 判定 + 二分图匹配 · XLSX 原生生成</div>
+    <div class="aside-foot">纯前端 · 零依赖 · 有理数 N · gcd 判定 + 二分图匹配</div>
   </aside>
 
   <main>
@@ -474,20 +471,23 @@ kbd{display:inline-block;border:1px solid var(--line2);border-bottom-width:2px;b
       <div class="latwrap" id="latwrap"><canvas id="cv"></canvas></div>
       <div class="legend">
         <span class="selchip" id="sel-chip"><span id="sel-txt"></span><button id="sel-x" title="取消高亮"></button></span>
+        <span class="selchip probe" id="probe-chip"><span id="probe-txt"></span><button id="probe-x" title="取消探针"></button></span>
         <span id="legend-items" style="display:inline-flex;flex-wrap:wrap;gap:12px"></span>
-        <span class="hint">拖拽平移 · 滚轮缩放 · 点击格点试听 · 双击适配</span>
+        <span class="hint">拖拽平移 · 滚轮缩放 · 点击格点设为探针 · 双击适配</span>
       </div>
     </section>
 
     <section class="panel respanel">
       <div class="ph">
-        <span class="pt" id="pt-res">解集</span>
+        <span class="pt" id="pt-res">解集 · 步谱</span>
         <div class="seg">
-          <button id="seg-table" class="on"><span class="ic"></span>表格</button>
+          <button id="seg-table" class="on"><span class="ic"></span>解集</button>
+          <button id="seg-atlas"><span class="ic"></span>步谱</button>
           <button id="seg-text"><span class="ic"></span>文本</button>
         </div>
         <button class="chipbtn star" id="tg-star"><span class="dot"></span>仅收藏</button>
         <button class="chipbtn nat" id="tg-nat"><span class="dot"></span>仅自然基</button>
+        <button class="chipbtn cop" id="tg-cop" title="gcd(a,b)=1，界足够时每一步都有表示"><span class="dot"></span>仅互素基</button>
         <span class="sp"></span>
         <button class="btn" id="btn-copy"><span class="ic"></span><span class="lbl">复制</span></button>
         <button class="btn" id="btn-csv"><span class="ic"></span><span class="lbl">CSV</span></button>
@@ -502,7 +502,7 @@ kbd{display:inline-block;border:1px solid var(--line2);border-bottom-width:2px;b
         <span style="flex:1"></span>
         <button class="btn sm" id="bulk-clear">清除选择</button>
       </div>
-      <div class="res-toolbar">
+      <div class="res-toolbar" id="res-toolbar">
         <span class="fl">分隔符</span>
         <select class="tin" id="sel-sep">
           <option value="nl" selected>换行</option><option value="cs">,␣</option><option value="c">,</option>
@@ -511,7 +511,7 @@ kbd{display:inline-block;border:1px solid var(--line2);border-bottom-width:2px;b
         </select>
         <div class="searchwrap" id="searchwrap">
           <span class="ic" style="position:absolute;left:9px;top:50%;transform:translateY(-50%)"></span>
-          <input class="tin" id="in-search" placeholder="搜索 a,b / n 序列 / 向量 / 比值…" spellcheck="false">
+          <input class="tin" id="in-search" placeholder="搜索 a,b / n 序列 / 向量…" spellcheck="false">
           <button class="clr" id="btn-search-clear" title="清除搜索"></button>
         </div>
         <span class="stat" id="st-show-wrap" style="display:none"><i style="background:var(--amber)"></i><span id="st-show"></span></span>
@@ -524,6 +524,25 @@ kbd{display:inline-block;border:1px solid var(--line2);border-bottom-width:2px;b
         <pre id="textview"></pre>
         <div class="tbl-empty" id="tbl-empty"><span class="ic"></span><span id="tbl-empty-txt">暂无解</span></div>
       </div>
+      <div id="atlas-zone">
+        <div class="atlas-toolbar">
+          <span class="stat"><i style="background:var(--amber)"></i><span id="atlas-val">⟨— —|</span></span>
+          <span class="stat"><i style="background:var(--green)"></i>覆盖 <span id="atlas-cov">0/0</span></span>
+          <span class="fl">排序</span>
+          <select class="tin" id="sel-atlas-sort">
+            <option value="step">按步序</option>
+            <option value="amp">按 |n| ↑</option>
+            <option value="ampd">按 |n| ↓</option>
+            <option value="l1">按 ‖v‖₁ ↑</option>
+          </select>
+          <div class="rangewrap"><span>|n| ≤</span><input type="range" id="rng-atlas-max" min="0" max="30" step="1" value="30"><b id="atlas-max-label" style="font:600 11px var(--mono);color:var(--amber)">30</b></div>
+          <button class="chipbtn" id="tg-atlas-a"><span class="dot"></span>仅 A 中的步</button>
+          <span style="flex:1"></span>
+          <button class="btn sm" id="btn-atlas-csv"><span class="ic"></span>步谱 CSV</button>
+        </div>
+        <div class="atlas-grid" id="atlas-grid"></div>
+        <div class="atlas-empty" id="atlas-empty"><span class="ic"></span><span id="atlas-empty-txt">先在解集里选一个 (a,b)</span></div>
+      </div>
     </section>
   </main>
 </div>
@@ -535,8 +554,8 @@ kbd{display:inline-block;border:1px solid var(--line2);border-bottom-width:2px;b
   </div>
   <div class="db" id="drawer-b"></div>
   <div class="df">
-    <button class="btn" id="drawer-arp"><span class="ic"></span>琶音</button>
-    <button class="btn" id="drawer-chord"><span class="ic"></span>和弦</button>
+    <button class="btn" id="drawer-atlas"><span class="ic"></span>查看步谱</button>
+    <button class="btn" id="drawer-fit"><span class="ic"></span>适配星图</button>
     <button class="btn" id="drawer-copy"><span class="ic"></span>复制该解</button>
   </div>
 </div>
@@ -549,9 +568,9 @@ kbd{display:inline-block;border:1px solid var(--line2);border-bottom-width:2px;b
   <div class="card">
     <button class="x" id="help-x"></button>
     <h3>EDO VECTOR <em>LAB</em> · 问题与算法</h3>
-    <div class="sub">为平均律中的目标步数寻找「最简单」的二维向量表示</div>
+    <div class="sub">为平均律的每一步寻找「最简单」的二维向量表示</div>
     <h4><span class="ic"></span>为什么需要推广</h4>
-    <p>53-EDO 里 3/2→31 步、5/4→17 步、7/4→43 步。若把 31/53 记作 (1,0)、17/53 记作 (0,1)，则 31·2+17·2=96≡43 (mod 53)，7/4 恰好是 <code>(2,2)</code>。31-EDO、43-EDO 也成立。但 57-EDO 中 3/2→33、5/4→18、7/4→46，而 gcd(33,18,57)=3，<code>33x+18y</code> 恒为 3 的倍数，永远取不到 46。于是必须让 (a,b) 遍历整个 S，而不再钉死在 (1,0)、(0,1)。</p>
+    <p>53-EDO 里 3/2→31 步、5/4→17 步、7/4→43 步。若把 31/53 记作 (1,0)、17/53 记作 (0,1)，则 31·2+17·2=96≡43 (mod 53)，7/4 恰好是 <code>(2,2)</code>。31-EDO、43-EDO 也成立。但 57-EDO 中 3/2→33、5/4→18、7/4→46，而 gcd(33,18,57)=3，<code>33x+18y</code> 恒为 3 的倍数，永远取不到 46。于是必须让 (a,b) 遍历整个 S。</p>
     <h4><span class="ic"></span>形式化</h4>
     <div class="mathblk">
       <b>S</b> = {(a,b) | a,b ∈ ℕ*, a,b &lt; N}，<b>z(x,y)</b> = (a·x + b·y) mod N<br>
@@ -560,63 +579,64 @@ kbd{display:inline-block;border:1px solid var(--line2);border-bottom-width:2px;b
       向量 (n₂ᵢ,n₂ᵢ₊₁) 两两不平行（叉积≠0）<br>
       目标：min max{|n[j]| : j &lt; 2k}
     </div>
+    <h4><span class="ic"></span>N 支持小数与分数</h4>
+    <p>N 不必是整数：<code>18.8</code>、<code>200/13</code>（= Carlos α，步长 78¢）都合法。因为 a,b,x,y,Aᵢ 全是整数，<code>ax+by−Aᵢ</code> 必为整数，而它须等于 m·N。写 N=p/q 既约，则 m 必为 q 的倍数，故<b>有效模数 M = p</b>：</p>
+    <div class="mathblk">ax+by ≡ Aᵢ (mod N) ⟺ ax+by ≡ Aᵢ (mod <b>p</b>)，N = p/q 既约</div>
+    <p>整数 N 时 q=1、M=N，回到原式。当 M 超出搜索框可达范围 ±2·⌈N⌉·U 时，同余退化为精确等式 <code>ax+by = Aᵢ</code> —— 面板会明确提示。若非八度音阶在非八度音程上循环（如 BP 在 3/1 上 13 等分），把 N 取为该循环的等分数 13 即可，单位随之变为该音程的步。</p>
     <h4><span class="ic"></span>排序准则（依次比较）</h4>
     <ol>
-      <li><code>#{(p,q) | p&lt;q, n[2p]²+n[2p+1]² &gt; n[2q]²+n[2q+1]²}</code> 从小到大 —— 向量长度的逆序对数。</li>
+      <li><code>#{(p,q) | p&lt;q, n[2p]²+n[2p+1]² &gt; n[2q]²+n[2q+1]²}</code> 从小到大 —— 向量长度（‖v‖²）的逆序对数。</li>
       <li><code>max{|n[j]|}</code> 由小到大。</li>
       <li><code>max{|n[2r]|+|n[2r+1]|}</code> 由小到大。</li>
       <li><code>Σαᵢ·(n[2i],n[2i+1]) = (0,0)</code> 的非全零整数解中 <code>Σ|αᵢ|</code> 的最小值，<b>由大到小</b>。</li>
     </ol>
-    <p>可选第 5 项 <code>count{lenp &gt; lenq}</code>（p、q 十进制位数，<b>严格大于</b>）默认停用，可随时开启并拖动到任意优先级。</p>
     <h4><span class="ic"></span>算法</h4>
     <ul>
-      <li><b>可达性</b>：z 的像恰为 g=gcd(a,b,N) 的倍数。任一 Aᵢ 不被 g 整除 → 该 (a,b) 立即判负。</li>
-      <li><b>可行性</b>：「两两不平行」⇔「方向类两两不同」⇔ 目标↔方向类的二分图存在完美匹配（Kuhn 增广路），多项式判定。</li>
-      <li><b>最优界</b>：M 从 0 递增，首个可行的 M 就是该 (a,b) 的最小 max|n|；再在该 M 下枚举匹配，按同一准则取该对最优的 n。</li>
+      <li><b>可达性</b>：ax+by 的取值落在 gcd(a,b) 的倍数上；必要条件 gcd(a,b,M) | Aᵢ，否则该 (a,b) 立即判负。</li>
+      <li><b>可行性</b>：「两两不平行」⇔「方向类两两不同」⇔ 目标↔方向类的二分图存在完美匹配（Kuhn 增广路）。</li>
+      <li><b>最优界</b>：|n| 上界从 0 递增，首个可行值即该 (a,b) 的最小 max|n|；再在该界下枚举匹配，按同一准则取该对最优的 n。</li>
       <li><b>整数关系</b>：k=3 时零空间一维，α=(v₁×v₂, v₂×v₀, v₀×v₁)/gcd 即精确最小解；k&gt;3 以三元子集为上界，在上限内精搜。</li>
       <li>k≥2 时排除零向量（它与任何向量叉积为 0）。</li>
     </ul>
-    <h4><span class="ic"></span>星图与试听</h4>
-    <p>每个目标的同余式在平面上是一族平行直线（按 i 着色）；选中的 k 个向量为从原点出发的箭头，虚射线显示方向互异。紫虚框是搜索界 ±U，青实框是最优 ±M。生成元比值 r₁、r₂ 默认 3/2、5/4，于是 (2,2) 读出 225/128 —— 正是 53-EDO 对 7/4 的纯律解释。点击任意格点即可试听。</p>
+    <h4><span class="ic"></span>步谱与星图</h4>
+    <p><b>步谱</b>对选中的 (a,b) 逐步给出 0…⌈N⌉−1 每一步的最小向量表示：格子上的箭头就是这一步在二维格上的「样子」，长度对应 |n|，颜色对应幅度或所属目标。点任一格即可在<b>星图</b>上以绿色探针标出。星图里每个目标的同余式是一族平行直线（按 i 着色），选中的 k 个向量画成从原点出发的箭头，虚射线显示方向互异；紫虚框是搜索界 ±U，青实框是最优 ±max|n|。</p>
     <h4><span class="ic"></span>快捷键</h4>
-    <p><kbd>Space</kbd> 琶音 <kbd>C</kbd> 和弦 <kbd>F</kbd> 适配 <kbd>M</kbd> 静音 <kbd>+</kbd>/<kbd>−</kbd> 缩放 <kbd>Enter</kbd> 计算 <kbd>Esc</kbd> 关闭</p>
+    <p><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> 解集/步谱/文本 <kbd>F</kbd> 适配 <kbd>+</kbd>/<kbd>−</kbd> 缩放 <kbd>Enter</kbd> 计算 <kbd>Esc</kbd> 关闭</p>
   </div>
 </div>
 
 <script>
 'use strict';
 /* ================= 常量 ================= */
-const DEFAULTS={N:57,A:'31 17 43',relcap:8,r1:'3/2',r2:'5/4',ratios:'3/2 5/4 7/4',sep:'nl'};
+const DEFAULTS={N:'57',A:'31 17 43',relcap:8,ratios:'3/2 5/4 7/4',sep:'nl'};
 const SEPS={nl:'\n',cs:', ',c:',',sp:' ',tab:'\t',sc:';',pipe:'|',none:''};
 const HUES=['#ffb020','#38e1ff','#ff5c9e','#3ce08c','#8f7bff','#5b8cff','#b7f04d','#ff7a1a','#f2d94e','#22d3ee','#f43f5e','#a3e635'];
-const ROW_H=42,SOL_CAP=400,NODE_CAP=60000,REL_NODES=24000;
+const ROW_H=42,SOL_CAP=400,NODE_CAP=60000,REL_NODES=24000,ATLAS_CAP=256;
 const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const PRESETS=[
-  {name:'57-EDO · 题设',N:57,A:'31 17 43'},
-  {name:'57-EDO · 困境',N:57,A:'33 18 46'},
-  {name:'53-EDO · (2,2)',N:53,A:'31 17 43'},
-  {name:'31-EDO · (2,2)',N:31,A:'18 10 25'},
-  {name:'43-EDO · (2,2)',N:43,A:'25 14 35'},
-  {name:'12-EDO · 大三和弦',N:12,A:'0 4 7'}
+  {name:'57-EDO · 题设',N:'57',A:'31 17 43'},
+  {name:'57-EDO · 困境',N:'57',A:'33 18 46'},
+  {name:'53-EDO · (2,2)',N:'53',A:'31 17 43'},
+  {name:'31-EDO · (2,2)',N:'31',A:'18 10 25'},
+  {name:'Carlos α · 200/13',N:'200/13',A:'9 5 12',frac:true},
+  {name:'18.8 · 非整数',N:'18.8',A:'11 6 15',frac:true},
+  {name:'12-EDO · 大三和弦',N:'12',A:'0 4 7'}
 ];
 const CRIT_DEF=[
   {id:'linv',label:'长度逆序对',sub:'#{p<q : ‖v_p‖² > ‖v_q‖²}',dir:1,on:true},
   {id:'max',label:'max|n[j]|',sub:'切比雪夫范数（每对已最小化）',dir:1,on:true},
   {id:'l1',label:'max(|x|+|y|)',sub:'各向量曼哈顿长度的最大值',dir:1,on:true},
-  {id:'rel',label:'最小整数关系 Σ|α|',sub:'Σαᵢvᵢ=0 的非零解最小 Σ|αᵢ|',dir:-1,on:true},
-  {id:'cnt',label:'count{lenp > lenq}',sub:'p、q 十进制位数，严格大于',dir:1,on:false,strict:true}
+  {id:'rel',label:'最小整数关系 Σ|α|',sub:'Σαᵢvᵢ=0 的非零解最小 Σ|αᵢ|',dir:-1,on:true}
 ];
 const IC={
   target:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8" fill="currentColor"/>',
   vec:'<path d="M4 20L18 6"/><path d="M11 6h7v7"/><circle cx="4" cy="20" r="1.6"/>',
-  sound:'<path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 010 7"/><path d="M19 6a8.5 8.5 0 010 12"/>',
-  mute:'<path d="M4 9v6h4l5 4V5L8 9H4z"/><line x1="17" y1="9" x2="22" y2="15"/><line x1="22" y1="9" x2="17" y2="15"/>',
   help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.3a2.6 2.6 0 015 .9c0 1.7-2.5 2.2-2.5 3.8"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/>',
-  play:'<path d="M7 5l12 7-12 7V5z"/>',stop:'<rect x="6" y="6" width="12" height="12" rx="2"/>',
   dl:'<path d="M12 4v11"/><path d="M7 11l5 5 5-5"/><path d="M4 20h16"/>',
   copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 012-2h9"/>',
   table:'<rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="9" x2="9" y2="20"/>',
   text:'<line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="11" x2="16" y2="11"/><line x1="4" y1="16" x2="19" y2="16"/><line x1="4" y1="21" x2="12" y2="21"/>',
+  atlas:'<rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><path d="M15 20l5-5"/><path d="M17 15h3v3"/>',
   search:'<circle cx="10.5" cy="10.5" r="6.5"/><line x1="15.5" y1="15.5" x2="21" y2="21"/>',
   x:'<line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/>',
   reset:'<path d="M4 10a8 8 0 111.7 6.3"/><path d="M4 4v6h6"/>',
@@ -629,15 +649,14 @@ const IC={
   check:'<path d="M4.5 12.5l5 5 10-11"/>',
   alert:'<path d="M12 3L2.5 20h19L12 3z"/><line x1="12" y1="10" x2="12" y2="14.5"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/>',
   info:'<circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16.5"/><circle cx="12" cy="7.8" r=".6" fill="currentColor"/>',
-  music:'<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
-  chord:'<circle cx="6" cy="17" r="2.4"/><circle cx="12" cy="12" r="2.4"/><circle cx="18" cy="7" r="2.4"/><path d="M8.4 17V6l12-2v11"/>',
   spark:'<path d="M12 3l2 6.5L21 12l-7 2.5L12 21l-2-6.5L3 12l7-2.5L12 3z"/>',
   star:'<path d="M12 3.5l2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 10l6.1-.9L12 3.5z"/>',
   grip:'<circle cx="9" cy="6" r="1.3" fill="currentColor"/><circle cx="15" cy="6" r="1.3" fill="currentColor"/><circle cx="9" cy="12" r="1.3" fill="currentColor"/><circle cx="15" cy="12" r="1.3" fill="currentColor"/><circle cx="9" cy="18" r="1.3" fill="currentColor"/><circle cx="15" cy="18" r="1.3" fill="currentColor"/>',
   trash:'<path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6.5 7l1 13h9l1-13"/><line x1="10" y1="11" x2="10" y2="16.5"/><line x1="14" y1="11" x2="14" y2="16.5"/>',
   sigma:'<path d="M17 5H7l6 7-6 7h10"/>',
   swap:'<path d="M4 8h13l-3-3"/><path d="M20 16H7l3 3"/>',
-  bookmark:'<path d="M6 4h12v17l-6-4-6 4V4z"/>'
+  bookmark:'<path d="M6 4h12v17l-6-4-6 4V4z"/>',
+  stop:'<rect x="6" y="6" width="12" height="12" rx="2"/>'
 };
 function ic(n,s=16){return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+IC[n]+'</svg>';}
 /* ================= 工具 ================= */
@@ -646,24 +665,27 @@ const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const mod=(v,n)=>((v%n)+n)%n;
 function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){const t=a%b;a=b;b=t;}return a;}
 const cross=(u,v)=>u.x*v.y-u.y*v.x;
-function powB(base,e){let r=1n,b=BigInt(base);while(e>0){if(e&1)r*=b;b*=b;e>>=1;}return r;}
-function bgcd(a,b){a=a<0n?-a:a;b=b<0n?-b:b;while(b){const t=a%b;a=b;b=t;}return a;}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function colLetter(n){let s='';while(n>0){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26);}return s;}
 function download(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1500);}
 function rangeFill(el){el.style.setProperty('--p',((el.value-el.min)/(el.max-el.min)*100)+'%');}
 function debounce(fn,ms){let t;return(...a)=>{clearTimeout(t);t=setTimeout(()=>fn(...a),ms);};}
-function noteName(f){const m=Math.round(69+12*Math.log2(f/440));const nm=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];return nm[mod(m,12)]+(Math.floor(m/12)-1);}
-function parseRatio(s){
+function trimNum(v,d=4){let s=v.toFixed(d);if(s.indexOf('.')>=0)s=s.replace(/0+$/,'').replace(/\.$/,'');return s;}
+function parseRat(s){
   s=String(s).trim();
   let m=s.match(/^(\d+)\s*\/\s*(\d+)$/);
-  if(m){const n=+m[1],d=+m[2];if(!d||!n)throw new Error('比值需为正');const g=gcd(n,d);return{n:n/g,d:d/g};}
+  if(m){const n=+m[1],d=+m[2];if(!d)throw new Error('分母为 0');if(!n)throw new Error('需为正数');const g=gcd(n,d);return{p:n/g,q:d/g};}
   m=s.match(/^(\d*)(?:\.(\d+))?$/);
-  if(m&&(m[1]||m[2])){const ip=m[1]||'0',fp=m[2]||'';const n=+(ip+fp),d=Math.pow(10,fp.length);if(!n)throw new Error('比值需为正');const g=gcd(n,d);return{n:n/g,d:d/g};}
-  throw new Error('无法解析「'+s+'」');
+  if(m&&(m[1]||m[2])){
+    const ip=m[1]||'0',fp=m[2]||'';
+    if(fp.length>6)throw new Error('小数位最多 6 位');
+    const n=+(ip+fp),d=Math.pow(10,fp.length);
+    if(!n)throw new Error('需为正数');
+    const g=gcd(n,d);return{p:n/g,q:d/g};
+  }
+  throw new Error('无法解析「'+s+'」（支持 57、18.8、200/13）');
 }
-const rTxt=r=>r.d===1?String(r.n):r.n+'/'+r.d;
-const rCents=r=>1200*Math.log2(r.n/r.d);
+const ratTxt=r=>r.q===1?String(r.p):r.p+'/'+r.q;
 function toast(type,msg,action){
   const box=$('toasts'),el=document.createElement('div');
   el.className='toast '+type;const life=action?6000:4200;el.style.setProperty('--life',life+'ms');
@@ -675,49 +697,18 @@ function toast(type,msg,action){
 }
 /* ================= 状态 ================= */
 const S={
-  N:57,A:[31,17,43],An:[31,17,43],k:3,U:30,relcap:8,sep:'nl',
-  gen:{r1:{n:3,d:2},r2:{n:5,d:4}},
+  Np:57,Nq:1,Nval:57,mod:57,aMax:56,U:30,stepC:1200/57,
+  A:[31,17,43],An:[31,17,43],k:3,relcap:8,sep:'nl',
   crit:CRIT_DEF.map(c=>({...c})),stale:false,
   pts:[],size:0,dirNames:[],
-  sols:[],disp:[],scanned:0,totalPairs:0,running:false,iter:null,raf:0,
-  sel:null,selIdx:-1,search:'',starOnly:false,natOnly:false,
+  sols:[],disp:[],scanned:0,totalPairs:0,running:false,iter:null,raf:0,scanPair:null,
+  sel:null,selIdx:-1,probe:null,search:'',starOnly:false,natOnly:false,copOnly:false,
   stars:new Set(),picked:new Set(),views:[],
-  cleared:false,snapshot:null,appearT:0,fitted:false,
+  atlas:[],atlasSort:'step',atlasMax:30,atlasA:false,atlasT:0,
+  cleared:false,snapshot:null,appearT:0,fitted:false,mode:'table',
   view:{cell:46,camX:0,camY:0,tCell:46,tCamX:0,tCamY:0,labels:true,grid:true,lines:true,rays:true,box:true,fx:!REDUCED,color:'target'},
-  hover:null,arp:{on:false,i:0,timer:0},
-  audio:{muted:false,base:220,wave:'triangle',vol:.7,step:280,src:'ji',fold:true}
+  hover:null
 };
-/* ================= 音频 ================= */
-let AC=null,master=null;
-function ensureAC(){
-  if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=S.audio.muted?0:S.audio.vol;master.connect(AC.destination);}catch(e){return null;}}
-  if(AC.state==='suspended')AC.resume();
-  return AC;
-}
-function playFreq(freq,dur=0.9,delay=0){
-  if(S.audio.muted)return;const ctx=ensureAC();if(!ctx)return;
-  const t=ctx.currentTime+delay,f=clamp(freq,20,14000),wave=S.audio.wave;
-  const g=ctx.createGain();g.connect(master);
-  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.85,t+.012);g.gain.exponentialRampToValueAtTime(.0008,t+dur);
-  let out=g;
-  if(wave==='sawtooth'||wave==='square'){const fl=ctx.createBiquadFilter();fl.type='lowpass';fl.frequency.value=Math.min(f*6,12000);fl.Q.value=.7;fl.connect(g);out=fl;}
-  const o=ctx.createOscillator();o.type=wave;o.frequency.value=f;o.connect(out);o.start(t);o.stop(t+dur+.05);
-  if(wave==='sine'||wave==='triangle'){const o2=ctx.createOscillator();o2.type='sine';o2.frequency.value=f*2;const g2=ctx.createGain();g2.gain.value=.15;o2.connect(g2);g2.connect(out);o2.start(t);o2.stop(t+dur+.05);}
-}
-function freqOfPt(p){let c=p.cents;if(S.audio.fold)c=mod(c,1200);return S.audio.base*Math.pow(2,c/1200);}
-function freqOfStep(t){return S.audio.base*Math.pow(2,mod(t,S.N)/S.N);}
-function playIndex(i,dur=1.0,delay=0){
-  if(!S.sel||i<0||i>=S.k)return;
-  if(S.audio.src==='edo')playFreq(freqOfStep(S.An[i]),dur,delay);
-  else playFreq(freqOfPt(S.sel.vs[i]),dur,delay);
-}
-function setMuted(m){
-  S.audio.muted=m;
-  if(master&&AC)master.gain.setTargetAtTime(m?0:S.audio.vol,AC.currentTime,.03);
-  const b=$('btn-sound');b.className='btn '+(m?'sound-off':'sound-on');
-  b.innerHTML=ic(m?'mute':'sound',16)+'<span class="lbl">'+(m?'已静音':'声音开')+'</span>';
-  if(m)stopArp();
-}
 /* ================= 准则 ================= */
 function renderCrit(){
   const host=$('crit-rows');host.innerHTML='';
@@ -725,7 +716,7 @@ function renderCrit(){
     const row=document.createElement('div');
     row.className='critrow'+(c.on?'':' off');row.draggable=true;row.dataset.id=c.id;
     row.innerHTML='<span class="grip">'+ic('grip',15)+'</span>'
-      +'<span class="nm"><span class="l1"><span class="idx">'+(i+1)+'</span> '+esc(c.label)+(c.strict?'<span class="strictbadge">严格 &gt;</span>':'')+'</span><span class="l2">'+esc(c.sub)+'</span></span>'
+      +'<span class="nm"><span class="l1"><span class="idx">'+(i+1)+'</span> '+esc(c.label)+'</span><span class="l2">'+esc(c.sub)+'</span></span>'
       +'<button class="tg'+(c.on?' on':'')+'" title="启用 / 停用">'+(c.on?'ON':'OFF')+'</button>'
       +'<button class="dirbtn" title="切换升 / 降">'+(c.dir>0?'↑':'↓')+'</button>';
     row.querySelector('.tg').onclick=e=>{e.stopPropagation();c.on=!c.on;markStale();renderCrit();resort();};
@@ -751,7 +742,6 @@ function critVal(s,id){
   if(id==='linv')return s.linv;
   if(id==='max')return s.M;
   if(id==='l1')return s.l1;
-  if(id==='cnt')return s.cnt;
   return relationOf(s).sum;
 }
 function cmpSol(x,y){
@@ -814,28 +804,12 @@ function buildLattice(){
       if(!dirMap.has(dname)){dirMap.set(dname,S.dirNames.length);S.dirNames.push(dname);}
       dir=dirMap.get(dname);
     }
-    S.pts[i*size+j]={x,y,ch:Math.max(Math.abs(x),Math.abs(y)),l1:Math.abs(x)+Math.abs(y),sq:x*x+y*y,
-      dir,dname,p:'1',q:'1',lenp:1,lenq:1,ratio:'1',cents:0};
+    S.pts[i*size+j]={x,y,ch:Math.max(Math.abs(x),Math.abs(y)),l1:Math.abs(x)+Math.abs(y),sq:x*x+y*y,dir,dname};
   }
 }
-function applyGenerators(){
-  const U=S.U,r1=S.gen.r1,r2=S.gen.r2;
-  const n1=[],d1=[],n2=[],d2=[];
-  for(let e=0;e<=U;e++){n1[e]=powB(r1.n,e);d1[e]=powB(r1.d,e);n2[e]=powB(r2.n,e);d2[e]=powB(r2.d,e);}
-  const c1=rCents(r1),c2=rCents(r2);
-  for(const p of S.pts){
-    const x=p.x,y=p.y;
-    const num=(x>=0?n1[x]:d1[-x])*(y>=0?n2[y]:d2[-y]);
-    const den=(x>=0?d1[x]:n1[-x])*(y>=0?d2[y]:n2[-y]);
-    const g=bgcd(num,den)||1n,pn=num/g,pd=den/g;
-    p.p=pn.toString();p.q=pd.toString();p.lenp=p.p.length;p.lenq=p.q.length;
-    p.ratio=pd===1n?p.p:p.p+'/'+p.q;
-    p.cents=x*c1+y*c2;
-  }
-  for(const s of S.sols){s.ratios=s.vs.map(v=>v.ratio);s.cnt=s.vs.reduce((a,v)=>a+(v.lenp>v.lenq?1:0),0);}
-}
-/* ================= 求解 ================= */
 const ptCmp=(p,q)=>p.ch-q.ch||p.l1-q.l1||p.sq-q.sq||p.x-q.x||p.y-q.y;
+const atlasCmp=(p,q)=>p.ch-q.ch||p.l1-q.l1||Math.abs(p.x)-Math.abs(q.x)||p.x-q.x||p.y-q.y;
+/* ================= 求解 ================= */
 function feasible(active,k){
   const adj=active.map(L=>[...new Set(L.map(p=>p.dir))]);
   const owner=new Map();
@@ -850,54 +824,76 @@ function feasible(active,k){
   return true;
 }
 function makeSol(a,b,vs){
-  const n=[],sq=[];let M=0,l1=0,cnt=0;
-  for(const v of vs){n.push(v.x,v.y);sq.push(v.sq);M=Math.max(M,v.ch);l1=Math.max(l1,v.l1);if(v.lenp>v.lenq)cnt++;}
+  const n=[],sq=[];let M=0,l1=0;
+  for(const v of vs){n.push(v.x,v.y);sq.push(v.sq);M=Math.max(M,v.ch);l1=Math.max(l1,v.l1);}
   let linv=0;
   for(let p=0;p<sq.length;p++)for(let q=p+1;q<sq.length;q++)if(sq[p]>sq[q])linv++;
   const vecStr=vs.map(v=>'('+v.x+','+v.y+')').join(' ');
-  return{a,b,vs:vs.slice(),n,sq,M,linv,l1,cnt,k:vs.length,key:a+','+b,
-    natural:(a===S.An[0]&&b===S.An[1]),ratios:vs.map(v=>v.ratio),_rel:null,
-    s:(a+' '+b+' '+n.join(' ')+' '+vecStr+' '+vs.map(v=>v.ratio).join(' ')).toLowerCase()};
+  return{a,b,vs:vs.slice(),n,sq,M,linv,l1,k:vs.length,key:a+','+b,
+    natural:(a===S.An[0]&&b===S.An[1]),coprime:gcd(a,b)===1,_rel:null,
+    s:(a+' '+b+' '+n.join(' ')+' '+vecStr).toLowerCase()};
 }
 function* solverGen(){
-  const N=S.N,k=S.k,U=S.U,size=S.size,pts=S.pts,An=S.An;
-  const need=[...new Set(An)];
-  const needed=new Uint8Array(N);need.forEach(t=>needed[t]=1);
-  const buckets=Array.from({length:N},()=>[]);
+  const MOD=S.mod,k=S.k,U=S.U,size=S.size,pts=S.pts,An=S.An,aMax=S.aMax;
+  const R=2*aMax*U,span=2*R+1;
+  const needVals=[],valIdx=new Map(),targetVals=[];
+  for(let i=0;i<k;i++){
+    const ids=[];
+    const v0=An[i]+Math.ceil((-R-An[i])/MOD)*MOD;
+    for(let v=v0;v<=R;v+=MOD){
+      let id=valIdx.get(v);
+      if(id===undefined){id=needVals.length;valIdx.set(v,id);needVals.push(v);}
+      ids.push(id);
+    }
+    targetVals.push(ids);
+  }
+  const lookup=new Int32Array(span).fill(-1);
+  needVals.forEach((v,id)=>{lookup[v+R]=id;});
+  const groups=needVals.map(()=>[]),stamp=new Int32Array(needVals.length);
+  let gen=0;
   const mulT=[];
-  for(let v=1;v<N;v++){const arr=new Int32Array(size);for(let i=0;i<size;i++)arr[i]=mod(v*(i-U),N);mulT[v]=arr;}
-  const total=(N-1)*(N-1);S.totalPairs=total;S.scanned=0;
+  for(let v=1;v<=aMax;v++){const arr=new Int32Array(size);for(let i=0;i<size;i++)arr[i]=v*(i-U);mulT[v]=arr;}
+  const total=aMax*aMax;S.totalPairs=total;S.scanned=0;
   const cache=new Map();
-  for(let a=1;a<N;a++){
+  for(let a=1;a<=aMax;a++){
     const ax=mulT[a];
-    for(let b=1;b<N;b++){
-      S.scanned++;
-      const g=gcd(gcd(a,b),N);
+    for(let b=1;b<=aMax;b++){
+      S.scanned++;S.scanPair={a,b};
+      const gd=gcd(MOD,gcd(a,b));
       let ok=true;
-      for(const t of An)if(t%g!==0){ok=false;break;}
+      for(const t of An)if(t%gd!==0){ok=false;break;}
       if(!ok){yield{done:S.scanned,total,found:S.sols.length};continue;}
       const by=mulT[b];
-      for(const t of need)buckets[t].length=0;
+      gen++;
       for(let i=0;i<size;i++){
         const ai=ax[i],row=i*size;
-        for(let j=0;j<size;j++){let s=ai+by[j];if(s>=N)s-=N;if(needed[s])buckets[s].push(pts[row+j]);}
+        for(let j=0;j<size;j++){
+          const id=lookup[ai+by[j]+R];
+          if(id>=0){const G=groups[id];if(stamp[id]!==gen){stamp[id]=gen;G.length=0;}G.push(pts[row+j]);}
+        }
       }
       cache.clear();
-      for(const t of need){
-        const L=buckets[t];L.sort(ptCmp);
-        cache.set(t,k>=2?L.filter(p=>p.dir>=0):L.slice());
+      const lists=[];
+      for(let i=0;i<k;i++){
+        const sig=targetVals[i].join(',');
+        let L=cache.get(sig);
+        if(!L){
+          L=[];
+          for(const id of targetVals[i])if(stamp[id]===gen)for(const p of groups[id])if(k<2||p.dir>=0)L.push(p);
+          L.sort(ptCmp);cache.set(sig,L);
+        }
+        lists.push(L);
       }
-      const lists=An.map(t=>cache.get(t));
-      let M=-1,active=null;
+      let mb=-1,active=null;
       if(lists.every(L=>L.length)){
         const act=lists.map(()=>[]),ptr=new Array(k).fill(0);
         for(let m=0;m<=U;m++){
           for(let i=0;i<k;i++){const L=lists[i];while(ptr[i]<L.length&&L[ptr[i]].ch<=m){act[i].push(L[ptr[i]]);ptr[i]++;}}
           if(act.some(L=>!L.length))continue;
-          if(feasible(act,k)){M=m;active=act;break;}
+          if(feasible(act,k)){mb=m;active=act;break;}
         }
       }
-      if(M>=0){
+      if(mb>=0){
         const order=[...Array(k).keys()].sort((i,j)=>active[i].length-active[j].length);
         const used=new Set(),pick=new Array(k);
         let best=null,nodes=0,count=0;
@@ -918,81 +914,102 @@ function* solverGen(){
     }
   }
 }
-/* ================= 参数 ================= */
+/* ================= 参数读取 ================= */
+function applyN(p,q){
+  S.Np=p;S.Nq=q;S.Nval=p/q;S.mod=p;
+  S.aMax=Math.ceil(S.Nval)-1;
+  S.U=Math.ceil(S.Nval/2)+1;
+  S.stepC=1200*q/p;
+}
 function readParams(){
   document.querySelectorAll('.tin.invalid,.step.invalid').forEach(e=>e.classList.remove('invalid'));
-  const errs=[];
-  const N=parseInt($('in-n').value,10);
-  if(!Number.isFinite(N)||N<2||N>64){errs.push('N 需为 2…64 的整数');$('in-n').closest('.step').classList.add('invalid');}
+  const errs=[];let nr=null;
+  try{
+    nr=parseRat($('in-n').value);
+    if(nr.p/nr.q<=1)throw new Error('N 必须大于 1');
+    if(nr.p/nr.q>64)throw new Error('N 上限为 64（保证搜索规模可控）');
+    if(nr.q>100000)throw new Error('分母过大（≤100000）');
+  }catch(e){errs.push('N：'+e.message);$('in-n').classList.add('invalid');}
   const raw=$('in-a').value.trim();
   const A=raw.length?raw.split(/[\s,，;；]+/).filter(x=>x.length).map(Number):[];
   if(!A.length||A.some(v=>!Number.isInteger(v))){errs.push('A 需为整数序列');$('in-a').classList.add('invalid');}
   else if(A.length>12){errs.push('k 最多 12');$('in-a').classList.add('invalid');}
   const rc=parseInt($('in-relcap').value,10);
   if(!Number.isFinite(rc)||rc<2||rc>14){errs.push('Σ|α| 上限需为 2…14');$('in-relcap').closest('.step').classList.add('invalid');}
-  let g1=null,g2=null;
-  try{g1=parseRatio($('in-r1').value);}catch(e){errs.push('r₁：'+e.message);$('in-r1').classList.add('invalid');}
-  try{g2=parseRatio($('in-r2').value);}catch(e){errs.push('r₂：'+e.message);$('in-r2').classList.add('invalid');}
   if(errs.length){$('err-msg').textContent=errs[0];$('err-banner').classList.add('show');return null;}
   $('err-banner').classList.remove('show');
-  return{N,A,rc,g1,g2};
+  return{nr,A,rc};
+}
+function previewN(){
+  let nr;
+  try{nr=parseRat($('in-n').value);}catch(e){return null;}
+  if(nr.p/nr.q<=1||nr.p/nr.q>64||nr.q>100000)return null;
+  return nr;
 }
 function refreshAChips(){
-  const N=clamp(parseInt($('in-n').value,10)||12,2,64);
+  const nr=previewN();
+  const Nval=nr?nr.p/nr.q:57,MOD=nr?nr.p:57;
+  const U=Math.ceil(Nval/2)+1,aMax=Math.ceil(Nval)-1;
   const raw=$('in-a').value.trim();
   const A=raw.length?raw.split(/[\s,，;；]+/).filter(x=>x.length).map(Number).filter(Number.isFinite):[];
   const host=$('a-chips');host.innerHTML='';
   A.slice(0,12).forEach((v,i)=>{
     const c=HUES[i%HUES.length],el=document.createElement('span');
     el.className='achip';el.style.color=c;el.style.borderColor=c+'66';el.style.background=c+'12';
-    el.textContent='A'+i+'='+v+' → '+mod(v,N);host.appendChild(el);
+    el.textContent='A'+i+'='+v+' → '+mod(v,MOD);host.appendChild(el);
   });
-  const U=Math.ceil(N/2)+1;
-  $('n-label').textContent=N+'-EDO · 界 [−'+U+', '+U+']';
+  $('n-label').textContent=nr?(nr.q===1?String(nr.p):ratTxt(nr)+' ≈ '+trimNum(Nval,4)):'—';
   $('st-k').textContent=A.length;
+  if(nr){
+    $('rng-n').value=clamp(Nval,2,64);rangeFill($('rng-n'));
+    $('in-nstep').value=Math.round(Nval);
+    if(document.activeElement!==$('in-cents'))$('in-cents').value=trimNum(1200*nr.q/nr.p,4);
+    const R=2*aMax*U,inert=MOD>2*R;
+    $('mod-info').innerHTML='<b>N</b> = '+ratTxt(nr)+(nr.q===1?'':' ≈ '+trimNum(Nval,6))+' · 步长 <em>'+trimNum(1200*nr.q/nr.p,4)+'¢</em><br>'
+      +'<b>有效模数 M</b> = '+MOD+(nr.q===1?'（整数 N，M=N）':'（N=p/q 既约 ⇒ mod p）')+'<br>'
+      +'a,b ∈ [1,'+aMax+'] · n[j] ∈ [−'+U+','+U+']'
+      +(inert?'<br><span class="warn">M 超出可达范围 ±'+R+' ⇒ 同余退化为 ax+by = Aᵢ</span>':'');
+  }else $('mod-info').innerHTML='<span class="warn">N 无法解析</span>';
   renderConv();renderObs();
 }
 function renderConv(){
-  const N=clamp(parseInt($('in-n').value,10)||12,2,64),step=1200/N;
+  const nr=previewN(),Nval=nr?nr.p/nr.q:57,step=1200/Nval;
   const raw=$('in-ratios').value.trim();
   const parts=raw.length?raw.split(/[\s,，;；]+/).filter(x=>x.length):[];
-  let h='<tr><th>比值</th><th>音分</th><th>最近步</th><th>误差¢</th></tr>';
-  let any=false;
+  let h='<tr><th>比值</th><th>音分</th><th>最近步</th><th>误差¢</th></tr>',any=false;
   parts.slice(0,10).forEach((s,i)=>{
-    let r;try{r=parseRatio(s);}catch(e){h+='<tr><td style="color:var(--red)">'+esc(s)+'</td><td colspan="3" style="color:var(--red);text-align:right">无法解析</td></tr>';return;}
-    const c=rCents(r),st=Math.round(c/step),er=c-st*step;
+    let r;try{r=parseRat(s);}catch(e){h+='<tr><td style="color:var(--red)">'+esc(s)+'</td><td colspan="3" style="color:var(--red);text-align:right">无法解析</td></tr>';return;}
+    const c=1200*Math.log2(r.p/r.q),st=Math.round(c/step),er=c-st*step;
     any=true;
-    h+='<tr><td class="r" style="color:'+HUES[i%HUES.length]+'">'+rTxt(r)+'</td><td>'+c.toFixed(1)+'</td><td class="st">'+st+'</td><td class="er">'+(er>=0?'+':'')+er.toFixed(1)+'</td></tr>';
+    h+='<tr><td style="color:'+HUES[i%HUES.length]+';font-weight:600">'+ratTxt(r)+'</td><td>'+c.toFixed(1)+'</td><td class="st">'+st+'</td><td class="er">'+(er>=0?'+':'')+er.toFixed(1)+'</td></tr>';
   });
   if(!parts.length)h+='<tr><td colspan="4" style="text-align:center;color:var(--faint)">输入若干纯律比值</td></tr>';
   $('conv-table').innerHTML=h;
   $('btn-use-a').disabled=!any;
 }
 function convSteps(){
-  const N=clamp(parseInt($('in-n').value,10)||12,2,64),step=1200/N;
-  const raw=$('in-ratios').value.trim();
-  const out=[];
-  raw.split(/[\s,，;；]+/).filter(x=>x.length).slice(0,12).forEach(s=>{
-    try{const r=parseRatio(s);out.push(Math.round(rCents(r)/step));}catch(e){}
+  const nr=previewN(),Nval=nr?nr.p/nr.q:57,step=1200/Nval,out=[];
+  $('in-ratios').value.trim().split(/[\s,，;；]+/).filter(x=>x.length).slice(0,12).forEach(s=>{
+    try{const r=parseRat(s);out.push(Math.round(1200*Math.log2(r.p/r.q)/step));}catch(e){}
   });
   return out;
 }
 function renderObs(){
-  const N=clamp(parseInt($('in-n').value,10)||12,2,64);
+  const nr=previewN();
+  const MOD=nr?nr.p:57;
   const raw=$('in-a').value.trim();
-  const An=(raw.length?raw.split(/[\s,，;；]+/).filter(x=>x.length).map(Number).filter(Number.isFinite):[]).map(v=>mod(v,N));
+  const An=(raw.length?raw.split(/[\s,，;；]+/).filter(x=>x.length).map(Number).filter(Number.isFinite):[]).map(v=>mod(v,MOD));
   let h='';
   if(An.length>=2){
-    const a=An[0],b=An[1],g=gcd(gcd(a,b),N);
+    const a=An[0],b=An[1],g=gcd(gcd(a,b),MOD);
     const bad=An.map((t,i)=>({t,i})).filter(o=>o.t%g!==0);
     h+='<div class="dkv"><span>自然基 a = A₀</span><b>'+a+'</b><span>自然基 b = A₁</span><b>'+b+'</b>'
-      +'<span>g = gcd(a,b,N)</span><b style="color:'+(g>1?'var(--amber)':'var(--green)')+'">'+g+'</b>'
-      +'<span>z 的像</span><b>g 的倍数 · 共 '+(N/g)+' 个剩余类</b></div>';
-    if(bad.length){
-      h+='<div class="obs-bad">'+ic('alert',14)+'<div><b>自然基无解</b>：'+bad.map(o=>'A'+o.i+'='+o.t).join('、')+' 不是 '+g+' 的倍数，而 z 恒为 '+g+' 的倍数 —— 必须推广 (a,b)。</div></div>';
-    }else{
+      +'<span>g = gcd(a,b,M)</span><b style="color:'+(g>1?'var(--amber)':'var(--green)')+'">'+g+'</b>'
+      +'<span>ax+by 的像</span><b>g 的倍数</b></div>';
+    if(bad.length)h+='<div class="obs-bad">'+ic('alert',14)+'<div><b>自然基无解</b>：'+bad.map(o=>'A'+o.i+'='+o.t).join('、')+' 不是 '+g+' 的倍数，而 ax+by 恒为 '+g+' 的倍数 —— 必须推广 (a,b)。</div></div>';
+    else{
       h+='<div class="obs-ok">'+ic('check',14)+'<div><b>自然基可行</b>：全部 Aᵢ 都能写成 '+a+'x+'+b+'y。';
-      if(An.length>=3&&mod(2*a+2*b,N)===An[2])h+=' 且 <b style="color:var(--amber)">(2,2)</b> 恰好给出 A₂='+An[2]+' ✓';
+      if(An.length>=3&&mod(2*a+2*b,MOD)===An[2])h+=' 且 <b style="color:var(--amber)">(2,2)</b> 恰好给出 A₂='+An[2]+' ✓';
       h+='</div></div>';
     }
   }else h+='<div class="dnote">k ≥ 2 时才存在自然基障碍分析。</div>';
@@ -1001,17 +1018,19 @@ function renderObs(){
 /* ================= 求解驱动 ================= */
 function startSolve(){
   const p=readParams();if(!p)return;
-  stopSolve(true);stopArp();
-  S.N=p.N;S.A=p.A;S.An=p.A.map(v=>mod(v,p.N));S.k=p.A.length;S.relcap=p.rc;
-  S.gen={r1:p.g1,r2:p.g2};S.U=Math.ceil(p.N/2)+1;
-  buildLattice();applyGenerators();
-  S.sols=[];S.sel=null;S.selIdx=-1;S.cleared=false;S.snapshot=null;S.picked.clear();
+  stopSolve(true);
+  applyN(p.nr.p,p.nr.q);
+  S.A=p.A;S.An=p.A.map(v=>mod(v,S.mod));S.k=p.A.length;S.relcap=p.rc;
+  buildLattice();
+  S.sols=[];S.sel=null;S.selIdx=-1;S.probe=null;S.cleared=false;S.snapshot=null;S.picked.clear();
+  S.atlas=[];S.atlasMax=S.U;
+  $('rng-atlas-max').max=S.U;$('rng-atlas-max').value=S.U;rangeFill($('rng-atlas-max'));$('atlas-max-label').textContent=S.U;
   loadStars();
   S.running=true;S.iter=solverGen();
   $('btn-cancel').style.display='';$('prog').classList.add('show');
   $('btn-solve').disabled=true;clearStale();
-  $('hdr-count').textContent='计算中…';
-  renderBulk();renderAll();
+  $('hdr-count').textContent='计算中…';$('hdr-count').classList.add('run');
+  refreshAChips();renderBulk();renderAll();renderAtlas();
   S.raf=requestAnimationFrame(stepSolve);
 }
 function stepSolve(){
@@ -1029,8 +1048,9 @@ function stepSolve(){
 }
 function stopSolve(silent){
   if(!S.running)return;
-  S.running=false;cancelAnimationFrame(S.raf);S.iter=null;
+  S.running=false;cancelAnimationFrame(S.raf);S.iter=null;S.scanPair=null;
   $('btn-cancel').style.display='none';$('btn-solve').disabled=false;
+  $('hdr-count').classList.remove('run');
   if(!silent){
     $('prog-txt').textContent='已取消 · 保留部分结果';
     resort();renderAll();
@@ -1039,8 +1059,9 @@ function stopSolve(silent){
   }
 }
 function finishSolve(){
-  S.running=false;cancelAnimationFrame(S.raf);S.iter=null;
+  S.running=false;cancelAnimationFrame(S.raf);S.iter=null;S.scanPair=null;
   $('btn-cancel').style.display='none';$('btn-solve').disabled=false;
+  $('hdr-count').classList.remove('run');
   $('prog-bar').style.width='100%';$('prog-pct').textContent='100%';
   $('prog-txt').textContent='完成 · '+S.totalPairs+' 对 → '+S.sols.length+' 个可行解';
   $('st-pairs').textContent=S.totalPairs+'/'+S.totalPairs;
@@ -1048,26 +1069,23 @@ function finishSolve(){
   if(S.sols.length)selectSol(S.sols[0],false);
   renderAll();fitView(!S.fitted);S.fitted=true;
   const hc=$('hdr-count');hc.textContent=S.sols.length+' 个解';hc.classList.remove('pop');void hc.offsetWidth;hc.classList.add('pop');
-  if(!S.sols.length){toast('warn','无可行解 — 检查 gcd(a,b,N) 是否整除全部 Aᵢ，或减小 k');return;}
+  if(!S.sols.length){toast('warn','无可行解 — 检查 gcd(a,b,M) 是否整除全部 Aᵢ，或减小 k');renderAtlas();return;}
   const nat=S.sols.findIndex(s=>s.natural);
   if(nat>=0)toast('ok','求得 '+S.sols.length+' 个解 · 自然基 ⟨'+S.An[0]+' '+S.An[1]+'| 排名第 '+(nat+1));
   else toast('ok','求得 '+S.sols.length+' 个解（自然基不可行，已全部推广）');
 }
 function resort(){S.sols.sort(cmpSol);updateDisp();renderAll();}
 /* ================= 收藏 / 视图 ================= */
-const starKey=()=>'edovec.stars:'+S.N+'|'+S.A.join(',');
+const starKey=()=>'edovec2.stars:'+ratTxt({p:S.Np,q:S.Nq})+'|'+S.A.join(',');
 function loadStars(){S.stars=new Set();try{const r=localStorage.getItem(starKey());if(r)JSON.parse(r).forEach(k=>S.stars.add(k));}catch(e){}}
 function saveStars(){try{localStorage.setItem(starKey(),JSON.stringify([...S.stars]));}catch(e){}}
 function toggleStar(s){
-  if(S.stars.has(s.key)){S.stars.delete(s.key);}
+  if(S.stars.has(s.key))S.stars.delete(s.key);
   else{S.stars.add(s.key);toast('ok','已收藏 ⟨'+s.a+' '+s.b+'|');}
   saveStars();updateDisp();renderRows();renderStats();updateDrawerStar();
 }
-function loadViews(){
-  try{const r=localStorage.getItem('edovec.views');S.views=r?JSON.parse(r):[];}catch(e){S.views=[];}
-  renderViews();
-}
-function persistViews(){try{localStorage.setItem('edovec.views',JSON.stringify(S.views));}catch(e){}}
+function loadViews(){try{const r=localStorage.getItem('edovec2.views');S.views=r?JSON.parse(r):[];}catch(e){S.views=[];}renderViews();}
+function persistViews(){try{localStorage.setItem('edovec2.views',JSON.stringify(S.views));}catch(e){}}
 function renderViews(){
   const host=$('views');host.innerHTML='';
   if(!S.views.length){host.innerHTML='<span style="font-size:10.5px;color:var(--faint)">尚无保存的视图</span>';return;}
@@ -1075,11 +1093,12 @@ function renderViews(){
     const el=document.createElement('span');el.className='vchip';
     el.innerHTML=ic('bookmark',12)+'<span>'+esc(v.name)+'</span><button title="删除">'+ic('x',11)+'</button>';
     el.querySelector('span').onclick=()=>{
-      $('in-n').value=v.N;$('rng-n').value=clamp(v.N,2,64);rangeFill($('rng-n'));
-      $('in-a').value=v.A;$('in-relcap').value=v.relcap;
-      $('in-r1').value=v.r1;$('in-r2').value=v.r2;
-      if(v.crit){S.crit=v.crit.map(c=>{const d=CRIT_DEF.find(x=>x.id===c.id);return d?{...d,dir:c.dir,on:c.on}:null;}).filter(Boolean);
-        CRIT_DEF.forEach(d=>{if(!S.crit.find(x=>x.id===d.id))S.crit.push({...d});});renderCrit();}
+      $('in-n').value=v.N;$('in-a').value=v.A;$('in-relcap').value=v.relcap;
+      if(v.crit){
+        S.crit=v.crit.map(c=>{const d=CRIT_DEF.find(x=>x.id===c.id);return d?{...d,dir:c.dir,on:c.on}:null;}).filter(Boolean);
+        CRIT_DEF.forEach(d=>{if(!S.crit.find(x=>x.id===d.id))S.crit.push({...d});});
+        renderCrit();
+      }
       refreshAChips();startSolve();toast('info','已载入视图「'+v.name+'」');
     };
     el.querySelector('button').onclick=e=>{e.stopPropagation();S.views.splice(i,1);persistViews();renderViews();toast('warn','已删除视图「'+v.name+'」');};
@@ -1089,25 +1108,25 @@ function renderViews(){
 /* ================= 显示管线 ================= */
 function updateDisp(){
   const q=S.search.trim().toLowerCase();
-  S.disp=S.sols.filter(s=>(!S.starOnly||S.stars.has(s.key))&&(!S.natOnly||s.natural)&&(!q||s.s.includes(q)));
+  S.disp=S.sols.filter(s=>(!S.starOnly||S.stars.has(s.key))&&(!S.natOnly||s.natural)&&(!S.copOnly||s.coprime)&&(!q||s.s.includes(q)));
 }
 function renderAll(){renderStats();renderRows(true);renderText();renderLegend();updateButtons();updateSelChip();renderBulk();}
 function renderStats(){
   $('st-sols').textContent=S.sols.length;
   $('st-cur').textContent=S.sel?'⟨'+S.sel.a+' '+S.sel.b+'|':'⟨— —|';
   $('st-m').textContent=S.sel?S.sel.M:'—';
-  const f=S.search.trim()||S.starOnly||S.natOnly;
+  const f=S.search.trim()||S.starOnly||S.natOnly||S.copOnly;
   $('st-show-wrap').style.display=f?'':'none';
   if(f)$('st-show').textContent='显示 '+S.disp.length+'/'+S.sols.length;
 }
 function updateButtons(){
   const has=S.sols.length>0;
   ['btn-copy','btn-csv','btn-xlsx','btn-clear'].forEach(id=>$(id).disabled=!has);
-  ['btn-arp','btn-chord'].forEach(id=>$(id).disabled=!S.sel);
+  $('btn-atlas-csv').disabled=!S.sel;
 }
 function renderBulk(){
   const n=S.picked.size;
-  $('bulkbar').classList.toggle('show',n>0);
+  $('bulkbar').classList.toggle('show',n>0&&S.mode!=='atlas');
   $('bulk-n').textContent=n;
 }
 function renderLegend(){
@@ -1117,16 +1136,23 @@ function renderLegend(){
     let h=S.An.slice(0,8).map((t,i)=>li(HUES[i%HUES.length],'A'+i+'='+t)).join('');
     if(S.An.length>8)h+='<span class="li">+'+(S.An.length-8)+'</span>';
     host.innerHTML=h+li('#ffb020','原点');
-  }else if(m==='amp'){
-    host.innerHTML='<span class="li"><span class="gradbar"></span>|n| 0 → '+S.U+'</span>'+li('#8f7bff','搜索界 ±U')+li('#38e1ff','最优界 ±M');
-  }else host.innerHTML=li('#5b8cff','格点')+li('#ffb020','选中向量')+li('#8f7bff','±U')+li('#38e1ff','±M');
+  }else if(m==='amp')host.innerHTML='<span class="li"><span class="gradbar"></span>|n| 0 → '+S.U+'</span>'+li('#8f7bff','搜索界 ±U')+li('#38e1ff','最优界');
+  else host.innerHTML=li('#5b8cff','格点')+li('#ffb020','解向量')+li('#b7f04d','步谱探针')+li('#8f7bff','±U');
 }
 function updateSelChip(){
   const chip=$('sel-chip');
-  if(!S.sel||S.selIdx<0){chip.classList.remove('show');return;}
-  const v=S.sel.vs[S.selIdx];
-  $('sel-txt').textContent='v'+S.selIdx+' = ('+v.x+','+v.y+') · '+v.ratio+' · '+v.cents.toFixed(1)+'¢';
-  chip.classList.add('show');
+  if(!S.sel||S.selIdx<0){chip.classList.remove('show');}
+  else{
+    const v=S.sel.vs[S.selIdx];
+    $('sel-txt').textContent='v'+S.selIdx+' = ('+v.x+','+v.y+') · ‖v‖²='+v.sq+' · A'+S.selIdx+'='+S.An[S.selIdx];
+    chip.classList.add('show');
+  }
+  const pc=$('probe-chip');
+  if(!S.probe){pc.classList.remove('show');}
+  else{
+    $('probe-txt').textContent='探针 步'+S.probe.t+' → ('+S.probe.x+','+S.probe.y+') · |n|='+S.probe.ch;
+    pc.classList.add('show');
+  }
 }
 /* ================= 表格 ================= */
 function renderHead(){
@@ -1151,7 +1177,7 @@ function renderRows(reset){
   let h='';
   for(let pos=start;pos<end;pos++){
     const s=S.disp[pos];
-    const cls='trow'+(S.sel===s?' selected':'')+(S.arp.on&&S.sel===s?' playing':'');
+    const cls='trow'+(S.sel===s?' selected':'');
     const on=S.picked.has(s.key),st=S.stars.has(s.key);
     h+='<div class="'+cls+'" style="top:'+(pos*ROW_H)+'px" data-pos="'+pos+'">'
       +'<button class="cbx'+(on?' on':'')+'" data-act="pick">'+ic('check',11)+'</button>'
@@ -1169,32 +1195,95 @@ function renderRows(reset){
 function solLine(s){return '⟨'+s.a+' '+s.b+'| n=['+s.n.join(',')+'] v=['+s.vs.map(v=>'('+v.x+','+v.y+')').join(' ')+'] linv='+s.linv+' max='+s.M+' l1='+s.l1+' Σ|α|='+relTxt(s);}
 function renderText(){$('textview').textContent=S.disp.length?S.disp.map(solLine).join(SEPS[S.sep]):'（无解）';}
 function selectSol(s,open){
-  S.sel=s;S.selIdx=-1;S.appearT=performance.now();
+  S.sel=s;S.selIdx=-1;S.probe=null;S.appearT=performance.now();
+  buildAtlas();renderAtlas();
   renderStats();renderRows();updateButtons();updateSelChip();
   if(open){buildDrawer();$('drawer').classList.add('show');}
   else if($('drawer').classList.contains('show'))buildDrawer();
+}
+/* ================= 步谱 ================= */
+function buildAtlas(){
+  if(!S.sel){S.atlas=[];S.atlasT=0;return;}
+  const a=S.sel.a,b=S.sel.b,MOD=S.mod;
+  const T=Math.min(ATLAS_CAP,Math.max(1,Math.ceil(S.Nval)));
+  S.atlasT=T;
+  const best=new Array(T).fill(null);
+  for(const p of S.pts){
+    const r=mod(a*p.x+b*p.y,MOD);
+    if(r>=T)continue;
+    if(!best[r]||atlasCmp(p,best[r])<0)best[r]=p;
+  }
+  S.atlas=best.map((p,t)=>({t,pt:p,ai:S.An.indexOf(t)}));
+}
+function atlasArrow(pt,col,maxCh){
+  if(!pt)return '<svg class="aar" viewBox="-26 -26 52 52"><circle r="17" fill="none" stroke="rgba(126,150,255,.14)"/><circle r="10" fill="none" stroke="rgba(126,150,255,.1)"/><text x="0" y="4" text-anchor="middle" font-size="13" fill="#6b76a3" font-family="monospace">—</text></svg>';
+  const ch=pt.ch,len=ch===0?0:6+13*(ch/Math.max(1,maxCh));
+  const ang=Math.atan2(-pt.y,pt.x);
+  const ex=Math.cos(ang)*len,ey=Math.sin(ang)*len;
+  let h='<svg class="aar" viewBox="-26 -26 52 52">';
+  h+='<circle r="19" fill="none" stroke="rgba(126,150,255,.13)"/><circle r="11" fill="none" stroke="rgba(126,150,255,.09)"/>';
+  h+='<line x1="-21" y1="0" x2="21" y2="0" stroke="rgba(126,150,255,.13)"/><line x1="0" y1="-21" x2="0" y2="21" stroke="rgba(126,150,255,.13)"/>';
+  if(ch>0){
+    const hl=5.5;
+    h+='<line x1="0" y1="0" x2="'+ex.toFixed(2)+'" y2="'+ey.toFixed(2)+'" stroke="'+col+'" stroke-width="2.2" stroke-linecap="round"/>';
+    h+='<path d="M'+ex.toFixed(2)+','+ey.toFixed(2)+' L'+(ex-hl*Math.cos(ang-.45)).toFixed(2)+','+(ey-hl*Math.sin(ang-.45)).toFixed(2)+' L'+(ex-hl*Math.cos(ang+.45)).toFixed(2)+','+(ey-hl*Math.sin(ang+.45)).toFixed(2)+' Z" fill="'+col+'"/>';
+  }
+  h+='<circle r="2.6" fill="#ffb020"/></svg>';
+  return h;
+}
+function renderAtlas(){
+  const grid=$('atlas-grid'),empty=$('atlas-empty');
+  $('atlas-val').textContent=S.sel?'⟨'+S.sel.a+' '+S.sel.b+'|':'⟨— —|';
+  const cov=S.atlas.filter(x=>x.pt).length;
+  $('atlas-cov').textContent=cov+'/'+S.atlasT;
+  if(!S.sel){grid.innerHTML='';grid.style.display='none';empty.classList.add('show');
+    $('atlas-empty-txt').textContent=S.sols.length?'先在解集里选一个 (a,b)，这里会列出它每一步的最小向量':'暂无解 — 先计算';
+    empty.querySelector('.ic').innerHTML=ic('atlas',34);return;}
+  empty.classList.remove('show');grid.style.display='';
+  let list=S.atlas.slice();
+  if(S.atlasA)list=list.filter(x=>x.ai>=0);
+  list=list.filter(x=>!x.pt||x.pt.ch<=S.atlasMax);
+  const maxCh=Math.max(1,...S.atlas.map(x=>x.pt?x.pt.ch:0));
+  if(S.atlasSort==='amp')list.sort((p,q)=>(p.pt?p.pt.ch:1e9)-(q.pt?q.pt.ch:1e9)||p.t-q.t);
+  else if(S.atlasSort==='ampd')list.sort((p,q)=>(q.pt?q.pt.ch:-1)-(p.pt?p.pt.ch:-1)||p.t-q.t);
+  else if(S.atlasSort==='l1')list.sort((p,q)=>(p.pt?p.pt.l1:1e9)-(q.pt?q.pt.l1:1e9)||p.t-q.t);
+  if(!list.length){grid.innerHTML='<div style="grid-column:1/-1;text-align:center;color:var(--faint);font-size:12.5px;padding:26px 0">当前筛选下没有步</div>';return;}
+  let h='';
+  for(const x of list){
+    const p=x.pt,inA=x.ai>=0;
+    const col=inA?HUES[x.ai%HUES.length]:(p?ampColor(p.ch):'#6b76a3');
+    const active=S.probe&&S.probe.t===x.t;
+    h+='<div class="atile'+(p?'':' none')+(active?' active':'')+'" data-t="'+x.t+'">'
+      +(inA?'<span class="adot" style="background:'+col+';color:'+col+'"></span>':'')
+      +'<div class="ah"><span class="at" style="color:'+(inA?col:'var(--ink)')+'">'+x.t+'</span><span class="am">'+(p?'|n|='+p.ch:'无表示')+'</span></div>'
+      +atlasArrow(p,col,maxCh)
+      +'<div class="av">'+(p?'('+p.x+','+p.y+')':'—')+'</div>'
+      +'<div class="ac">'+trimNum(x.t*S.stepC,1)+'¢</div></div>';
+  }
+  grid.innerHTML=h;
 }
 /* ================= 抽屉 ================= */
 function buildDrawer(){
   const s=S.sel;if(!s)return;
   $('drawer-t').innerHTML='解 <em>⟨'+s.a+' '+s.b+'|</em>'+(s.natural?' <span class="tag">自然基</span>':'');
-  const stepC=1200/S.N;
   let h='<div class="dsec">'+ic('target',13)+'概览</div><div class="dkv">'
-    +'<span>N / k</span><b>'+S.N+'-EDO · k='+s.k+'</b>'
+    +'<span>N</span><b>'+ratTxt({p:S.Np,q:S.Nq})+(S.Nq===1?'':' ≈ '+trimNum(S.Nval,6))+'</b>'
+    +'<span>有效模数 M</span><b>'+S.mod+'</b>'
+    +'<span>k / 步长</span><b>'+s.k+' · '+trimNum(S.stepC,4)+'¢</b>'
     +'<span>搜索界 ±U</span><b>±'+S.U+'</b>'
     +'<span>最优 max|n|</span><b style="color:var(--amber)">'+s.M+'</b>'
-    +'<span>g = gcd(a,b,N)</span><b>'+gcd(gcd(s.a,s.b),S.N)+'</b>'
-    +'<span>生成元 g₁</span><b>'+s.a+' 步 = '+(s.a*stepC).toFixed(1)+'¢</b>'
-    +'<span>生成元 g₂</span><b>'+s.b+' 步 = '+(s.b*stepC).toFixed(1)+'¢</b></div>';
-  h+='<div class="dsec">'+ic('vec',13)+'向量 · 同余校验 · 比值</div><table class="dtbl"><tr><th>i</th><th>Aᵢ</th><th>(x,y)</th><th>z</th><th>p/q</th><th>¢</th><th>Δ¢</th></tr>';
+    +'<span>gcd(a,b) / gcd(a,b,M)</span><b>'+gcd(s.a,s.b)+' / '+gcd(gcd(s.a,s.b),S.mod)+'</b>'
+    +'<span>互素基（全步覆盖）</span><b style="color:'+(s.coprime?'var(--green)':'var(--amber)')+'">'+(s.coprime?'是':'否')+'</b></div>';
+  h+='<div class="dsec">'+ic('vec',13)+'向量 · 同余校验</div><table class="dtbl"><tr><th>i</th><th>Aᵢ</th><th>(x,y)</th><th>s=ax+by</th><th>m</th><th>‖v‖²</th><th>‖v‖₁</th></tr>';
   s.vs.forEach((v,i)=>{
-    const z=mod(s.a*v.x+s.b*v.y,S.N),ok=z===S.An[i],tgt=S.An[i]*stepC;
+    const sv=s.a*v.x+s.b*v.y,ok=mod(sv,S.mod)===S.An[i];
+    const m=(sv-S.An[i])*S.Nq/S.Np;
     h+='<tr data-i="'+i+'"'+(S.selIdx===i?' class="hot"':'')+'><td style="color:'+HUES[i%HUES.length]+'">'+i+'</td><td>'+S.An[i]+'</td>'
-      +'<td style="color:var(--ink)">'+v.x+','+v.y+'</td><td class="'+(ok?'ok':'bad')+'">'+z+(ok?'✓':'✗')+'</td>'
-      +'<td style="color:var(--cyan)">'+v.ratio+'</td><td>'+v.cents.toFixed(1)+'</td>'
-      +'<td style="color:var(--faint)">'+(v.cents-tgt>=0?'+':'')+(v.cents-tgt).toFixed(1)+'</td></tr>';
+      +'<td style="color:var(--ink)">'+v.x+','+v.y+'</td><td>'+sv+'</td>'
+      +'<td class="'+(ok?'ok':'bad')+'">'+(Number.isInteger(m)?m:'✗')+(ok?' ✓':'')+'</td>'
+      +'<td style="color:var(--magenta)">'+v.sq+'</td><td>'+v.l1+'</td></tr>';
   });
-  h+='</table><div class="dnote">Δ¢ = 生成元比值外推的音分 − 目标步的音分，即该表示的纯律偏差。</div>';
+  h+='</table><div class="dnote">m = (s − Aᵢ)/N 必须为整数，即 s ≡ Aᵢ (mod N)；等价于 s ≡ Aᵢ (mod M)。</div>';
   h+='<div class="dsec">'+ic('sigma',13)+'准则取值</div><div class="dkv">';
   S.crit.forEach((c,i)=>{
     const val=c.id==='rel'?relTxt(s):critVal(s,c.id);
@@ -1206,15 +1295,12 @@ function buildDrawer(){
     const terms=rel.alpha.map((a,i)=>(a===0?null:(a>0?'+':'−')+Math.abs(a)+'·v'+i)).filter(Boolean).join(' ');
     h+='<div class="dsec">'+ic('spark',13)+'最小整数关系</div><div class="relbox">α = ('+rel.alpha.join(', ')+')　Σ|α| = '+rel.sum+'<br><span style="color:var(--dim);font-weight:400">'+terms+' = (0,0)</span></div>';
   }else h+='<div class="dnote">k &lt; 3 时不存在非全零整数关系。</div>';
-  h+='<div class="dsec">'+ic('grid',13)+'方向与位数</div><div class="dkv">'
+  h+='<div class="dsec">'+ic('grid',13)+'方向互异性</div><div class="dkv">'
     +'<span>方向类</span><b>'+s.vs.map(v=>v.dname).join(' · ')+'</b>'
-    +'<span>两两叉积</span><b style="color:var(--green)">全部 ≠ 0 ✓</b>'
-    +'<span>‖v‖²</span><b>'+s.sq.join(' · ')+'</b>'
-    +'<span>lenp / lenq</span><b>'+s.vs.map(v=>v.lenp+'/'+v.lenq).join(' · ')+'</b>'
-    +'<span>count{lenp &gt; lenq}</span><b style="color:var(--lime)">'+s.cnt+'</b></div>';
+    +'<span>两两叉积</span><b style="color:var(--green)">全部 ≠ 0 ✓</b></div>';
   $('drawer-b').innerHTML=h;
   $('drawer-b').querySelectorAll('.dtbl tr[data-i]').forEach(tr=>{
-    tr.onclick=()=>{S.selIdx=+tr.dataset.i;playIndex(S.selIdx);updateSelChip();buildDrawer();};
+    tr.onclick=()=>{S.selIdx=+tr.dataset.i;S.probe=null;updateSelChip();buildDrawer();};
   });
   updateDrawerStar();
 }
@@ -1245,11 +1331,13 @@ function syncCell(){$('rng-cell').value=Math.round(S.view.tCell);rangeFill($('rn
 function fitView(instant){
   let R=Math.min(S.U,6);
   if(S.sel){R=Math.max(2,S.sel.M+1);for(const v of S.sel.vs)R=Math.max(R,Math.abs(v.x)+1,Math.abs(v.y)+1);}
+  if(S.probe)R=Math.max(R,Math.abs(S.probe.x)+1,Math.abs(S.probe.y)+1);
   const cell=clamp(Math.min((W-90)/(2*R+1),(H-90)/(2*R+1)),10,92);
   S.view.tCell=cell;S.view.tCamX=0;S.view.tCamY=0;
   if(instant){S.view.cell=cell;S.view.camX=0;S.view.camY=0;}
   syncCell();
 }
+function panTo(x,y){S.view.tCamX=x;S.view.tCamY=y;}
 function zoomAt(px,py,f){
   const w=worldAt(px,py),nc=clamp(S.view.cell*f,6,140);
   S.view.cell=S.view.tCell=nc;
@@ -1275,13 +1363,20 @@ function draw(now){
     ctx.lineWidth=1;
     S.An.forEach((t,i)=>{
       ctx.strokeStyle=HUES[i%HUES.length]+'2e';ctx.beginPath();
-      let c=t+Math.ceil((cmin-t)/S.N)*S.N,n=0;
-      for(;c<=cmax&&n<240;c+=S.N,n++){
+      let m0=Math.ceil((cmin-t)/S.Nval),n=0;
+      for(let c=t+m0*S.Nval;c<=cmax&&n<240;c+=S.Nval,n++){
         ctx.moveTo(sx(w0.x),sy((c-sel.a*w0.x)/sel.b));
         ctx.lineTo(sx(w1.x),sy((c-sel.a*w1.x)/sel.b));
       }
       ctx.stroke();
     });
+  }
+  if(S.running&&S.scanPair){
+    const ang=Math.atan2(-S.scanPair.b,S.scanPair.a),L=Math.max(W,H);
+    ctx.save();ctx.strokeStyle='rgba(255,176,32,.22)';ctx.lineWidth=1.5;ctx.setLineDash([7,7]);
+    ctx.beginPath();ctx.moveTo(sx(0),sy(0));ctx.lineTo(sx(0)+Math.cos(ang)*L,sy(0)+Math.sin(ang)*L);ctx.stroke();
+    ctx.setLineDash([]);ctx.fillStyle='rgba(255,176,32,.6)';ctx.font='600 11px "IBM Plex Mono",monospace';ctx.textAlign='center';
+    ctx.fillText('扫描 ⟨'+S.scanPair.a+' '+S.scanPair.b+'|',W/2,20);ctx.textAlign='left';ctx.restore();
   }
   if(v.grid){
     let step=cell<12?4:cell<20?2:1;
@@ -1290,7 +1385,7 @@ function draw(now){
       for(let y=Math.ceil(w0.y/step)*step;y<=w1.y;y+=step){
         let col='rgba(140,160,255,.17)',r=1.1;
         if(sel&&v.color==='target'){
-          const z=mod(sel.a*x+sel.b*y,S.N),idx=S.An.indexOf(z);
+          const z=mod(sel.a*x+sel.b*y,S.mod),idx=S.An.indexOf(z);
           if(idx>=0){col=HUES[idx%HUES.length]+'99';r=2;}
         }else if(sel&&v.color==='amp'){col=ampColor(Math.max(Math.abs(x),Math.abs(y)))+'55';r=1.5;}
         else if(v.color==='mono')col='rgba(91,140,255,.3)';
@@ -1345,20 +1440,34 @@ function draw(now){
       if(v.labels&&cell>=22){
         const txt='('+p.x+','+p.y+')',fs=clamp(cell*.2,9,14);
         ctx.font='600 '+fs+'px "IBM Plex Mono",monospace';
-        const tw=Math.max(ctx.measureText(txt).width,ctx.measureText(p.ratio).width*.8);
-        const bx=px+9,by=py-fs-8;
+        const tw=ctx.measureText(txt).width,bx=px+9,by=py-fs-8;
         ctx.fillStyle='rgba(9,13,28,.84)';
-        ctx.beginPath();ctx.roundRect(bx-4,by-2,tw+9,fs+(cell>=40?fs+9:6),6);ctx.fill();
+        ctx.beginPath();ctx.roundRect(bx-4,by-2,tw+9,fs+(cell>=40?fs+7:6),6);ctx.fill();
         ctx.fillStyle=col;ctx.textAlign='left';ctx.fillText(txt,bx,by+fs);
         if(cell>=40){
           ctx.font='400 '+Math.max(8,fs-2)+'px "IBM Plex Mono",monospace';
           ctx.fillStyle='rgba(233,237,255,.62)';
-          ctx.fillText(p.ratio+' · A'+i,bx,by+fs*2+1);
+          ctx.fillText('A'+i+'='+S.An[i],bx,by+fs*2);
         }
       }
       if(hot){const pr=cell*(.4+.05*Math.sin(now/280));ctx.strokeStyle=col;ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(px,py,pr,0,7);ctx.stroke();}
       ctx.restore();
     });
+  }
+  if(S.probe){
+    const p=S.probe,px=sx(p.x),py=sy(p.y),col='#b7f04d';
+    ctx.save();ctx.strokeStyle=col;ctx.lineWidth=2;ctx.setLineDash([6,4]);ctx.shadowColor=col;ctx.shadowBlur=12;
+    ctx.beginPath();ctx.moveTo(sx(0),sy(0));ctx.lineTo(px,py);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle=col;ctx.beginPath();ctx.arc(px,py,5,0,7);ctx.fill();ctx.shadowBlur=0;
+    const pr=cell*(.42+.06*Math.sin(now/240));ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(px,py,pr,0,7);ctx.stroke();
+    if(v.labels&&cell>=20){
+      const txt='步'+p.t+' ('+p.x+','+p.y+')',fs=clamp(cell*.19,9,13);
+      ctx.font='600 '+fs+'px "IBM Plex Mono",monospace';
+      const tw=ctx.measureText(txt).width;
+      ctx.fillStyle='rgba(9,13,28,.86)';ctx.beginPath();ctx.roundRect(px+8,py+6,tw+8,fs+7,6);ctx.fill();
+      ctx.fillStyle=col;ctx.textAlign='left';ctx.fillText(txt,px+12,py+6+fs);
+    }
+    ctx.restore();
   }
   ctx.save();ctx.fillStyle='#ffb020';ctx.shadowColor='rgba(255,176,32,.85)';ctx.shadowBlur=16;
   ctx.beginPath();ctx.arc(sx(0),sy(0),4.5,0,7);ctx.fill();ctx.restore();
@@ -1379,7 +1488,7 @@ function tick(now){
 const pointers=new Map();let drag=null,pinch=null;
 cv.addEventListener('pointerdown',e=>{
   if(e.pointerType==='mouse'&&e.button!==0)return;
-  ensureAC();cv.setPointerCapture(e.pointerId);
+  cv.setPointerCapture(e.pointerId);
   pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});velX=velY=0;hideTip();
   if(pointers.size===2){
     const ps=[...pointers.values()],r=cv.getBoundingClientRect();
@@ -1427,8 +1536,11 @@ function endPointer(e){
     if(Math.abs(w.x-rx)<.45&&Math.abs(w.y-ry)<.45){
       const p=ptAt(rx,ry);
       if(p){
-        playFreq(freqOfPt(p),1.0);
-        if(S.sel){S.selIdx=S.sel.vs.indexOf(p);updateSelChip();if($('drawer').classList.contains('show'))buildDrawer();}
+        const idx=S.sel?S.sel.vs.indexOf(p):-1;
+        if(idx>=0){S.selIdx=idx;S.probe=null;}
+        else{S.probe={x:p.x,y:p.y,ch:p.ch,t:S.sel?mod(S.sel.a*p.x+S.sel.b*p.y,S.mod):0};S.selIdx=-1;}
+        updateSelChip();renderAtlas();
+        if($('drawer').classList.contains('show'))buildDrawer();
         if(e.pointerType==='touch'){showTip(p,e.clientX,e.clientY);setTimeout(hideTip,1800);}
       }
     }
@@ -1442,50 +1554,22 @@ cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientR
 cv.addEventListener('dblclick',()=>fitView(false));
 function showTip(p,cx,cy){
   const tip=$('tip');
-  let h='<div class="tf">'+p.ratio+'</div>';
-  h+='<div class="tr2"><span>格点 (x,y)</span><b style="color:var(--violet)">('+p.x+', '+p.y+')</b></div>';
+  let h='<div class="tf">('+p.x+', '+p.y+')</div>';
   if(S.sel){
-    const z=mod(S.sel.a*p.x+S.sel.b*p.y,S.N),idx=S.An.indexOf(z);
-    h+='<div class="tr2"><span>z = ⟨'+S.sel.a+' '+S.sel.b+'|</span><b style="color:'+(idx>=0?HUES[idx%HUES.length]:'var(--dim)')+'">'+z+(idx>=0?' = A'+idx:'')+'</b></div>';
+    const sv=S.sel.a*p.x+S.sel.b*p.y,z=mod(sv,S.mod),idx=S.An.indexOf(z);
+    h+='<div class="tr2"><span>s = ⟨'+S.sel.a+' '+S.sel.b+'|·v</span><b>'+sv+'</b></div>';
+    h+='<div class="tr2"><span>s mod M</span><b style="color:'+(idx>=0?HUES[idx%HUES.length]:'var(--dim)')+'">'+z+(idx>=0?' = A'+idx:'')+'</b></div>';
+    h+='<div class="tr2"><span>步音分</span><b>'+trimNum(z*S.stepC,1)+' ¢</b></div>';
   }
-  h+='<div class="tr2"><span>音分</span><b>'+p.cents.toFixed(1)+' ¢</b></div>';
-  h+='<div class="tr2"><span>‖v‖² / ‖v‖₁</span><b>'+p.sq+' / '+p.l1+'</b></div>';
+  h+='<div class="tr2"><span>|n| / ‖v‖₁</span><b>'+p.ch+' / '+p.l1+'</b></div>';
+  h+='<div class="tr2"><span>‖v‖²</span><b style="color:var(--magenta)">'+p.sq+'</b></div>';
   h+='<div class="tr2"><span>方向类</span><b style="color:var(--cyan)">'+p.dname+'</b></div>';
-  h+='<div class="tr2"><span>lenp / lenq</span><b style="color:'+(p.lenp>p.lenq?'var(--lime)':'var(--dim)')+'">'+p.lenp+' / '+p.lenq+(p.lenp>p.lenq?' &gt;':' ≤')+'</b></div>';
-  h+='<div class="hint2">点击试听该比值</div>';
+  h+='<div class="hint2">点击设为星图探针</div>';
   tip.innerHTML=h;tip.classList.add('show');
   tip.style.left=clamp(cx+16,8,innerWidth-tip.offsetWidth-8)+'px';
   tip.style.top=clamp(cy+14,8,innerHeight-tip.offsetHeight-8)+'px';
 }
 function hideTip(){$('tip').classList.remove('show');}
-/* ================= 琶音 / 和弦 ================= */
-function arpLabel(){
-  $('btn-arp').innerHTML=S.arp.on?ic('stop',14)+' 停止 '+(S.arp.i+1)+'/'+S.k:ic('play',14)+' 琶音';
-  $('drawer-arp').innerHTML=ic('play',14)+'琶音';
-}
-function startArp(){
-  if(!S.sel){toast('info','先选择一个解');return;}
-  ensureAC();S.arp.on=true;S.arp.i=0;arpStep();
-}
-function arpStep(){
-  if(!S.arp.on)return;
-  if(S.arp.i>=S.k){stopArp();toast('ok','琶音播放完成 ♪');return;}
-  S.selIdx=S.arp.i;playIndex(S.arp.i,Math.min(1.3,S.audio.step*2.4/1000));
-  updateSelChip();renderRows();if($('drawer').classList.contains('show'))buildDrawer();
-  arpLabel();S.arp.i++;
-  S.arp.timer=setTimeout(arpStep,S.audio.step);
-}
-function stopArp(){
-  if(!S.arp.on){arpLabel();return;}
-  clearTimeout(S.arp.timer);S.arp.on=false;S.arp.i=0;S.selIdx=-1;
-  arpLabel();updateSelChip();renderRows();
-}
-function playChord(){
-  if(!S.sel){toast('info','先选择一个解');return;}
-  ensureAC();
-  for(let i=0;i<S.k;i++)playIndex(i,1.8,i*.014);
-  toast('ok','已奏出 '+S.k+' 音和弦（'+(S.audio.src==='edo'?'EDO 步数':'JI 比值')+'）');
-}
 /* ================= XLSX ================= */
 const CRC_T=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);t[n]=c;}return t;})();
 function crc32(u8){let c=0xFFFFFFFF;for(let i=0;i<u8.length;i++)c=CRC_T[(c^u8[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0;}
@@ -1534,42 +1618,51 @@ function sheetXml(rows,widths,head){
   return x+'</sheetData></worksheet>';
 }
 function buildXlsx(){
-  const rows=[['排名','a','b','n 序列','向量组','p/q 序列','长度逆序对','max|n|','max(|x|+|y|)','最小整数关系 Σ|α|','α','自然基','收藏']];
+  const rows=[['排名','a','b','n 序列','向量组','长度逆序对','max|n|','max(|x|+|y|)','最小整数关系 Σ|α|','α','自然基','互素基','收藏']];
   S.sols.forEach((s,i)=>{
     const r=relationOf(s);
-    rows.push([i+1,s.a,s.b,s.n.join(' '),s.vs.map(v=>'('+v.x+','+v.y+')').join(' '),s.ratios.join(' '),s.linv,s.M,s.l1,relTxt(s),r.alpha?'('+r.alpha.join(',')+')':'',s.natural?'是':'',S.stars.has(s.key)?'★':'']);
+    rows.push([i+1,s.a,s.b,s.n.join(' '),s.vs.map(v=>'('+v.x+','+v.y+')').join(' '),s.linv,s.M,s.l1,relTxt(s),r.alpha?'('+r.alpha.join(',')+')':'',s.natural?'是':'',s.coprime?'是':'',S.stars.has(s.key)?'★':'']);
   });
-  const s1=sheetXml(rows,[7,6,6,38,34,38,13,10,15,20,20,8,7],true);
+  const s1=sheetXml(rows,[7,6,6,38,34,13,10,15,20,20,8,8,7],true);
   let s2;
   if(S.sel){
-    const r2=[['i','A[i]','x','y','z=(ax+by) mod N','校验','p','q','lenp','lenq','音分¢','目标¢','偏差¢']];
-    const st=1200/S.N;
+    const r2=[['i','A[i]','x','y','s=ax+by','m=(s-A)/N','校验','‖v‖²','‖v‖₁','步音分¢']];
     S.sel.vs.forEach((v,i)=>{
-      const z=mod(S.sel.a*v.x+S.sel.b*v.y,S.N),tg=S.An[i]*st;
-      r2.push([i,S.An[i],v.x,v.y,z,z===S.An[i]?'OK':'FAIL',v.p,v.q,v.lenp,v.lenq,Number(v.cents.toFixed(2)),Number(tg.toFixed(2)),Number((v.cents-tg).toFixed(2))]);
+      const sv=S.sel.a*v.x+S.sel.b*v.y,ok=mod(sv,S.mod)===S.An[i];
+      r2.push([i,S.An[i],v.x,v.y,sv,(sv-S.An[i])*S.Nq/S.Np,ok?'OK':'FAIL',v.sq,v.l1,Number((S.An[i]*S.stepC).toFixed(2))]);
     });
-    s2=sheetXml(r2,[6,8,7,7,20,9,24,24,8,8,12,12,12],true);
+    s2=sheetXml(r2,[6,8,7,7,14,14,9,10,10,12],true);
   }else s2=sheetXml([['未选择解']],[20],false);
+  const r3=[['步','x','y','|n|','‖v‖₁','‖v‖²','s=ax+by','步音分¢','在 A 中']];
+  if(S.sel)S.atlas.forEach(x=>{
+    const p=x.pt;
+    r3.push(p?[x.t,p.x,p.y,p.ch,p.l1,p.sq,S.sel.a*p.x+S.sel.b*p.y,Number((x.t*S.stepC).toFixed(2)),x.ai>=0?'A'+x.ai:'']
+             :[x.t,'','','','','','','','无表示']);
+  });
+  const s3=sheetXml(r3,[7,7,7,9,10,10,14,12,12],true);
   const info=[
     ['问题','S={(a,b)|a,b∈ℕ*,a,b<N}；z(x,y)=(ax+by) mod N'],
     ['同余','z(n[2i],n[2i+1]) = A[i]'],
     ['界','⌊−N/2−1⌋ ≤ n[j] ≤ ⌈N/2+1⌉'],
     ['约束','向量两两不平行（叉积≠0）；min max|n[j]|'],
-    [],['N',S.N],['k',S.k],['A（原始）',S.A.join(' ')],['A（mod N）',S.An.join(' ')],
-    ['对称界 U',S.U],['生成元 r₁',rTxt(S.gen.r1)],['生成元 r₂',rTxt(S.gen.r2)],['Σ|α| 搜索上限',S.relcap],
+    [],['N（既约）',ratTxt({p:S.Np,q:S.Nq})],['N（小数）',S.Nval],['有效模数 M = p',S.mod],
+    ['步长 ¢',S.stepC],['a,b 范围','1 … '+S.aMax],['对称界 U',S.U],
+    ['k',S.k],['A（原始）',S.A.join(' ')],['A（mod M）',S.An.join(' ')],['Σ|α| 搜索上限',S.relcap],
     ['扫描 val 对数',S.totalPairs],['可行解数',S.sols.length],
     [],['优先级','准则','方向','启用']
   ];
   S.crit.forEach((c,i)=>info.push([i+1,c.label,c.dir>0?'↑ 升':'↓ 降',c.on?'是':'否']));
   info.push([],
     ['准则1','#{(p,q) | p<q, n[2p]²+n[2p+1]² > n[2q]²+n[2q+1]²}，升序'],
-    ['准则2','max{|n[j]|}，升序'],['准则3','max{|n[2r]|+|n[2r+1]|}，升序'],
+    ['准则2','max{|n[j]|}，升序'],
+    ['准则3','max{|n[2r]|+|n[2r+1]|}，升序'],
     ['准则4','Σαᵢvᵢ=(0,0) 的非全零整数解中 min Σ|αᵢ|，降序'],
-    ['可选准则5','count{lenp > lenq}：严格大于（默认停用）'],
-    ['可达性','z 的像 = gcd(a,b,N) 的倍数；任一 A[i] 不被其整除则该 (a,b) 无解'],
+    ['小数 N','N=p/q 既约时，ax+by≡A (mod N) ⟺ ax+by≡A (mod p)，故有效模数为 p'],
+    ['可达性','必要条件 gcd(a,b,M) | A[i]'],
     ['可行性','两两不平行 ⇔ 方向类互异 ⇔ 二分图完美匹配（Kuhn）'],
-    ['生成时间',new Date().toLocaleString('zh-CN')],['来源','EDO Vector Lab · 平均律向量计算器']);
-  const s3=sheetXml(info,[16,70,10,8],false);
+    ['步谱','对选中 (a,b)，逐步给出 0…⌈N⌉−1 的最小向量（|n|,‖v‖₁ 依次最小）'],
+    ['生成时间',new Date().toLocaleString('zh-CN')],['来源','EDO Vector Lab · 平均律步向 atlas']);
+  const s4=sheetXml(info,[18,72,10,8],false);
   const styles='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
     +'<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>'
     +'<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD9E2F3"/><bgColor indexed="64"/></patternFill></fill></fills>'
@@ -1578,15 +1671,18 @@ function buildXlsx(){
     +'<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
     +'<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
     +'</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  const ct=['1','2','3','4'].map(i=>'<Override PartName="/xl/worksheets/sheet'+i+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join('');
+  const rels=['1','2','3','4'].map(i=>'<Relationship Id="rId'+i+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+i+'.xml"/>').join('');
   return zipStore([
-    {name:'[Content_Types].xml',str:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet3.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'},
+    {name:'[Content_Types].xml',str:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'+ct+'<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'},
     {name:'_rels/.rels',str:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'},
-    {name:'xl/workbook.xml',str:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="solutions" sheetId="1" r:id="rId1"/><sheet name="selected" sheetId="2" r:id="rId2"/><sheet name="info" sheetId="3" r:id="rId3"/></sheets></workbook>'},
-    {name:'xl/_rels/workbook.xml.rels',str:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet3.xml"/><Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'},
+    {name:'xl/workbook.xml',str:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="solutions" sheetId="1" r:id="rId1"/><sheet name="selected" sheetId="2" r:id="rId2"/><sheet name="step atlas" sheetId="3" r:id="rId3"/><sheet name="info" sheetId="4" r:id="rId4"/></sheets></workbook>'},
+    {name:'xl/_rels/workbook.xml.rels',str:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+rels+'<Relationship Id="rId5" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'},
     {name:'xl/styles.xml',str:styles},
     {name:'xl/worksheets/sheet1.xml',str:s1},
     {name:'xl/worksheets/sheet2.xml',str:s2},
-    {name:'xl/worksheets/sheet3.xml',str:s3}
+    {name:'xl/worksheets/sheet3.xml',str:s3},
+    {name:'xl/worksheets/sheet4.xml',str:s4}
   ]);
 }
 /* ================= 导出 ================= */
@@ -1596,20 +1692,31 @@ function doXlsx(){
   setTimeout(()=>{
     try{
       download(new Blob([buildXlsx()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'edo_vectors.xlsx');
-      toast('ok','已导出 XLSX（'+S.sols.length+' 解 · 3 工作表）');
+      toast('ok','已导出 XLSX（'+S.sols.length+' 解 · 4 工作表）');
     }catch(e){toast('err','导出失败：'+e.message);}
     b.classList.remove('busy');
   },60);
 }
 function csvOf(list){
-  let csv='\uFEFF排名,a,b,n序列,向量组,p/q序列,长度逆序对,max|n|,max(|x|+|y|),最小整数关系,自然基,收藏\n';
-  list.forEach((s,i)=>{csv+=[i+1,s.a,s.b,'"'+s.n.join(' ')+'"','"'+s.vs.map(v=>'('+v.x+','+v.y+')').join(' ')+'"','"'+s.ratios.join(' ')+'"',s.linv,s.M,s.l1,relTxt(s),s.natural?'是':'',S.stars.has(s.key)?'★':''].join(',')+'\n';});
+  let csv='\uFEFF排名,a,b,n序列,向量组,长度逆序对,max|n|,max(|x|+|y|),最小整数关系,自然基,互素基,收藏\n';
+  list.forEach((s,i)=>{csv+=[i+1,s.a,s.b,'"'+s.n.join(' ')+'"','"'+s.vs.map(v=>'('+v.x+','+v.y+')').join(' ')+'"',s.linv,s.M,s.l1,relTxt(s),s.natural?'是':'',s.coprime?'是':'',S.stars.has(s.key)?'★':''].join(',')+'\n';});
   return csv;
 }
 function doCsv(){
   if(!S.sols.length)return;
   download(new Blob([csvOf(S.sols)],{type:'text/csv;charset=utf-8'}),'edo_vectors.csv');
   toast('ok','已导出 CSV（'+S.sols.length+' 行）');
+}
+function doAtlasCsv(){
+  if(!S.sel){toast('info','先选择一个解');return;}
+  let csv='\uFEFF步,x,y,|n|,‖v‖₁,‖v‖²,s=ax+by,步音分,在A中\n';
+  S.atlas.forEach(x=>{
+    const p=x.pt;
+    csv+=(p?[x.t,p.x,p.y,p.ch,p.l1,p.sq,S.sel.a*p.x+S.sel.b*p.y,(x.t*S.stepC).toFixed(3),x.ai>=0?'A'+x.ai:'']
+            :[x.t,'','','','','','',(x.t*S.stepC).toFixed(3),'无表示']).join(',')+'\n';
+  });
+  download(new Blob([csv],{type:'text/csv;charset=utf-8'}),'edo_step_atlas.csv');
+  toast('ok','已导出步谱 CSV（'+S.atlasT+' 步）');
 }
 function copyText(txt,msg){
   const ok=()=>toast('ok',msg);
@@ -1629,53 +1736,85 @@ function doCopy(){
 function doPng(){cv.toBlob(b=>{if(b){download(b,'edo_vectors.png');toast('ok','已导出当前星图 PNG');}},'image/png');}
 function doClear(){
   if(!S.sols.length)return;
-  stopArp();
-  S.snapshot={sols:S.sols,sel:S.sel,scanned:S.scanned,total:S.totalPairs};
-  S.sols=[];S.sel=null;S.selIdx=-1;S.cleared=true;S.picked.clear();
+  S.snapshot={sols:S.sols,sel:S.sel,scanned:S.scanned,total:S.totalPairs,atlas:S.atlas,atlasT:S.atlasT};
+  S.sols=[];S.sel=null;S.selIdx=-1;S.probe=null;S.cleared=true;S.picked.clear();S.atlas=[];S.atlasT=0;
   $('drawer').classList.remove('show');
-  updateDisp();renderAll();$('hdr-count').textContent='已清空';
+  updateDisp();renderAll();renderAtlas();$('hdr-count').textContent='已清空';
   toast('warn','已清空解集',{label:'撤销',fn:undoClear});
 }
 function undoClear(){
   if(!S.cleared||!S.snapshot){toast('info','状态已更新，无法撤销');return;}
   const s=S.snapshot;
-  S.sols=s.sols;S.sel=s.sel;S.scanned=s.scanned;S.totalPairs=s.total;
+  S.sols=s.sols;S.sel=s.sel;S.scanned=s.scanned;S.totalPairs=s.total;S.atlas=s.atlas;S.atlasT=s.atlasT;
   S.cleared=false;S.snapshot=null;S.appearT=performance.now();
-  updateDisp();renderAll();if(S.sel)buildDrawer();
+  updateDisp();renderAll();renderAtlas();if(S.sel)buildDrawer();
   $('hdr-count').textContent=S.sols.length+' 个解';
   toast('ok','已恢复 '+S.sols.length+' 个解');
 }
-/* ================= 应用参数 ================= */
+/* ================= 模式 / 参数应用 ================= */
+function setMode(m){
+  S.mode=m;
+  $('seg-table').classList.toggle('on',m==='table');
+  $('seg-atlas').classList.toggle('on',m==='atlas');
+  $('seg-text').classList.toggle('on',m==='text');
+  $('tbl-zone').style.display=m==='atlas'?'none':'';
+  $('tbl-zone').classList.toggle('textmode',m==='text');
+  $('atlas-zone').classList.toggle('on',m==='atlas');
+  $('res-toolbar').style.display=m==='atlas'?'none':'';
+  ['tg-star','tg-nat','tg-cop'].forEach(id=>$(id).style.display=m==='atlas'?'none':'');
+  renderBulk();
+  if(m==='text')renderText();
+  if(m==='table')renderRows();
+  if(m==='atlas')renderAtlas();
+}
 function applyCfg(cfg,label){
-  $('in-n').value=cfg.N;$('rng-n').value=clamp(cfg.N,2,64);rangeFill($('rng-n'));
-  $('in-a').value=cfg.A;
+  $('in-n').value=cfg.N;$('in-a').value=cfg.A;
+  $('in-cents').value='';
   refreshAChips();startSolve();
   if(label)toast('info',label);
 }
 function doReset(){
   $('in-relcap').value=DEFAULTS.relcap;
-  $('in-r1').value=DEFAULTS.r1;$('in-r2').value=DEFAULTS.r2;
   $('in-ratios').value=DEFAULTS.ratios;
   $('sel-sep').value=DEFAULTS.sep;S.sep=DEFAULTS.sep;
   S.crit=CRIT_DEF.map(c=>({...c}));renderCrit();clearStale();
   S.search='';$('in-search').value='';$('searchwrap').classList.remove('has');
-  S.starOnly=false;$('tg-star').classList.remove('on');
-  S.natOnly=false;$('tg-nat').classList.remove('on');
+  S.starOnly=S.natOnly=S.copOnly=false;
+  ['tg-star','tg-nat','tg-cop'].forEach(id=>$(id).classList.remove('on'));
+  S.atlasSort='step';$('sel-atlas-sort').value='step';
+  S.atlasA=false;$('tg-atlas-a').classList.remove('on');
   applyCfg(DEFAULTS,'已恢复默认参数');
 }
 function doRandomA(){
-  const N=clamp(parseInt($('in-n').value,10)||12,2,64);
+  const nr=previewN(),Nval=nr?nr.p/nr.q:12;
+  const hi=Math.max(2,Math.ceil(Nval)-1);
   const k=3+Math.floor(Math.random()*2),set=new Set();
-  while(set.size<k)set.add(1+Math.floor(Math.random()*(N-1)));
+  let guard=0;
+  while(set.size<Math.min(k,hi)&&guard++<200)set.add(1+Math.floor(Math.random()*hi));
   $('in-a').value=[...set].sort((a,b)=>a-b).join(' ');
   refreshAChips();startSolve();
 }
 /* ================= 绑定 ================= */
 function bind(){
-  $('rng-n').addEventListener('input',e=>{rangeFill(e.target);$('in-n').value=e.target.value;refreshAChips();});
+  $('rng-n').addEventListener('input',e=>{
+    rangeFill(e.target);
+    $('in-n').value=trimNum(+e.target.value,2);
+    $('in-cents').value='';refreshAChips();
+  });
   $('rng-n').addEventListener('change',startSolve);
-  $('in-n').addEventListener('input',()=>{const v=clamp(parseInt($('in-n').value,10)||12,2,64);$('rng-n').value=v;rangeFill($('rng-n'));refreshAChips();});
+  $('in-n').addEventListener('input',debounce(()=>{$('in-cents').value='';refreshAChips();},140));
   $('in-n').addEventListener('change',startSolve);
+  $('in-n').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();refreshAChips();startSolve();}});
+  $('in-cents').addEventListener('change',()=>{
+    let c;
+    try{c=parseRat($('in-cents').value);}catch(e){toast('err','步长：'+e.message);$('in-cents').classList.add('invalid');return;}
+    $('in-cents').classList.remove('invalid');
+    const n=1200*c.q,d=c.p,g=gcd(n,d);
+    const val=n/d;
+    if(val<=1||val>64){toast('err','该步长对应的 N 超出 (1, 64]');$('in-cents').classList.add('invalid');return;}
+    $('in-n').value=ratTxt({p:n/g,q:d/g});
+    refreshAChips();startSolve();
+  });
   $('in-a').addEventListener('input',debounce(refreshAChips,120));
   $('in-a').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();refreshAChips();startSolve();}});
   $('in-relcap').addEventListener('change',markStale);
@@ -1686,25 +1825,19 @@ function bind(){
     $('in-a').value=st.join(' ');refreshAChips();startSolve();
     toast('ok','已把 '+st.length+' 个音程的最近步数用作 A');
   });
-  $('btn-load53').addEventListener('click',()=>applyCfg({N:53,A:'31 17 43'},'已载入 53-EDO：3/2 5/4 7/4'));
-  $('btn-load57').addEventListener('click',()=>applyCfg({N:57,A:'33 18 46'},'已载入 57-EDO 困境：33 18 46'));
+  $('btn-load53').addEventListener('click',()=>applyCfg({N:'53',A:'31 17 43'},'已载入 53-EDO：3/2 5/4 7/4'));
+  $('btn-load57').addEventListener('click',()=>applyCfg({N:'57',A:'33 18 46'},'已载入 57-EDO 困境：33 18 46'));
   document.addEventListener('click',e=>{
     const b=e.target.closest('.step button');if(!b)return;
     const inp=b.parentElement.querySelector('input');
     inp.value=clamp((parseInt(inp.value,10)||0)+ +b.dataset.d,+inp.min,+inp.max);
-    if(inp.id==='in-n'){$('rng-n').value=inp.value;rangeFill($('rng-n'));refreshAChips();startSolve();}
+    if(inp.id==='in-nstep'){$('in-n').value=inp.value;$('in-cents').value='';refreshAChips();startSolve();}
     else markStale();
   });
-  const genChange=debounce(()=>{
-    let g1,g2;
-    try{g1=parseRatio($('in-r1').value);g2=parseRatio($('in-r2').value);}catch(e){toast('err','生成元比值：'+e.message);return;}
-    $('in-r1').classList.remove('invalid');$('in-r2').classList.remove('invalid');
-    S.gen={r1:g1,r2:g2};applyGenerators();resort();
-    if(S.sel)buildDrawer();
-    toast('info','生成元比值已更新');
-  },320);
-  $('in-r1').addEventListener('input',genChange);
-  $('in-r2').addEventListener('input',genChange);
+  $('in-nstep').addEventListener('change',()=>{
+    $('in-n').value=clamp(parseInt($('in-nstep').value,10)||12,2,64);
+    $('in-cents').value='';refreshAChips();startSolve();
+  });
   $('btn-solve').addEventListener('click',startSolve);
   $('btn-cancel').addEventListener('click',()=>stopSolve(false));
   $('btn-reset').addEventListener('click',doReset);
@@ -1719,10 +1852,14 @@ function bind(){
     $('in-search').value='';S.search='';$('searchwrap').classList.remove('has');
     updateDisp();renderRows(true);renderText();renderStats();
   });
-  $('tg-star').addEventListener('click',()=>{S.starOnly=!S.starOnly;$('tg-star').classList.toggle('on',S.starOnly);updateDisp();renderRows(true);renderText();renderStats();});
-  $('tg-nat').addEventListener('click',()=>{S.natOnly=!S.natOnly;$('tg-nat').classList.toggle('on',S.natOnly);updateDisp();renderRows(true);renderText();renderStats();});
-  $('seg-table').addEventListener('click',()=>{$('seg-table').classList.add('on');$('seg-text').classList.remove('on');$('tbl-zone').classList.remove('textmode');renderRows();});
-  $('seg-text').addEventListener('click',()=>{$('seg-text').classList.add('on');$('seg-table').classList.remove('on');$('tbl-zone').classList.add('textmode');renderText();});
+  const filt=(id,key)=>$(id).addEventListener('click',()=>{
+    S[key]=!S[key];$(id).classList.toggle('on',S[key]);
+    updateDisp();renderRows(true);renderText();renderStats();
+  });
+  filt('tg-star','starOnly');filt('tg-nat','natOnly');filt('tg-cop','copOnly');
+  $('seg-table').addEventListener('click',()=>setMode('table'));
+  $('seg-atlas').addEventListener('click',()=>setMode('atlas'));
+  $('seg-text').addEventListener('click',()=>setMode('text'));
   let sraf=false;
   $('tbl-scroll').addEventListener('scroll',()=>{if(sraf)return;sraf=true;requestAnimationFrame(()=>{sraf=false;renderRows();});});
   $('tbl-head').addEventListener('click',e=>{
@@ -1740,7 +1877,7 @@ function bind(){
       else toggleStar(s);
       return;
     }
-    selectSol(s,true);playIndex(0,.8);
+    selectSol(s,true);
   });
   $('bulk-star').addEventListener('click',()=>{S.picked.forEach(k=>S.stars.add(k));saveStars();updateDisp();renderRows();renderStats();toast('ok','已收藏 '+S.picked.size+' 项');});
   $('bulk-unstar').addEventListener('click',()=>{S.picked.forEach(k=>S.stars.delete(k));saveStars();updateDisp();renderRows();renderStats();toast('warn','已取消 '+S.picked.size+' 项收藏');});
@@ -1756,6 +1893,23 @@ function bind(){
   $('btn-xlsx').addEventListener('click',doXlsx);
   $('btn-clear').addEventListener('click',doClear);
   $('btn-png').addEventListener('click',doPng);
+  $('btn-atlas-csv').addEventListener('click',doAtlasCsv);
+  $('sel-atlas-sort').addEventListener('change',e=>{S.atlasSort=e.target.value;renderAtlas();});
+  $('rng-atlas-max').addEventListener('input',e=>{rangeFill(e.target);S.atlasMax=+e.target.value;$('atlas-max-label').textContent=e.target.value;renderAtlas();});
+  $('tg-atlas-a').addEventListener('click',()=>{S.atlasA=!S.atlasA;$('tg-atlas-a').classList.toggle('on',S.atlasA);renderAtlas();});
+  $('atlas-grid').addEventListener('click',e=>{
+    const tile=e.target.closest('.atile');if(!tile||tile.classList.contains('none'))return;
+    const t=+tile.dataset.t,x=S.atlas[t];
+    if(!x||!x.pt)return;
+    S.probe={x:x.pt.x,y:x.pt.y,ch:x.pt.ch,t};S.selIdx=-1;
+    panTo(x.pt.x,x.pt.y);updateSelChip();renderAtlas();
+  });
+  $('atlas-grid').addEventListener('mouseover',e=>{
+    const tile=e.target.closest('.atile');if(!tile)return;
+    const x=S.atlas[+tile.dataset.t];
+    S.hover=x&&x.pt?x.pt:null;
+  });
+  $('atlas-grid').addEventListener('mouseleave',()=>{S.hover=null;});
   $('btn-zoom-in').addEventListener('click',()=>zoomAt(W/2,H/2,1.3));
   $('btn-zoom-out').addEventListener('click',()=>zoomAt(W/2,H/2,1/1.3));
   $('btn-fit').addEventListener('click',()=>fitView(false));
@@ -1764,36 +1918,29 @@ function bind(){
   const tg=(id,key)=>$(id).addEventListener('click',()=>{S.view[key]=!S.view[key];$(id).classList.toggle('on',S.view[key]);});
   tg('tg-labels','labels');tg('tg-grid','grid');tg('tg-lines','lines');tg('tg-rays','rays');tg('tg-box','box');tg('tg-fx','fx');
   $('sel-x').addEventListener('click',()=>{S.selIdx=-1;updateSelChip();if($('drawer').classList.contains('show'))buildDrawer();});
-  $('btn-sound').addEventListener('click',()=>setMuted(!S.audio.muted));
-  $('rng-base').addEventListener('input',e=>{rangeFill(e.target);S.audio.base=+e.target.value;$('base-label').textContent=S.audio.base+' Hz ≈ '+noteName(S.audio.base);});
-  $('sel-wave').addEventListener('change',e=>{S.audio.wave=e.target.value;playIndex(0,.6);});
-  $('sel-src').addEventListener('change',e=>{S.audio.src=e.target.value;playIndex(0,.6);});
-  $('rng-vol').addEventListener('input',e=>{rangeFill(e.target);S.audio.vol=+e.target.value/100;$('vol-label').textContent=e.target.value+'%';if(master&&AC&&!S.audio.muted)master.gain.setTargetAtTime(S.audio.vol,AC.currentTime,.03);});
-  $('rng-step').addEventListener('input',e=>{rangeFill(e.target);S.audio.step=+e.target.value;$('step-label').textContent=S.audio.step+'ms';});
-  $('sw-fold').addEventListener('change',e=>{S.audio.fold=e.target.checked;playIndex(0,.6);});
-  $('btn-arp').addEventListener('click',()=>S.arp.on?stopArp():startArp());
-  $('btn-chord').addEventListener('click',playChord);
-  $('drawer-arp').addEventListener('click',()=>S.arp.on?stopArp():startArp());
-  $('drawer-chord').addEventListener('click',playChord);
+  $('probe-x').addEventListener('click',()=>{S.probe=null;updateSelChip();renderAtlas();});
+  $('drawer-atlas').addEventListener('click',()=>{setMode('atlas');$('drawer').classList.remove('show');});
+  $('drawer-fit').addEventListener('click',()=>fitView(false));
   $('drawer-copy').addEventListener('click',()=>{if(S.sel)copyText(solLine(S.sel),'已复制该解');});
   $('drawer-star').addEventListener('click',()=>{if(S.sel)toggleStar(S.sel);});
   $('drawer-x').addEventListener('click',()=>$('drawer').classList.remove('show'));
   $('btn-save-view').addEventListener('click',()=>{
-    $('save-row').style.display='flex';$('in-view-name').value=S.N+'-EDO · '+S.A.join(' ');$('in-view-name').focus();$('in-view-name').select();
+    $('save-row').style.display='flex';
+    $('in-view-name').value=ratTxt({p:S.Np,q:S.Nq})+' · '+S.A.join(' ');
+    $('in-view-name').focus();$('in-view-name').select();
   });
   $('btn-save-cancel').addEventListener('click',()=>{$('save-row').style.display='none';});
   $('btn-save-ok').addEventListener('click',()=>{
     const name=$('in-view-name').value.trim();
     if(!name){toast('warn','请给视图起个名字');return;}
-    S.views.push({name,N:S.N,A:S.A.join(' '),relcap:S.relcap,r1:rTxt(S.gen.r1),r2:rTxt(S.gen.r2),
-      crit:S.crit.map(c=>({id:c.id,dir:c.dir,on:c.on}))});
+    S.views.push({name,N:$('in-n').value,A:S.A.join(' '),relcap:S.relcap,crit:S.crit.map(c=>({id:c.id,dir:c.dir,on:c.on}))});
     persistViews();renderViews();$('save-row').style.display='none';
     toast('ok','已保存视图「'+name+'」');
   });
   $('in-view-name').addEventListener('keydown',e=>{if(e.key==='Enter')$('btn-save-ok').click();});
   const ph=$('presets');
   PRESETS.forEach(p=>{
-    const b=document.createElement('button');b.className='preset';
+    const b=document.createElement('button');b.className='preset'+(p.frac?' frac':'');
     b.innerHTML=ic('spark',13)+p.name;
     b.addEventListener('click',()=>applyCfg(p,'已应用「'+p.name+'」'));
     ph.appendChild(b);
@@ -1806,15 +1953,14 @@ function bind(){
     const typing=/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
     if(e.key==='Escape'){closeHelp();hideTip();$('drawer').classList.remove('show');return;}
     if(typing)return;
-    if(e.code==='Space'){e.preventDefault();S.arp.on?stopArp():startArp();}
-    else if(e.key==='c'||e.key==='C')playChord();
+    if(e.key==='1')setMode('table');
+    else if(e.key==='2')setMode('atlas');
+    else if(e.key==='3')setMode('text');
     else if(e.key==='f'||e.key==='F')fitView(false);
-    else if(e.key==='m'||e.key==='M')setMuted(!S.audio.muted);
     else if(e.key==='+'||e.key==='=')zoomAt(W/2,H/2,1.25);
     else if(e.key==='-'||e.key==='_')zoomAt(W/2,H/2,.8);
     else if(e.key==='Enter')startSolve();
   });
-  document.addEventListener('pointerdown',()=>{if(AC&&AC.state==='suspended')AC.resume();},{passive:true});
 }
 /* ================= 启动 ================= */
 function injectIcons(){
@@ -1834,26 +1980,33 @@ function injectIcons(){
   $('btn-copy').querySelector('.ic').innerHTML=ic('copy',14);
   $('btn-csv').querySelector('.ic').innerHTML=ic('dl',14);
   $('btn-xlsx').querySelector('.ic').innerHTML=ic('dl',14);
+  $('btn-atlas-csv').querySelector('.ic').innerHTML=ic('dl',13);
   $('btn-clear').innerHTML=ic('trash',15);
   $('seg-table').querySelector('.ic').innerHTML=ic('table',13);
+  $('seg-atlas').querySelector('.ic').innerHTML=ic('atlas',13);
   $('seg-text').querySelector('.ic').innerHTML=ic('text',13);
   $('searchwrap').querySelector('.ic').innerHTML=ic('search',13);
   $('btn-search-clear').innerHTML=ic('x',12);
   $('sel-x').innerHTML=ic('x',11);
+  $('probe-x').innerHTML=ic('x',11);
   $('help-x').innerHTML=ic('x',16);
   $('drawer-x').innerHTML=ic('x',15);
-  $('drawer-chord').querySelector('.ic').innerHTML=ic('chord',14);
+  $('drawer-atlas').querySelector('.ic').innerHTML=ic('atlas',14);
+  $('drawer-fit').querySelector('.ic').innerHTML=ic('fit',14);
   $('drawer-copy').querySelector('.ic').innerHTML=ic('copy',14);
-  $('btn-chord').innerHTML=ic('chord',14)+' 和弦';
-  const pts={'pt-prob':['target','var(--cyan)'],'pt-conv':['swap','var(--lime)'],'pt-obs':['alert','var(--magenta)'],'pt-crit':['sigma','var(--violet)'],'pt-sound':['music','var(--amber)'],'pt-preset':['spark','var(--green)'],'pt-lat':['vec','var(--blue)'],'pt-res':['table','var(--cyan)']};
+  const pts={'pt-prob':['target','var(--cyan)'],'pt-conv':['swap','var(--lime)'],'pt-obs':['alert','var(--magenta)'],'pt-crit':['sigma','var(--violet)'],'pt-preset':['spark','var(--green)'],'pt-lat':['vec','var(--blue)'],'pt-res':['atlas','var(--cyan)']};
   for(const id in pts)$(id).insertAdjacentHTML('afterbegin','<span style="color:'+pts[id][1]+';display:flex">'+ic(pts[id][0],15)+'</span>');
-  document.querySelectorAll('#help-modal h4 .ic').forEach((el,i)=>el.innerHTML=ic(['info','target','sigma','spark','music'][i]||'info',14));
+  document.querySelectorAll('#help-modal h4 .ic').forEach((el,i)=>el.innerHTML=ic(['info','target','swap','sigma','spark','atlas'][i]||'info',14));
 }
 function init(){
-  injectIcons();setMuted(false);renderCrit();arpLabel();
-  ['rng-n','rng-cell','rng-base','rng-vol','rng-step'].forEach(id=>rangeFill($(id)));
-  bind();resizeCanvas();loadViews();refreshAChips();
-  renderRows();renderLegend();
+  injectIcons();renderCrit();
+  ['rng-n','rng-cell','rng-atlas-max'].forEach(id=>rangeFill($(id)));
+  bind();resizeCanvas();loadViews();
+  applyN(57,1);
+  $('rng-atlas-max').max=S.U;$('rng-atlas-max').value=S.U;rangeFill($('rng-atlas-max'));
+  S.atlasMax=S.U;$('atlas-max-label').textContent=S.U;
+  setMode('table');refreshAChips();
+  renderRows();renderLegend();renderAtlas();
   startSolve();
   requestAnimationFrame(tick);
 }
