@@ -362,13 +362,13 @@ kbd{display:inline-block;border:1px solid var(--line2);border-bottom-width:2px;b
           ⌊−N/2−1⌋ ≤ n[j] ≤ ⌈N/2+1⌉，向量两两不平行，<em>max|n[j]| 最小</em>
         </div>
         <div class="rlab"><span>N · 平均律等分数（可小数 / 分数）</span><b id="n-label">57</b></div>
-        <input type="range" id="rng-n" min="2" max="64" step="0.05" value="57">
+        <input type="range" id="rng-n" min="2" max="99" step="0.05" value="57">
         <div class="fgrid" style="margin-top:9px">
           <div class="field"><label>N 精确值：57 / 18.8 / 200/13</label><input class="tin" id="in-n" value="57" spellcheck="false"></div>
           <div class="field"><label>步长 ¢（= 1200 / N）</label><input class="tin" id="in-cents" value="21.0526" spellcheck="false"></div>
         </div>
         <div class="fgrid" style="margin-top:9px">
-          <div class="field"><label>N 微调</label><div class="step"><button data-d="-1">−</button><input id="in-nstep" type="number" value="57" min="2" max="64" step="1"><button data-d="1">+</button></div></div>
+          <div class="field"><label>N 微调</label><div class="step"><button data-d="-1">−</button><input id="in-nstep" type="number" value="57" min="2" max="99" step="1"><button data-d="1">+</button></div></div>
           <div class="field"><label>Σ|α| 搜索上限（k&gt;3 生效）</label><div class="step"><button data-d="-1">−</button><input id="in-relcap" type="number" value="8" min="2" max="14" step="1"><button data-d="1">+</button></div></div>
         </div>
         <div class="field" style="margin-top:9px"><label>A · 需要简单表示的步数（整数，空格 / 逗号分隔，k ≤ 12）</label>
@@ -927,7 +927,7 @@ function readParams(){
   try{
     nr=parseRat($('in-n').value);
     if(nr.p/nr.q<=1)throw new Error('N 必须大于 1');
-    if(nr.p/nr.q>64)throw new Error('N 上限为 64（保证搜索规模可控）');
+    if(nr.p/nr.q>99)throw new Error('N 上限为 99（保证搜索规模可控）');
     if(nr.q>100000)throw new Error('分母过大（≤100000）');
   }catch(e){errs.push('N：'+e.message);$('in-n').classList.add('invalid');}
   const raw=$('in-a').value.trim();
@@ -943,7 +943,7 @@ function readParams(){
 function previewN(){
   let nr;
   try{nr=parseRat($('in-n').value);}catch(e){return null;}
-  if(nr.p/nr.q<=1||nr.p/nr.q>64||nr.q>100000)return null;
+  if(nr.p/nr.q<=1||nr.p/nr.q>99||nr.q>100000)return null;
   return nr;
 }
 function refreshAChips(){
@@ -961,7 +961,7 @@ function refreshAChips(){
   $('n-label').textContent=nr?(nr.q===1?String(nr.p):ratTxt(nr)+' ≈ '+trimNum(Nval,4)):'—';
   $('st-k').textContent=A.length;
   if(nr){
-    $('rng-n').value=clamp(Nval,2,64);rangeFill($('rng-n'));
+    $('rng-n').value=clamp(Nval,2,99);rangeFill($('rng-n'));
     $('in-nstep').value=Math.round(Nval);
     if(document.activeElement!==$('in-cents'))$('in-cents').value=trimNum(1200*nr.q/nr.p,4);
     const R=2*aMax*U,inert=MOD>2*R;
@@ -1811,7 +1811,7 @@ function bind(){
     $('in-cents').classList.remove('invalid');
     const n=1200*c.q,d=c.p,g=gcd(n,d);
     const val=n/d;
-    if(val<=1||val>64){toast('err','该步长对应的 N 超出 (1, 64]');$('in-cents').classList.add('invalid');return;}
+    if(val<=1||val>99){toast('err','该步长对应的 N 超出 (1, 99]');$('in-cents').classList.add('invalid');return;}
     $('in-n').value=ratTxt({p:n/g,q:d/g});
     refreshAChips();startSolve();
   });
@@ -1835,7 +1835,7 @@ function bind(){
     else markStale();
   });
   $('in-nstep').addEventListener('change',()=>{
-    $('in-n').value=clamp(parseInt($('in-nstep').value,10)||12,2,64);
+    $('in-n').value=clamp(parseInt($('in-nstep').value,10)||12,2,99);
     $('in-cents').value='';refreshAChips();startSolve();
   });
   $('btn-solve').addEventListener('click',startSolve);
