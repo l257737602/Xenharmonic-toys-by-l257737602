@@ -143,11 +143,12 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;bac
 .wval.bad{color:var(--red);border-color:rgba(255,77,97,.45)}
 .whead{display:grid;grid-template-columns:66px minmax(0,1fr) 62px;gap:6px;font-size:9.5px;color:var(--faint);letter-spacing:.08em;padding:0 2px 5px}
 .wbtns{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.wmap{display:flex;align-items:center;gap:7px;font:400 10.5px var(--mono);color:var(--dim);background:rgba(13,20,48,.6);border:1px solid var(--line);border-radius:8px;padding:6px 9px;margin-top:10px;flex-wrap:wrap}
+.wmap i{width:7px;height:7px;border-radius:50%;flex:none}
 .fchip{font:600 11px var(--mono);color:var(--dim);border:1px solid var(--line2);background:rgba(20,27,51,.6);padding:4px 9px;border-radius:999px;cursor:pointer;transition:.14s;position:relative}
 .fchip:hover{color:var(--lime);border-color:rgba(183,240,77,.55);background:rgba(183,240,77,.08);transform:translateY(-1px)}
 .fchip.on{color:#0d1430;background:linear-gradient(135deg,var(--lime),var(--green));border-color:transparent;font-weight:700}
 .fchip .nb{position:absolute;top:-6px;right:-4px;font:700 8px var(--mono);color:#221302;background:var(--amber);padding:0 4px;border-radius:4px}
-.wmanual{position:absolute}
 #wcurve{display:block;width:100%;height:132px;border-radius:10px;background:rgba(9,13,28,.6);border:1px solid var(--line);margin-top:9px}
 .curvetools{display:flex;gap:6px;align-items:center;margin-top:7px;flex-wrap:wrap}
 .conv{width:100%;border-collapse:collapse;font:400 11.5px var(--mono);margin-top:9px}
@@ -190,8 +191,9 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;bac
 .vchip:hover{background:rgba(143,123,255,.18)}
 .vchip button{background:transparent;border:0;color:inherit;opacity:.6;cursor:pointer;display:flex;padding:2px;border-radius:50%}
 .vchip button:hover{opacity:1;color:var(--red)}
-.errban{display:none;align-items:flex-start;gap:8px;background:rgba(255,77,97,.1);border:1px solid rgba(255,77,97,.45);color:#ffb3bc;font-size:12px;border-radius:12px;padding:9px 12px;animation:rise .3s both}
+.errban{display:none;align-items:flex-start;gap:8px;background:rgba(255,77,97,.1);border:1px solid rgba(255,77,97,.45);color:#ffb3bc;font-size:12px;border-radius:12px;padding:9px 12px;animation:rise .3s both;line-height:1.65}
 .errban.show{display:flex}
+.errban svg{flex:none;margin-top:2px;color:var(--red)}
 .latpanel{flex:1.3;display:flex;flex-direction:column;min-height:290px}
 .stats{display:flex;flex-wrap:wrap;gap:6px}
 .stat{display:inline-flex;align-items:center;gap:6px;font:600 11px var(--mono);color:var(--dim);background:rgba(13,20,48,.7);border:1px solid var(--line);padding:4px 10px;border-radius:999px}
@@ -279,7 +281,6 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;bac
 .atile .adot{position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;box-shadow:0 0 7px currentColor}
 .atlas-empty{flex:1;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--faint);font-size:13px;text-align:center;padding:20px}
 .atlas-empty.show{display:flex}
-/* 权重对比 */
 .cmp-bar{display:flex;align-items:center;gap:7px;padding:9px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .cmp-bar .fl{font-size:11px;color:var(--faint)}
 .cmp-list{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
@@ -491,10 +492,11 @@ kbd{display:inline-block;border:1px solid var(--line2);border-bottom-width:2px;b
           <span style="flex:1"></span>
           <span id="curve-read" style="font:400 10px var(--mono);color:var(--faint)"></span>
         </div>
-        <div class="whead" style="margin-top:11px"><span>目标</span><span>wᵢ 表达式（可手改）</span><span>数值</span></div>
+        <div class="wmap" id="w-map"><i style="background:var(--green)"></i>—</div>
+        <div class="whead" style="margin-top:9px"><span>目标</span><span>wᵢ 表达式（可手改）</span><span>数值</span></div>
         <div id="w-rows"></div>
         <div class="wbtns">
-          <button class="btn xs" id="w-clear-manual">清除手改</button>
+          <button class="btn xs" id="w-clear-manual">重置为 f(pᵢ)</button>
           <button class="btn xs" id="w-normalize">归一化到 w₁=1</button>
           <span id="w-manual-n" style="font:400 10px var(--mono);color:var(--amber);align-self:center"></span>
         </div>
@@ -712,20 +714,20 @@ kbd{display:inline-block;border:1px solid var(--line2);border-bottom-width:2px;b
       <li><code>max{|n[2r]|+|n[2r+1]|}</code> ↑</li>
       <li><code>Σαᵢvᵢ=(0,0)</code> 的非全零整数解中 <code>min Σ wᵢ|αᵢ|</code>，<b>↓</b></li>
     </ol>
-    <h4><span class="ic"></span>权重函数 f：这是本次的主角</h4>
+    <h4><span class="ic"></span>权重函数 f</h4>
     <p>程序只看到步数，看不到背后的素数。57-EDO 的 <code>[33,18,46,26,40,5,14,30]</code> 其实是 <code>3,5,7,11,13,17,19,23</code>。先填源 pᵢ，再选 <code>wᵢ = f(pᵢ)</code>：</p>
     <table class="synt">
       <tr><td>1</td><td>无权重，退化为 Σ|αᵢ|（原始定义）</td></tr>
       <tr><td>ln(x)</td><td>对数素数权重 = 对数 Tenney 高度：Σ ln pᵢ|αᵢ| = ln Π pᵢ^|αᵢ|</td></tr>
-      <tr><td>ln(x)^2 · ln(x)^t</td><td><b>ln²p</b> 及任意幂；t 滑块从 0.1 到 4 连续扫，t=2 即 ln²p。平方更强调大素数的代价</td></tr>
+      <tr><td>ln(x)^2 · ln(x)^t</td><td><b>ln²p</b> 及任意幂；t 滑块 0.1…4 连续扫，t=2 即 ln²p</td></tr>
       <tr><td>(1-u)*ln(x)+u*ln(x)^2</td><td>ln ↔ ln² 连续混合，u 滑块扫过整条族</td></tr>
-      <tr><td>x · x^t · sqrt(x)</td><td>线性 / 幂 / 根 —— 接近 Benedetti（n·d）式的乘性高度</td></tr>
-      <tr><td>2(x-1)^2/x</td><td>Barlow 不可消化度（indigestibility），律学里常用的另一套衡量</td></tr>
+      <tr><td>x · x^t · sqrt(x)</td><td>线性 / 幂 / 根 —— 接近 Benedetti（n·d）式乘性高度</td></tr>
+      <tr><td>2(x-1)^2/x</td><td>Barlow 不可消化度（indigestibility）</td></tr>
       <tr><td>1/x · 1/ln(x)</td><td>反向权重：偏好把关系压在大素数上</td></tr>
-      <tr><td>x*ln(x) · ln(1+ln(x))</td><td>更陡 / 更缓的两端，用来看排序对权重形状的敏感度</td></tr>
-      <tr><td>log2(x)</td><td>与 ln 只差全局常数，<b>不改变排序</b>（可用来验证这一点）</td></tr>
+      <tr><td>x*ln(x) · ln(1+ln(x))</td><td>更陡 / 更缓的两端，看排序对权重形状的敏感度</td></tr>
+      <tr><td>log2(x)</td><td>与 ln 只差全局常数，<b>不改变排序</b></td></tr>
     </table>
-    <p>曲线图实时画出 f 的形状并把各 pᵢ 标在上面；解集 # 列的小箭头显示相对「停用④」的排名位移；<b>权重对比</b>页把多套方案的第一名、前八名序列、与当前前十的重合度并排列出，一键应用。</p>
+    <p><b style="color:var(--amber)">权重必须严格为正</b>：源里出现 <code>1</code> 会让 <code>ln(1)=0</code>，该项被判无效并阻止计算 —— 换源或改 f 即可。源项数少于 k 时循环取用，多于 k 时只取前 k 项；权重面板顶部的状态条会实时说明当前对应关系。切换 A 的长度时权重表会自动跟着增减，手改项可用「重置为 f(pᵢ)」一键回到公式。</p>
     <h4><span class="ic"></span>N 为小数 / 分数</h4>
     <p>a,b,x,y,Aᵢ 皆整数 ⇒ ax+by−Aᵢ 为整数且须等于 m·N。N=p/q 既约时 m 必为 q 的倍数，故<b>有效模数 M = p</b>。无理表达式（如 <code>13/log2(3)</code>）以最简分数有理化并显示误差。</p>
     <h4><span class="ic"></span>表达式语法（所有框通用）</h4>
@@ -746,7 +748,7 @@ kbd{display:inline-block;border:1px solid var(--line2);border-bottom-width:2px;b
       <li>可达性必要条件 gcd(a,b,M) | Aᵢ；候选用扩展欧几里得按「环」生成，代价与 N 无关。</li>
       <li>两两不平行 ⇔ 方向类互异 ⇔ 二分图完美匹配（Kuhn）；半径递增求最小 max|n|。</li>
       <li>k=3 时 α=(v₁×v₂, v₂×v₀, v₀×v₁)/gcd 为精确最小关系；k&gt;3 以三元子集为上界做分支限界，预算内最优标「≤」。</li>
-      <li>拖动 t/u 时用<b>快速代理</b>（三元子集上界）即时重排，松手后自动做<b>完整搜索</b>；右上角徽标显示当前档位。</li>
+      <li>拖动 t/u 时用快速代理即时重排，松手后自动做完整搜索；右上角徽标显示当前档位。</li>
       <li>权重对比统一使用快速代理以保证可比与响应（k=3 时即精确）。</li>
     </ul>
     <h4><span class="ic"></span>快捷键</h4>
@@ -842,7 +844,6 @@ const IC={
   stop:'<rect x="6" y="6" width="12" height="12" rx="2"/>',
   weight:'<path d="M12 4v3"/><circle cx="12" cy="4" r="1.6"/><path d="M5 20h14l-3-11H8L5 20z"/>',
   code:'<path d="M9 7l-5 5 5 5"/><path d="M15 7l5 5-5 5"/>',
-  curve:'<path d="M3 19c4 0 5-14 9-14s5 9 9 9"/><circle cx="3" cy="19" r="1.4" fill="currentColor"/><circle cx="21" cy="14" r="1.4" fill="currentColor"/>',
   compare:'<path d="M6 4v16"/><path d="M18 4v16"/><path d="M6 9h12"/><path d="M6 15h12"/>'
 };
 function ic(n,s=16){return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+IC[n]+'</svg>';}
@@ -852,7 +853,7 @@ const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const mod=(v,n)=>((v%n)+n)%n;
 function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){const t=a%b;a=b;b=t;}return a;}
 const cross=(u,v)=>u.x*v.y-u.y*v.x;
-function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function colLetter(n){let s='';while(n>0){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26);}return s;}
 function download(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1500);}
 function rangeFill(el){el.style.setProperty('--p',((el.value-el.min)/(el.max-el.min)*100)+'%');}
@@ -1015,7 +1016,7 @@ function evalRat(src,ctx){
   return{p:r.r?r.p:Math.round(v.v),q:r.r?r.q:1,exact:false,err:Math.abs((r.r?r.p/r.q:v.v)-v.v)};
 }
 function splitList(s){
-  s=String(s).trim().replace(/^\s*(A|weights?|w|p)\s*=\s*/i,'');
+  s=String(s==null?'':s).trim().replace(/^\s*(A|weights?|w|p)\s*=\s*/i,'');
   if((s[0]==='['&&s.endsWith(']'))||(s[0]==='('&&s.endsWith(')')&&!/^[A-Za-z_]/.test(s)))s=s.slice(1,-1);
   const out=[];let d=0,cur='';
   for(const ch of s){
@@ -1037,7 +1038,7 @@ const S={
   Np:57,Nq:1,Nval:57,mod:57,aMax:56,U:30,stepC:1200/57,maxR:30,
   A:[33,18,46,26,40,5,14,30],An:[],k:8,relcap:10,radius:0,sample:0,seed:1,
   wSrc:DEFAULTS.wsrc,wFn:DEFAULTS.wfn,wT:1,wU:.5,
-  wExpr:[],w:[],wManual:new Set(),wVer:1,wBad:false,
+  wExpr:[],w:[],wManual:new Set(),wVer:1,wBad:false,wBadIdx:[],
   curveLog:false,curveRef:true,
   sep:'nl',crit:CRIT_DEF.map(c=>({...c})),stale:false,sortFast:false,baseRank:new Map(),
   sols:[],disp:[],scanned:0,totalPairs:0,running:false,iter:null,raf:0,scanPair:null,t0:0,elapsed:0,sorting:false,
@@ -1049,7 +1050,10 @@ const S={
   view:{cell:46,camX:0,camY:0,tCell:46,tCamX:0,tCamY:0,labels:true,grid:true,lines:true,rays:true,box:true,fx:!REDUCED,color:'target'},
   hover:null
 };
-const exCtx=extra=>Object.assign({N:S.Nval,k:S.k,t:S.wT,u:S.wU},extra||{});
+const exCtx=extra=>Object.assign({N:S.Nval,k:curK()||S.k,t:S.wT,u:S.wU},extra||{});
+/* A 列表是权重长度的唯一真源 */
+function aParts(){return splitList($('in-a').value);}
+function curK(){return aParts().length;}
 /* ============================ 数论 ============================ */
 function modinv(a,m){if(m===1)return 0;let or=mod(a,m),r=m,os=1,s=0;while(r!==0){const q=Math.floor(or/r);const t=or-q*r;or=r;r=t;const u=os-q*s;os=s;s=u;}return mod(os,m);}
 function mulmod(a,b,m){if(m<=1)return 0;const x=mod(a,m);if(m<94906266)return (x*b)%m;return Number((BigInt(x)*BigInt(b))%BigInt(m));}
@@ -1072,11 +1076,10 @@ function ringPoints(a,b,t,m,ia,ib){
   if(m===0)addV(0,0);else{addV(m,m);addV(-m,m);addH(m,m-1);addH(-m,m-1);}
   return out;
 }
-const ptCmp=(p,q)=>p.ch-q.ch||p.l1-q.l1||p.sq-q.sq||p.x-q.x||p.y-q.y;
 const atlasCmp=(p,q)=>p.ch-q.ch||p.l1-q.l1||Math.abs(p.x)-Math.abs(q.x)||p.x-q.x||p.y-q.y;
 /* ============================ 加权关系 ============================ */
 function ubWith(s,w){
-  const key=w.map(v=>v.toFixed(6)).join(',');
+  const key=w.map(v=>(isFinite(v)?v:1).toFixed(6)).join(',');
   if(!s._ubc)s._ubc=new Map();
   const hit=s._ubc.get(key);if(hit)return hit;
   const vs=s.vs,k=vs.length;let cost=Infinity,al=null,l1=Infinity;
@@ -1134,7 +1137,7 @@ function relationOf(s){
 }
 function relTxt(s){const r=relationOf(s);if(!isFinite(r.cost))return s.k<3?'—':'∞';return (r.exact?'':'≤')+trimNum(r.cost,4);}
 const allOne=()=>S.w.length>0&&S.w.every(v=>Math.abs(v-1)<1e-12);
-function invalidate(){for(const s of S.sols){s._rel=null;}}
+function invalidate(){for(const s of S.sols)s._rel=null;}
 /* ============================ 准则 ============================ */
 function critLabel(c){return c.id==='rel'?(allOne()?'最小整数关系 Σ|α|':'最小加权关系 Σw|α|'):c.label;}
 function renderCrit(){
@@ -1170,10 +1173,15 @@ function fnShort(){
   if(f==='ln(x)^3')return 'ln³p';
   if(f==='ln(x)^t')return 'ln^'+trimNum(S.wT,2);
   if(f==='x')return 'p';
+  if(f==='x^t')return 'p^'+trimNum(S.wT,2);
   if(f==='log2(x)')return 'log₂p';
   if(f==='2(x-1)^2/x')return 'Barlow';
   if(f==='1/x')return '1/p';
+  if(f==='1/ln(x)')return '1/ln p';
   if(f==='sqrt(x)')return '√p';
+  if(f==='x*ln(x)')return 'p·ln p';
+  if(f==='ln(1+ln(x))')return 'ln(1+ln p)';
+  if(f==='(1-u)*ln(x)+u*ln(x)^2')return '混合 u='+trimNum(S.wU,2);
   return f.length>12?f.slice(0,11)+'…':f;
 }
 function markStale(){S.stale=true;$('btn-solve').classList.add('stale');}
@@ -1295,7 +1303,7 @@ function readParams(){
     if(nr.p/nr.q<=1)throw new Error('N 必须大于 1');
     if(nr.p>SAFE/4||nr.q>SAFE/4)throw new Error('数值超出安全精度');
   }catch(e){errs.push('N：'+e.message);$('in-n').classList.add('invalid');}
-  const parts=splitList($('in-a').value),A=[];
+  const parts=aParts(),A=[];
   if(!parts.length){errs.push('A 不能为空');$('in-a').classList.add('invalid');}
   parts.forEach((s,i)=>{
     try{const v=val(evalExpr(s,{N:nr?nr.p/nr.q:57,k:parts.length,idx:i+1,t:S.wT,u:S.wU}));
@@ -1310,15 +1318,16 @@ function readParams(){
     catch(e){errs.push(label+'：'+e.message);$(id).closest('.step').classList.add('invalid');return min;}
   };
   const radius=intOf('in-radius','半径上限',0),sample=intOf('in-sample','采样对数',0),relcap=intOf('in-relcap','Σ|α| 上限',1);
-  if(S.wBad||S.w.length!==parts.length)errs.push('权重含无效项（f(pᵢ) 必须为正数）');
-  if(errs.length){$('err-msg').textContent=errs[0];$('err-banner').classList.add('show');return null;}
+  if(S.wBad)errs.push('权重含无效项：f(pᵢ) 必须为正数'+(S.wBadIdx.length?'（'+S.wBadIdx.map(i=>'w'+i).join('、')+'）':'')+' — 换源或改 f，例如源里的 1 会让 ln(1)=0');
+  else if(parts.length&&S.w.length!==parts.length)errs.push('权重数量('+S.w.length+')与 A 数量('+parts.length+')不一致 — 点「重置为 f(pᵢ)」重新生成');
+  if(errs.length){$('err-msg').innerHTML=errs.slice(0,3).map(esc).join('<br>');$('err-banner').classList.add('show');return null;}
   $('err-banner').classList.remove('show');
   return{nr,A,radius,sample,relcap};
 }
 function refreshAChips(){
   const nr=previewN(),Nval=nr?nr.p/nr.q:57,MOD=nr?nr.p:57;
   const U=Math.ceil(Nval/2)+1,aMax=Math.max(1,Math.ceil(Nval)-1);
-  const parts=splitList($('in-a').value),host=$('a-chips');host.innerHTML='';
+  const parts=aParts(),host=$('a-chips');host.innerHTML='';
   parts.forEach((s,i)=>{
     let v=null;try{v=Math.round(val(evalExpr(s,{N:Nval,k:parts.length,idx:i+1,t:S.wT,u:S.wU})));}catch(e){}
     const c=hue(i),el=document.createElement('span');
@@ -1361,7 +1370,7 @@ function convSteps(){
   return out;
 }
 function renderObs(){
-  const nr=previewN(),MOD=nr?nr.p:57,Nval=nr?nr.p/nr.q:57,parts=splitList($('in-a').value),An=[];
+  const nr=previewN(),MOD=nr?nr.p:57,Nval=nr?nr.p/nr.q:57,parts=aParts(),An=[];
   parts.forEach((s,i)=>{try{An.push(mod(Math.round(val(evalExpr(s,{N:Nval,k:parts.length,idx:i+1}))),MOD));}catch(e){}});
   let h='';
   if(An.length>=2){
@@ -1388,8 +1397,9 @@ function srcVals(){
   srcExprs().forEach((s,i)=>{try{const v=val(evalExpr(s,exCtx({idx:i+1})));if(isFinite(v)&&v>0)out.push(v);}catch(e){}});
   return out;
 }
-function weightsFor(fn,src){
-  const k=S.k,ex=src||srcExprs(),out=[];
+function weightsFor(fn,src,k){
+  k=k==null?S.k:k;
+  const ex=src||srcExprs(),out=[];
   for(let i=0;i<k;i++){
     const s=ex[i%ex.length];
     try{const v=val(evalExpr(subX(fn,s),exCtx({idx:i+1})));out.push(isFinite(v)&&v>0?v:NaN);}
@@ -1397,18 +1407,20 @@ function weightsFor(fn,src){
   }
   return out;
 }
-function regenWeights(){
-  const ex=srcExprs(),k=S.k;
+function regenWeights(k){
+  k=k==null?curK():k;
+  const ex=srcExprs();
   while(S.wExpr.length<k)S.wExpr.push('1');
   if(S.wExpr.length>k)S.wExpr.length=k;
+  for(const i of [...S.wManual])if(i>=k)S.wManual.delete(i);
   for(let i=0;i<k;i++){
     if(S.wManual.has(i))continue;
     S.wExpr[i]=subX(S.wFn,ex[i%ex.length]);
   }
 }
 function syncWeightRows(){
-  const parts=splitList($('in-a').value),k=parts.length;
-  regenWeights();
+  const parts=aParts(),k=parts.length;
+  regenWeights(k);
   if(S.w.length!==k)S.w=new Array(k).fill(1);
   const nr=previewN(),Nval=nr?nr.p/nr.q:57,host=$('w-rows');host.innerHTML='';
   for(let i=0;i<k;i++){
@@ -1422,8 +1434,22 @@ function syncWeightRows(){
   $('w-manual-n').textContent=S.wManual.size?('手改 '+S.wManual.size+' 项'):'';
   renderFnChips();readWeights(true);
 }
+function renderWeightState(k){
+  const el=$('w-map');if(!el)return;
+  const ns=srcExprs().length;
+  let tone='var(--green)',txt='一一对应';
+  if(k===0){tone='var(--faint)';txt='A 为空';}
+  else if(ns<k){tone='var(--amber)';txt='源不足 → 循环取用';}
+  else if(ns>k){tone='var(--faint)';txt='只取前 k 项';}
+  let h='<i style="background:'+(S.wBad?'var(--red)':tone)+'"></i>k = '+k+' · 源 '+ns+' 项 · '+txt
+    +' · f(x) = '+esc(S.wFn);
+  if(S.wBad&&S.wBadIdx.length)h+=' · <b style="color:var(--red)">无效 '+S.wBadIdx.map(i=>'w'+i).join('、')+'</b>';
+  el.innerHTML=h;
+}
 function readWeights(commit){
-  const k=S.wExpr.length,w=[];let bad=false;
+  const k=curK();
+  if(S.wExpr.length!==k)regenWeights(k);
+  const w=[],badIdx=[];let bad=false;
   for(let i=0;i<k;i++){
     const inp=document.querySelector('#w-rows .win[data-i="'+i+'"]');
     const cell=document.querySelector('#w-rows .wval[data-v="'+i+'"]');
@@ -1434,12 +1460,12 @@ function readWeights(commit){
       if(inp)inp.classList.remove('invalid');
       if(cell){cell.textContent=trimNum(v,4);cell.classList.remove('bad');}
     }catch(e){
-      bad=true;w.push(NaN);
+      bad=true;badIdx.push(i);w.push(NaN);
       if(inp)inp.classList.add('invalid');
       if(cell){cell.textContent='无效';cell.classList.add('bad');cell.style.background='';}
     }
   }
-  S.wBad=bad;
+  S.wBad=bad;S.wBadIdx=badIdx;
   const fin=w.filter(v=>isFinite(v)),mx=fin.length?Math.max.apply(null,fin):1;
   for(let i=0;i<k;i++){
     const cell=document.querySelector('#w-rows .wval[data-v="'+i+'"]');
@@ -1455,8 +1481,8 @@ function readWeights(commit){
   const sum=fin.reduce((a,v)=>a+v,0);
   $('w-sum').innerHTML='<i style="background:'+(bad?'var(--red)':allOne()?'var(--lime)':'var(--amber)')+'"></i>'
     +(bad?'含无效':esc(fnShort())+' · Σ='+trimNum(sum,2));
-  renderCrit();drawCurve();
-  if(changed&&commit){markStale();}
+  renderWeightState(k);renderCrit();drawCurve();
+  if(changed&&commit)markStale();
   return !bad;
 }
 function renderFnChips(){
@@ -1484,9 +1510,9 @@ function renderSrcChips(){
   const opts=[
     {n:'奇素数 3…',v:()=>PRIMES.slice(1,21).join(' ')},
     {n:'含 2',v:()=>PRIMES.slice(0,21).join(' ')},
-    {n:'前 k 素数',v:()=>PRIMES.slice(0,Math.max(1,S.k)).join(' ')},
-    {n:'2…k+1',v:()=>Array.from({length:Math.max(1,S.k)},(_,i)=>i+2).join(' ')},
-    {n:'从音程取',v:()=>splitList($('in-ratios').value).slice(0,Math.max(1,S.k)).join(' ')}
+    {n:'前 k 素数',v:()=>PRIMES.slice(0,Math.max(1,curK())).join(' ')},
+    {n:'2…k+1',v:()=>Array.from({length:Math.max(1,curK())},(_,i)=>i+2).join(' ')},
+    {n:'从音程取',v:()=>splitList($('in-ratios').value).slice(0,Math.max(1,curK())).join(' ')}
   ];
   opts.forEach(o=>{
     const b=document.createElement('button');b.className='fchip';b.textContent=o.n;
@@ -1503,7 +1529,7 @@ function drawCurve(){
   c.setTransform(dpr,0,0,dpr,0,0);
   const W=r.width,H=r.height;c.clearRect(0,0,W,H);
   const sv=srcVals();
-  if(!sv.length){c.fillStyle='#6b76a3';c.font='11px "Noto Sans SC"';c.textAlign='center';c.fillText('源列表无有效正数',W/2,H/2);return;}
+  if(!sv.length){c.fillStyle='#6b76a3';c.font='11px "Noto Sans SC",sans-serif';c.textAlign='center';c.fillText('源列表无有效正数',W/2,H/2);return;}
   let lo=Math.min.apply(null,sv),hi=Math.max.apply(null,sv);
   if(hi-lo<1e-9){lo=Math.max(.5,lo-1);hi=hi+1;}
   const pad=(hi-lo)*.14,x0=Math.max(.05,lo-pad),x1=hi+pad;
@@ -1511,7 +1537,7 @@ function drawCurve(){
   const NS=170,pts=[];let ymin=Infinity,ymax=-Infinity;
   for(let i=0;i<=NS;i++){const x=x0+(x1-x0)*i/NS,y=f(x);pts.push([x,y]);if(!isNaN(y)){ymin=Math.min(ymin,y);ymax=Math.max(ymax,y);}}
   for(const v of S.w)if(isFinite(v)&&v>0){ymin=Math.min(ymin,v);ymax=Math.max(ymax,v);}
-  if(!isFinite(ymin)||!isFinite(ymax)){c.fillStyle='#ff4d61';c.font='11px "Noto Sans SC"';c.textAlign='center';c.fillText('f 在源区间内无正值',W/2,H/2);return;}
+  if(!isFinite(ymin)||!isFinite(ymax)){c.fillStyle='#ff4d61';c.font='11px "Noto Sans SC",sans-serif';c.textAlign='center';c.fillText('f 在源区间内无正值',W/2,H/2);return;}
   if(ymax-ymin<1e-9){ymin=Math.max(1e-6,ymin*.6);ymax=ymax*1.4+.1;}
   const lg=S.curveLog&&ymin>0;
   const ty=y=>lg?Math.log(y):y;
@@ -1542,7 +1568,8 @@ function drawCurve(){
   }
   c.stroke();
   c.textAlign='center';
-  sv.forEach((v,i)=>{
+  const kk=curK();
+  sv.slice(0,Math.max(kk,1)).forEach((v,i)=>{
     const y=f(v);if(isNaN(y))return;
     const px=X(v),py=Y(y);
     if(py<T-4||py>H-B+4)return;
@@ -1553,10 +1580,11 @@ function drawCurve(){
   });
   c.strokeStyle='rgba(140,165,255,.3)';c.lineWidth=1;
   c.beginPath();c.moveTo(L,T);c.lineTo(L,H-B);c.lineTo(W-R,H-B);c.stroke();
-  $('curve-read').textContent='f(x)='+S.wFn+'　x∈['+trimNum(x0,2)+', '+trimNum(x1,2)+']'+(lg?'　log Y':'');
+  $('curve-read').textContent='x∈['+trimNum(x0,2)+', '+trimNum(x1,2)+']'+(lg?'　log Y':'');
 }
 /* ============================ 驱动 ============================ */
 function startSolve(){
+  refreshAChips();                 /* 先按当前 A 同步权重表，再校验 */
   const p=readParams();if(!p)return;
   stopSolve(true);
   applyN(p.nr.p,p.nr.q);
@@ -1647,18 +1675,18 @@ function resort(mode){
   if(S.mode==='cmp'&&!S.sortFast)runCmp();
 }
 /* ============================ 收藏 / 视图 ============================ */
-const starKey=()=>'ev4.stars:'+S.Np+'/'+S.Nq+'|'+S.A.join(',');
+const starKey=()=>'ev5.stars:'+S.Np+'/'+S.Nq+'|'+S.A.join(',');
 function loadStars(){S.stars=new Set();try{const r=localStorage.getItem(starKey());if(r)JSON.parse(r).forEach(k=>S.stars.add(k));}catch(e){}}
 function saveStars(){try{localStorage.setItem(starKey(),JSON.stringify([...S.stars]));}catch(e){}}
 function toggleStar(s){
   if(S.stars.has(s.key))S.stars.delete(s.key);else{S.stars.add(s.key);toast('ok','已收藏 ⟨'+s.a+' '+s.b+'|');}
   saveStars();updateDisp();renderRows();renderStats();updateDrawerStar();
 }
-function loadViews(){try{const r=localStorage.getItem('ev4.views');S.views=r?JSON.parse(r):[];}catch(e){S.views=[];}renderViews();}
-function persistViews(){try{localStorage.setItem('ev4.views',JSON.stringify(S.views));}catch(e){}}
+function loadViews(){try{const r=localStorage.getItem('ev5.views');S.views=r?JSON.parse(r):[];}catch(e){S.views=[];}renderViews();}
+function persistViews(){try{localStorage.setItem('ev5.views',JSON.stringify(S.views));}catch(e){}}
 function renderViews(){
   const host=$('views');host.innerHTML='';
-  if(!S.views.length){host.innerHTML='<span style="font-size:10.5px;color:var(--faint)">尚无保存的视图（含权重方案）</span>';return;}
+  if(!S.views.length){host.innerHTML='<span style="font-size:10.5px;color:var(--faint)">尚无保存的视图（含权重方案与手改）</span>';return;}
   S.views.forEach((v,i)=>{
     const el=document.createElement('span');el.className='vchip';
     el.innerHTML=ic('bookmark',12)+'<span>'+esc(v.name)+'</span><button title="删除">'+ic('x',11)+'</button>';
@@ -1670,8 +1698,8 @@ function renderViews(){
       S.wT=v.wt!=null?v.wt:1;S.wU=v.wu!=null?v.wu:.5;
       $('rng-wt').value=S.wT;$('rng-wu').value=S.wU;rangeFill($('rng-wt'));rangeFill($('rng-wu'));
       $('wt-label').textContent=S.wT.toFixed(2);$('wu-label').textContent=S.wU.toFixed(2);
-      S.wManual=new Set();
-      if(v.wexpr)S.wExpr=v.wexpr.slice();
+      S.wManual=new Set(v.wmanual||[]);
+      S.wExpr=v.wexpr?v.wexpr.slice():[];
       if(v.crit){S.crit=v.crit.map(c=>{const d=CRIT_DEF.find(x=>x.id===c.id);return d?{...d,dir:c.dir,on:c.on}:null;}).filter(Boolean);
         CRIT_DEF.forEach(d=>{if(!S.crit.find(x=>x.id===d.id))S.crit.push({...d});});renderCrit();}
       $('in-cents').value='';refreshAChips();startSolve();toast('info','已载入视图「'+v.name+'」');
@@ -1841,8 +1869,8 @@ function runCmp(){
   const curTop10=new Set(curOrder.slice(0,10).map(s=>s.key));
   const rows=[];
   CMP_SCHEMES.filter(sc=>S.cmpOn.has(sc.id)).forEach(sc=>{
-    const w=sc.f?weightsFor(sc.f,src):S.w.slice();
-    const bad=w.some(v=>!isFinite(v)||v<=0);
+    const w=sc.f?weightsFor(sc.f,src,S.k):S.w.slice();
+    const bad=w.length!==S.k||w.some(v=>!isFinite(v)||v<=0);
     if(bad){rows.push({sc,w,bad:true});return;}
     const order=pool.slice().sort((x,y)=>cmpGen(x,y,s=>ubWith(s,w).cost));
     const top=order.slice(0,8);
@@ -2262,7 +2290,7 @@ function buildXlsx(){
     const r2=[['i','A[i]','x','y','p[i]','w[i]','w 表达式','s=ax+by','m=(s-A)/N','校验','‖v‖²','‖v‖₁','步音分¢']];
     S.sel.vs.forEach((v,i)=>{
       const sv=S.sel.a*v.x+S.sel.b*v.y,ok=mod(sv,S.mod)===S.An[i];
-      r2.push([i,S.An[i],v.x,v.y,src[i%src.length],Number(S.w[i].toFixed(6)),S.wExpr[i],sv,(sv-S.An[i])*S.Nq/S.Np,ok?'OK':'FAIL',v.sq,v.l1,Number((S.An[i]*S.stepC).toFixed(2))]);
+      r2.push([i,S.An[i],v.x,v.y,src[i%src.length],Number((S.w[i]||0).toFixed(6)),S.wExpr[i],sv,(sv-S.An[i])*S.Nq/S.Np,ok?'OK':'FAIL',v.sq,v.l1,Number((S.An[i]*S.stepC).toFixed(2))]);
     });
     s2=sheetXml(r2,[6,8,7,7,10,12,18,14,14,9,10,10,12],true);
   }else s2=sheetXml([['未选择解']],[20],false);
@@ -2288,7 +2316,7 @@ function buildXlsx(){
     [],['权重函数 f(x)',S.wFn],['参数 t',S.wT],['参数 u',S.wU],['源列表',S.wSrc],
     [],['i','A[i]','p[i]','w 表达式','w 数值','手改']
   ];
-  S.wExpr.forEach((e,i)=>info.push([i,S.An[i],src[i%src.length],e,Number(S.w[i].toFixed(8)),S.wManual.has(i)?'是':'']));
+  S.wExpr.forEach((e,i)=>info.push([i,S.An[i],src[i%src.length],e,Number((S.w[i]||0).toFixed(8)),S.wManual.has(i)?'是':'']));
   info.push([],['优先级','准则','方向','启用']);
   S.crit.forEach((c,i)=>info.push([i+1,critLabel(c),c.dir>0?'↑ 升':'↓ 降',c.on?'是':'否']));
   info.push([],
@@ -2296,7 +2324,9 @@ function buildXlsx(){
     ['准则3','max{|n[2r]|+|n[2r+1]|}，升序'],
     ['准则4','Σαᵢvᵢ=(0,0) 非全零整数解中 min Σwᵢ|αᵢ|，降序'],
     ['权重家族','1 / ln p / ln²p / lnᵗp / log₂p / p / pᵗ / √p / p·ln p / Barlow 2(p-1)²/p / 1/p / 1/ln p / ln(1+ln p) / ln↔ln² 混合'],
-    ['权重意义','wᵢ=ln pᵢ 时 Σw|α| = ln Π pᵢ^|αᵢ|（对数 Tenney 高度）；平方与幂族改变大小素数之间的相对代价'],
+    ['权重意义','wᵢ=ln pᵢ 时 Σw|α| = ln Π pᵢ^|αᵢ|（对数 Tenney 高度）'],
+    ['权重约束','wᵢ 必须严格为正；源含 1 时 ln(1)=0 会被判无效'],
+    ['源对应','源项数 < k 循环取用；> k 只取前 k 项；权重表长度始终跟随 A'],
     ['等比不变性','全局常数缩放权重不改变排序（ln 与 log₂ 等价）'],
     ['小数 N','N=p/q 既约 ⇒ ax+by≡A (mod p)'],
     ['求解','环扫描解同余 + 方向类二分图完美匹配（Kuhn）；半径递增求最小 max|n|'],
@@ -2410,7 +2440,7 @@ function applyCfg(cfg,label){
   if(cfg.wt!=null){S.wT=cfg.wt;$('rng-wt').value=cfg.wt;rangeFill($('rng-wt'));$('wt-label').textContent=cfg.wt.toFixed(2);}
   if(cfg.radius!==undefined)$('in-radius').value=cfg.radius;
   if(cfg.sample!==undefined)$('in-sample').value=cfg.sample;
-  S.wManual.clear();
+  S.wManual.clear();S.wExpr=[];
   refreshAChips();startSolve();
   if(label)toast('info',label);
 }
@@ -2426,7 +2456,7 @@ function doReset(){
   S.search='';$('in-search').value='';$('searchwrap').classList.remove('has');
   S.starOnly=S.natOnly=S.copOnly=false;['tg-star','tg-nat','tg-cop'].forEach(id=>$(id).classList.remove('on'));
   S.atlasSort='step';$('sel-atlas-sort').value='step';S.atlasA=false;$('tg-atlas-a').classList.remove('on');
-  S.atlasFrom=0;$('in-atlas-from').value=0;S.wManual.clear();
+  S.atlasFrom=0;$('in-atlas-from').value=0;S.wManual.clear();S.wExpr=[];
   S.cmpOn=new Set(['one','ln','ln2','p','barlow','cur']);renderCmpChips();
   applyCfg(DEFAULTS,'已恢复默认参数');
 }
@@ -2457,7 +2487,7 @@ function bind(){
       refreshAChips();startSolve();
     }catch(e){toast('err','步长：'+e.message);$('in-cents').classList.add('invalid');}
   });
-  $('in-a').addEventListener('input',debounce(refreshAChips,180));
+  $('in-a').addEventListener('input',debounce(()=>{S.wManual.clear();refreshAChips();},180));
   $('in-a').addEventListener('change',()=>{S.wManual.clear();refreshAChips();startSolve();});
   $('in-a').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();S.wManual.clear();refreshAChips();startSolve();}});
   $('in-ratios').addEventListener('input',debounce(renderConv,160));
@@ -2466,7 +2496,7 @@ function bind(){
     $('in-a').value='['+st.join(',')+']';S.wManual.clear();refreshAChips();startSolve();
     toast('ok','已把 '+st.length+' 个音程的最近步数用作 A');
   });
-  $('btn-load53').addEventListener('click',()=>applyCfg({N:'53',A:'31 17 43',wsrc:'3 5 7',wfn:'ln(x)'} ,'已载入 53-EDO'));
+  $('btn-load53').addEventListener('click',()=>applyCfg({N:'53',A:'31 17 43',wsrc:'3 5 7',wfn:'ln(x)'},'已载入 53-EDO'));
   $('btn-load57').addEventListener('click',()=>applyCfg({N:'57',A:'33 18 46',wsrc:'3 5 7',wfn:'ln(x)'},'已载入 57-EDO 困境'));
   document.addEventListener('click',e=>{
     const b=e.target.closest('.step button');if(!b)return;
@@ -2570,7 +2600,7 @@ function bind(){
     weightLive();
   });
   $('w-rows').addEventListener('change',weightFinal);
-  $('w-clear-manual').addEventListener('click',()=>{S.wManual.clear();syncWeightRows();resort('full');toast('info','已清除手改，全部回到 f(pᵢ)');});
+  $('w-clear-manual').addEventListener('click',()=>{S.wManual.clear();syncWeightRows();resort('full');toast('info','已重置为 f(pᵢ)');});
   $('w-normalize').addEventListener('click',()=>{
     if(S.wBad||!S.w.length){toast('warn','权重含无效项');return;}
     const w1=S.w[0];if(!(w1>0)){toast('warn','w₁ 非正，无法归一化');return;}
@@ -2592,10 +2622,10 @@ function bind(){
     const name=$('in-view-name').value.trim();
     if(!name){toast('warn','请给视图起个名字');return;}
     S.views.push({name,N:$('in-n').value,A:$('in-a').value,relcap:S.relcap,radius:S.radius,sample:S.sample,
-      wsrc:S.wSrc,wfn:S.wFn,wt:S.wT,wu:S.wU,wexpr:S.wExpr.slice(),
+      wsrc:S.wSrc,wfn:S.wFn,wt:S.wT,wu:S.wU,wexpr:S.wExpr.slice(),wmanual:[...S.wManual],
       crit:S.crit.map(c=>({id:c.id,dir:c.dir,on:c.on}))});
     persistViews();renderViews();$('save-row').style.display='none';
-    toast('ok','已保存视图「'+name+'」（含权重方案）');
+    toast('ok','已保存视图「'+name+'」（含权重方案与手改）');
   });
   $('in-view-name').addEventListener('keydown',e=>{if(e.key==='Enter')$('btn-save-ok').click();});
   PRESETS.forEach(p=>{
@@ -2662,7 +2692,7 @@ function injectIcons(){
   $('drawer-copy').querySelector('.ic').innerHTML=ic('copy',14);
   const pts={'pt-prob':['target','var(--cyan)'],'pt-w':['weight','var(--lime)'],'pt-conv':['swap','var(--amber)'],'pt-obs':['alert','var(--magenta)'],'pt-crit':['sigma','var(--violet)'],'pt-preset':['spark','var(--green)'],'pt-lat':['vec','var(--blue)'],'pt-res':['compare','var(--cyan)']};
   for(const id in pts)$(id).insertAdjacentHTML('afterbegin','<span style="color:'+pts[id][1]+';display:flex">'+ic(pts[id][0],15)+'</span>');
-  document.querySelectorAll('#help-modal h4 .ic').forEach((el,i)=>el.innerHTML=ic(['target','sigma','weight','swap','code','spark','atlas'][i]||'info',14));
+  document.querySelectorAll('#help-modal h4 .ic').forEach((el,i)=>el.innerHTML=ic(['target','sigma','weight','swap','code','spark'][i]||'info',14));
 }
 function init(){
   injectIcons();renderCrit();renderSrcChips();renderCmpChips();

@@ -129,6 +129,9 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;bac
 .pchips{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
 .pchip{font:600 11px var(--mono);padding:2px 9px;border-radius:999px;border:1px solid;cursor:pointer;transition:.13s;background:transparent}
 .pchip:hover{transform:translateY(-1px);filter:brightness(1.25)}
+.vref{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}
+.vref span{font:600 10px var(--mono);color:var(--faint);border:1px solid var(--line);border-radius:6px;padding:2px 6px;background:rgba(13,20,48,.55)}
+.vref span b{color:var(--dim);font-weight:600}
 /* presets */
 .presets{display:flex;flex-wrap:wrap;gap:7px}
 .preset{display:inline-flex;align-items:center;gap:6px;font:500 12px var(--sans);color:var(--dim);border:1px solid var(--line2);background:rgba(20,27,51,.6);padding:7px 12px;border-radius:999px;cursor:pointer;transition:.15s}
@@ -146,7 +149,7 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;bac
 .lat-toolbar .sep{width:1px;height:20px;background:var(--line2);margin:0 2px}
 .lat-toolbar .rangewrap{display:flex;align-items:center;gap:8px;min-width:150px;flex:0 1 190px}
 .lat-toolbar .rangewrap span{font-size:11px;color:var(--faint);white-space:nowrap}
-.latwrap{position:relative;flex:1;min-height:0;overflow:hidden;border-radius:0 0 0 0}
+.latwrap{position:relative;flex:1;min-height:0;overflow:hidden}
 .latwrap::after{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 80px rgba(4,6,14,.55)}
 #cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;display:block}
 .legend{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:8px 13px;border-top:1px solid var(--line);font-size:11px;color:var(--faint)}
@@ -227,7 +230,7 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;bac
 .modal.show{display:flex}
 .modal .scrim{position:absolute;inset:0;background:rgba(4,6,12,.65);backdrop-filter:blur(5px);animation:fade .2s both}
 @keyframes fade{from{opacity:0}}
-.modal .card{position:relative;width:min(600px,100%);max-height:85vh;overflow-y:auto;background:var(--surface2);border:1px solid var(--line2);border-radius:18px;padding:22px 24px;box-shadow:0 30px 80px rgba(0,0,0,.6);animation:rise .3s cubic-bezier(.2,.7,.3,1.1) both}
+.modal .card{position:relative;width:min(620px,100%);max-height:85vh;overflow-y:auto;background:var(--surface2);border:1px solid var(--line2);border-radius:18px;padding:22px 24px;box-shadow:0 30px 80px rgba(0,0,0,.6);animation:rise .3s cubic-bezier(.2,.7,.3,1.1) both}
 .modal h3{font:700 17px var(--disp);letter-spacing:.05em;margin-bottom:4px}
 .modal h3 em{font-style:normal;color:var(--amber)}
 .modal .sub{font-size:12px;color:var(--faint);margin-bottom:14px}
@@ -235,7 +238,11 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;bac
 .modal p,.modal li{font-size:12.5px;color:var(--dim);line-height:1.75}
 .modal ul{padding-left:18px}
 .modal code{font:600 11.5px var(--mono);color:var(--amber);background:rgba(255,176,32,.09);padding:1px 6px;border-radius:5px}
-kbd{display:inline-block;border:1px solid var(--line2);border-bottom-width:2px;border-radius:5px;padding:0 7px;font:600 11px var(--mono);background:var(--field);color:var(--ink);margin:0 2px}
+.vtab{width:100%;border-collapse:collapse;font:400 11.5px var(--mono);margin-top:6px}
+.vtab th{font:600 10px var(--sans);color:var(--faint);letter-spacing:.06em;text-align:left;padding:4px 6px;border-bottom:1px solid var(--line2)}
+.vtab td{padding:4px 6px;border-bottom:1px solid rgba(126,150,255,.08);color:var(--dim)}
+.vtab td:first-child{font-weight:700}
+kbd{display:inline-block;border:1px solid var(--line2);border-bottom-width:2px;border-radius:5px;padding:1px 7px;font:600 11px var(--mono);background:var(--field);color:var(--ink);margin:0 2px}
 .modal .x{position:absolute;top:14px;right:14px;background:transparent;border:0;color:var(--faint);cursor:pointer;padding:6px;border-radius:50%;display:flex}
 .modal .x:hover{color:var(--red);background:rgba(255,77,97,.1)}
 .aside-foot{font-size:10.5px;color:var(--faint);text-align:center;padding:2px 0 8px;letter-spacing:.05em}
@@ -294,10 +301,10 @@ kbd{display:inline-block;border:1px solid var(--line2);border-bottom-width:2px;b
         <div class="fgrid">
           <div class="field"><label>数值最小值（支持 1/3、0.25）</label><input class="tin" id="in-min" value="1" spellcheck="false"></div>
           <div class="field"><label>数值最大值</label><input class="tin" id="in-max" value="2" spellcheck="false"></div>
-          <div class="field"><label>最小分子 p</label><div class="step" data-for="in-pmin"><button data-d="-1">−</button><input id="in-pmin" type="number" value="0" min="0" step="1"><button data-d="1">+</button></div></div>
-          <div class="field"><label>最大分子 p</label><div class="step" data-for="in-pmax"><button data-d="-1">−</button><input id="in-pmax" type="number" value="686" min="1" step="1"><button data-d="1">+</button></div></div>
-          <div class="field"><label>最小分母 q</label><div class="step" data-for="in-qmin"><button data-d="-1">−</button><input id="in-qmin" type="number" value="1" min="0" step="1"><button data-d="1">+</button></div></div>
-          <div class="field"><label>最大分母 q</label><div class="step" data-for="in-qmax"><button data-d="-1">−</button><input id="in-qmax" type="number" value="343" min="1" step="1"><button data-d="1">+</button></div></div>
+          <div class="field"><label>最小分子 p</label><div class="step"><button data-d="-1">−</button><input id="in-pmin" type="number" value="0" min="0" step="1"><button data-d="1">+</button></div></div>
+          <div class="field"><label>最大分子 p</label><div class="step"><button data-d="-1">−</button><input id="in-pmax" type="number" value="686" min="1" step="1"><button data-d="1">+</button></div></div>
+          <div class="field"><label>最小分母 q</label><div class="step"><button data-d="-1">−</button><input id="in-qmin" type="number" value="1" min="0" step="1"><button data-d="1">+</button></div></div>
+          <div class="field"><label>最大分母 q</label><div class="step"><button data-d="-1">−</button><input id="in-qmax" type="number" value="343" min="1" step="1"><button data-d="1">+</button></div></div>
         </div>
         <div style="margin-top:12px">
           <div class="rlab"><span>最大素因数（p、q 均为其光滑数）</span><b id="mp-val">7 · 7-限</b></div>
@@ -314,6 +321,7 @@ kbd{display:inline-block;border:1px solid var(--line2);border-bottom-width:2px;b
     <section class="panel">
       <div class="ph"><span class="pt" id="pt-vec">素数 → 二维向量</span><span class="sp"></span>
         <button class="btn icon" id="btn-rand-vec" title="随机化向量（2 保持 0,0 = 八度等价）"></button>
+        <button class="btn icon" id="btn-def-vec" title="恢复 DEFAULTS 里的默认向量"></button>
         <button class="btn icon" id="btn-refresh-primes" title="按最大素因数刷新素数表"></button>
       </div>
       <div class="pb">
@@ -325,7 +333,8 @@ kbd{display:inline-block;border:1px solid var(--line2);border-bottom-width:2px;b
           <button class="btn icon" id="btn-play-r" title="试听中心 r"></button>
           <span style="font-size:10.5px;color:var(--faint)">占据格点 (0,0)</span>
         </div>
-        <p style="font-size:10.5px;color:var(--faint);margin-top:9px;line-height:1.6">偏移 = Σ monzo 指数 × v(p)。修改即时重排格阵；落格按当前排序「先到先得」，被占格标红。</p>
+        <p style="font-size:10.5px;color:var(--faint);margin-top:9px;line-height:1.6">偏移 = Σ monzo 指数 × v(p)。修改即时重排格阵；落格按当前排序「先到先得」，被占格标红。初值取自源码顶部 <b style="color:var(--dim)">DEFAULTS.vecs</b>：</p>
+        <div class="vref" id="vref"></div>
       </div>
     </section>
 
@@ -458,6 +467,9 @@ kbd{display:inline-block;border:1px solid var(--line2);border-bottom-width:2px;b
     <div class="sub">rational_finder.py 的完整 HTML 实现 —— 枚举 · 排序 · 格阵 · 试听 · 导出</div>
     <h4><span class="ic"></span>什么是 monzo？</h4>
     <p>把比值写成素因数幂之积 <code>f = Π pᵢ^eᵢ</code>（分子指数为正、分母为负），指数向量即 monzo。例如 <code>81/80 = 2⁻⁴·3⁴·5⁻¹ → [-4,4,-1⟩</code>。给每个素数分配二维向量 v(p)，分数便落在格点 <code>Σ eᵢ·v(pᵢ)</code> 上——这正是纯律音程的谐音格阵。</p>
+    <h4><span class="ic"></span>默认向量表</h4>
+    <p>初值全部写在源码顶部的 <code>DEFAULTS.vecs</code>，改那一块即可。首屏最大素因数仍为 <b style="color:var(--amber)">7</b>，所以只显示 2、3、5、7 四行；把滑块推高即可看到 11…23 的预设向量。</p>
+    <table class="vtab" id="help-vtab"></table>
     <h4><span class="ic"></span>落格规则</h4>
     <ul>
       <li>中心 (0,0) 永远被中心分数 r 占据（黄色）。</li>
@@ -483,11 +495,26 @@ kbd{display:inline-block;border:1px solid var(--line2);border-bottom-width:2px;b
 
 <script>
 'use strict';
-/* ================================================================ 常量 */
+/* ================================================================ 常量
+   默认参数 —— 想改初始值只动这一块。
+   vecs 已指定 2…23；更大的素数回落到 (0,0)。
+   首屏最大素因数 mp = 7。
+================================================================ */
 const DEFAULTS = {min:'1',max:'2',pmin:0,pmax:686,qmin:1,qmax:343,mp:7,r:'1/1',
   sort:'q 升序',sep:'nl',dup:false,frac:true,
-  vecs:{2:[0,0],3:[1,-1],5:[1,2],7:[2,2]}};
-const FALLBACK_VEC = {11:[5,0],13:[-3,-2],17:[0,-1],19:[-1,-3],23:[-4,-1]};
+  vecs:{
+    2:[0,0],
+    3:[-1,1],
+    5:[1,2],
+    7:[2,-1],
+    11:[1,-2],
+    13:[2,2],
+    17:[3,2],
+    19:[1,4],
+    23:[1,-4]
+  }};
+/* 与 DEFAULTS.vecs 保持一致的兜底表（DEFAULTS 有值时一律以 DEFAULTS 为准） */
+const FALLBACK_VEC = {11:[1,-2],13:[2,2],17:[3,2],19:[1,4],23:[1,-4]};
 const PRIME_COLORS = {2:'#5b8cff',3:'#3ce08c',5:'#ff5c9e',7:'#ffb020',11:'#8f7bff',13:'#38e1ff',17:'#ff7a1a',19:'#b7f04d',23:'#ff4d61'};
 const SEPS = {nl:'\n',cs:', ',c:',',sp:' ',tab:'\t',sc:';',pipe:'|',none:''};
 const SORTS = {
@@ -495,10 +522,16 @@ const SORTS = {
   'p 升序':(a,b)=>a.n-b.n||cmpF(a,b),'p 降序':(a,b)=>b.n-a.n||cmpF(b,a),
   'q 升序':(a,b)=>a.d-b.d||cmpF(a,b),'q 降序':(a,b)=>b.d-a.d||cmpF(b,a)};
 const PRESETS = [
-  {name:'7-限 · 默认',ic:'spark',cfg:{min:'1',max:'2',pmin:0,pmax:686,qmin:1,qmax:343,mp:7,r:'1/1',vecs:{2:[0,0],3:[1,-1],5:[1,2],7:[2,2]}}},
-  {name:'5-限菱形',ic:'diamond',cfg:{min:'1',max:'2',pmin:1,pmax:81,qmin:1,qmax:80,mp:5,r:'1/1',vecs:{2:[0,0],3:[1,0],5:[0,1]}}},
-  {name:'毕达哥拉斯 3-限',ic:'chain',cfg:{min:'1',max:'2',pmin:1,pmax:729,qmin:1,qmax:512,mp:3,r:'1/1',vecs:{2:[0,1],3:[1,0]}}},
-  {name:'逗号动物园',ic:'bug',cfg:{min:'1',max:'1.06',pmin:1,pmax:2000,qmin:1,qmax:2000,mp:7,r:'1/1',vecs:{2:[0,0],3:[1,-1],5:[1,2],7:[2,2]}}}
+  {name:'7-限 · 默认',ic:'spark',cfg:{min:'1',max:'2',pmin:0,pmax:686,qmin:1,qmax:343,mp:7,r:'1/1',
+    vecs:{2:[0,0],3:[-1,1],5:[1,2],7:[2,-1]}}},
+  {name:'5-限菱形',ic:'diamond',cfg:{min:'1',max:'2',pmin:1,pmax:81,qmin:1,qmax:80,mp:5,r:'1/1',
+    vecs:{2:[0,0],3:[1,0],5:[0,1]}}},
+  {name:'毕达哥拉斯 3-限',ic:'chain',cfg:{min:'1',max:'2',pmin:1,pmax:729,qmin:1,qmax:512,mp:3,r:'1/1',
+    vecs:{2:[0,1],3:[1,0]}}},
+  {name:'逗号动物园',ic:'bug',cfg:{min:'1',max:'1.06',pmin:1,pmax:2000,qmin:1,qmax:2000,mp:7,r:'1/1',
+    vecs:{2:[0,0],3:[-1,1],5:[1,2],7:[2,-1]}}},
+  {name:'23-限 · 全域',ic:'grid',cfg:{min:'1',max:'2',pmin:1,pmax:2000,qmin:1,qmax:2000,mp:23,r:'1/1',
+    vecs:{2:[0,0],3:[-1,1],5:[1,2],7:[2,-1],11:[1,-2],13:[2,2],17:[3,2],19:[1,4],23:[1,-4]}}}
 ];
 const ROW_H = 42;
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -534,7 +567,7 @@ const IC = {
   chain:'<circle cx="7" cy="17" r="3.2"/><circle cx="17" cy="7" r="3.2"/><line x1="9.3" y1="14.7" x2="14.7" y2="9.3"/>',
   bug:'<circle cx="12" cy="13" r="5.5"/><path d="M12 7.5V4"/><path d="M8 9L5 6.5"/><path d="M16 9l3-2.5"/><path d="M6.5 13H3"/><path d="M21 13h-3.5"/><path d="M8 17l-3 2.5"/><path d="M16 17l3 2.5"/>',
   trash:'<path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6.5 7l1 13h9l1-13"/><line x1="10" y1="11" x2="10" y2="16.5"/><line x1="14" y1="11" x2="14" y2="16.5"/>',
-  wave:'<path d="M3 12c2.5-7 5-7 7.5 0s5 7 7.5 0"/>'
+  anchor:'<circle cx="12" cy="6" r="2.4"/><line x1="12" y1="8.4" x2="12" y2="20"/><path d="M5 13a7 7 0 0014 0"/><line x1="8" y1="12" x2="16" y2="12"/>'
 };
 function ic(n,s=16){return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+IC[n]+'</svg>';}
 
@@ -663,13 +696,30 @@ function getVecs(){
   });
   return out;
 }
+function renderVecRef(){
+  const host=$('vref');host.innerHTML='';
+  Object.keys(DEFAULTS.vecs).map(Number).sort((a,b)=>a-b).forEach(p=>{
+    const v=DEFAULTS.vecs[p],c=primeColor(p);
+    const el=document.createElement('span');
+    el.innerHTML='<b style="color:'+c+'">'+p+'</b> ('+v[0]+','+v[1]+')';
+    host.appendChild(el);
+  });
+  const tab=$('help-vtab');
+  let h='<tr><th>素数 p</th><th>v(p) = (x, y)</th><th>说明</th></tr>';
+  Object.keys(DEFAULTS.vecs).map(Number).sort((a,b)=>a-b).forEach(p=>{
+    const v=DEFAULTS.vecs[p],c=primeColor(p);
+    const note=p===2?'八度等价（零向量）':(p<=7?'首屏可见（mp=7）':'推高滑块后可见');
+    h+='<tr><td style="color:'+c+'">'+p+'</td><td style="color:var(--ink)">('+v[0]+', '+v[1]+')</td><td>'+note+'</td></tr>';
+  });
+  tab.innerHTML=h;
+}
 
 /* ================================================================ 计算管线 */
 function readInt(id,label){const el=$(id);const s=el.value.trim();if(!/^[+-]?\d+$/.test(s)){el.closest('.step')?.classList.add('invalid');throw new Error(label+' 需为整数');}el.closest('.step')?.classList.remove('invalid');return +s;}
 function validate(){
   document.querySelectorAll('.tin.invalid,.step.invalid').forEach(e=>e.classList.remove('invalid'));
-  const errs=[];let kw={};
-  const tryF=(id,label)=>{try{const f=parseFrac($(id).value);return f;}catch(e){$(id).classList.add('invalid');errs.push(label+'：'+e.message);return null;}};
+  const errs=[];const kw={};
+  const tryF=(id,label)=>{try{return parseFrac($(id).value);}catch(e){$(id).classList.add('invalid');errs.push(label+'：'+e.message);return null;}};
   const tryI=(id,label)=>{try{return readInt(id,label);}catch(e){errs.push(e.message);return null;}};
   kw.min=tryF('in-min','数值最小值');kw.max=tryF('in-max','数值最大值');
   kw.pmin=tryI('in-pmin','最小分子 p');kw.pmax=tryI('in-pmax','最大分子 p');
@@ -880,9 +930,7 @@ function easeOutBack(t){const c=1.70158;return 1+(c+1)*Math.pow(t-1,3)+c*Math.po
 function draw(now){
   ctx.clearRect(0,0,W,H);
   const v=S.view,cell=v.cell;
-  /* 粒子氛围 */
   if(v.fx&&!REDUCED){for(const p of particles){p.y-=p.s;if(p.y<-.02)p.y=1.02;ctx.globalAlpha=p.a;ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x*W,p.y*H,p.r,0,7);ctx.fill();}ctx.globalAlpha=1;}
-  /* 网格点 */
   if(v.grid){
     let step=cell<12?4:cell<20?2:1;
     const w0=worldAt(0,H),w1=worldAt(W,0);
@@ -892,7 +940,6 @@ function draw(now){
       for(let y=Math.ceil(w0.y/step)*step;y<=w1.y;y+=step){
         ctx.beginPath();ctx.arc(sx(x),sy(y),1.1,0,7);ctx.fill();}
   }
-  /* 坐标轴 */
   if(v.axes){
     ctx.strokeStyle='rgba(140,165,255,.35)';ctx.lineWidth=1;
     const ax=sx(0),ay=sy(0);
@@ -909,7 +956,6 @@ function draw(now){
       ctx.fillText('x',W-14,clamp(ay-7,12,H-8));ctx.fillText('y',clamp(ax+7,6,W-16),14);
     }
   }
-  /* 格点 */
   const entries=[...S.grid.values()];
   const hovered=S.hoverKey,selected=S.selKey;
   let centerEntry=null;
@@ -918,7 +964,6 @@ function draw(now){
     drawCell(e,now,hovered,selected);
   }
   if(centerEntry)drawCell(centerEntry,now,hovered,selected);
-  /* 播放脉冲 */
   if(S.seq.on&&S.seq.key&&S.grid.has(S.seq.key)){
     const e=S.grid.get(S.seq.key);const ph=(now%900)/900;
     ctx.strokeStyle='rgba(255,176,32,'+(0.85*(1-ph))+')';ctx.lineWidth=2.5;
@@ -949,7 +994,6 @@ function drawCell(e,now,hovered,selected){
   ctx.shadowBlur=0;
   ctx.lineWidth=e.center?2:1.2;ctx.strokeStyle=cf.stroke;
   ctx.beginPath();ctx.roundRect(px-s/2,py-s/2,s,s,r);ctx.stroke();
-  /* 标签 */
   if(v.labels&&cell>=26&&scale>.6){
     ctx.fillStyle=cf.text;ctx.textAlign='center';
     const f=e.f;
@@ -967,7 +1011,6 @@ function drawCell(e,now,hovered,selected){
     }
     ctx.textAlign='left';
   }
-  /* 碰撞计数角标 */
   const col=S.conflicts.get(k);
   if(col&&cell>=20){
     const bx=px+s/2-2,by=py-s/2+2;
@@ -979,7 +1022,6 @@ function drawCell(e,now,hovered,selected){
   else if(isHover){ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(px,py,cell*.56,0,7);ctx.stroke();}
   ctx.restore();
 }
-/* 主循环 */
 let velX=0,velY=0;
 function tick(now){
   const v=S.view;
@@ -1003,12 +1045,12 @@ cv.addEventListener('pointerdown',e=>{
   velX=velY=0;hideTip();
   if(pointers.size===2){
     const ps=[...pointers.values()];
-    const mid={x:(ps[0].x+ps[1].x)/2,y:(ps[0].y+ps[1].y)/2};
     const rect=cv.getBoundingClientRect();
-    pinch={d0:Math.hypot(ps[0].x-ps[1].x,ps[0].y-ps[1].y),cell0:S.view.cell,w0:worldAt(mid.x-rect.left,mid.y-rect.top)};
+    const mid={x:(ps[0].x+ps[1].x)/2-rect.left,y:(ps[0].y+ps[1].y)/2-rect.top};
+    pinch={d0:Math.hypot(ps[0].x-ps[1].x,ps[0].y-ps[1].y),cell0:S.view.cell,w0:worldAt(mid.x,mid.y)};
     drag=null;
   }else{
-    drag={x:e.clientX,y:e.clientY,moved:false,lx:e.clientX,ly:e.clientY,lt:performance.now()};
+    drag={x:e.clientX,y:e.clientY,moved:false,lt:performance.now()};
     cv.style.cursor='grabbing';
   }
 });
@@ -1037,7 +1079,6 @@ cv.addEventListener('pointermove',e=>{
     }
     return;
   }
-  /* hover */
   const w=worldAt(e.clientX-rect.left,e.clientY-rect.top);
   const k=Math.round(w.x)+','+Math.round(w.y);
   const hit=S.grid.has(k)&&Math.abs(w.x-Math.round(w.x))<.46&&Math.abs(w.y-Math.round(w.y))<.46;
@@ -1048,7 +1089,7 @@ function endPointer(e){
   const wasDrag=drag;
   pointers.delete(e.pointerId);
   if(pointers.size<2)pinch=null;
-  if(wasDrag&&!wasDrag.moved&&e.pointerType!=='unknown'){
+  if(wasDrag&&!wasDrag.moved){
     const rect=cv.getBoundingClientRect();
     const w=worldAt(e.clientX-rect.left,e.clientY-rect.top);
     const k=Math.round(w.x)+','+Math.round(w.y);
@@ -1080,9 +1121,7 @@ function showTip(k,cx,cy){
   h+='<div class="tr2"><span>monzo</span><b class="cy">'+monzoStr(monzoDiff(e.f,S.primes))+'</b></div>';
   h+='<div class="tr2"><span>因式</span><b>'+factorStr(e.f,S.primes)+'</b></div>';
   h+='<div class="tr2"><span>格点</span><b style="color:var(--violet)">('+e.x+', '+e.y+')</b></div>';
-  if(col){
-    h+='<div class="col">碰撞 ×'+col.length+'：'+col.slice(0,6).map(c=>fmtFrac(c.f)).join('、')+(col.length>6?' …':'')+'</div>';
-  }
+  if(col)h+='<div class="col">碰撞 ×'+col.length+'：'+col.slice(0,6).map(c=>fmtFrac(c.f)).join('、')+(col.length>6?' …':'')+'</div>';
   h+='<div class="hint2">点击试听 · 双击适配视图</div>';
   tip.innerHTML=h;tip.classList.add('show');
   const tw=tip.offsetWidth,th=tip.offsetHeight;
@@ -1164,7 +1203,6 @@ function buildXlsx(){
   if(ncols>16384||nrows>1048576)throw new Error('网格超出 Excel 上限（16384 列 / 1048576 行）');
   const huge=ncols*nrows>250000;
   const placed=S.grid.size-1,skipped=S.results.length-placed;
-  /* sheet1 */
   let s1='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
     +'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
     +'<cols><col min="1" max="'+ncols+'" width="10" customWidth="1"/><col min="'+(ncols+2)+'" max="'+(ncols+2)+'" width="6" customWidth="1"/></cols><sheetData>';
@@ -1184,7 +1222,6 @@ function buildXlsx(){
   s1+='<row r="'+noteR+'">';
   for(let gx=0;gx<ncols;gx++)s1+=xlsxCell(colLetter(gx+1)+noteR,4,'x='+(b.minx+gx));
   s1+=xlsxCell(ycol+noteR,5,'y\\x')+'</row></sheetData></worksheet>';
-  /* sheet2 info */
   const rows=[
     ['中心分数 r',fmtFrac(S.r)],['输入分数总数',S.results.length],['成功放入',placed],['因格子被占而跳过',skipped],
     ['网格范围','x∈['+b.minx+','+b.maxx+'], y∈['+b.miny+','+b.maxy+']（y 向上为正）'],
@@ -1201,10 +1238,11 @@ function buildXlsx(){
   S.meta.forEach((m,i)=>{if(!m.ok)rows.push([fmtFrac(S.results[i]),'('+m.x+','+m.y+')']);});
   rows.push([],['排序方式',S.sort],[],
     ['monzo 约定','f = Π p_i^e_i，分子指数正、分母指数负；81/80 = 2^-4·3^4·5^-1 → [-4,4,-1⟩'],
+    ['默认向量来源','DEFAULTS.vecs（2…23 已指定，更大素数为 (0,0)）'],
     ['生成时间',new Date().toLocaleString('zh-CN')],['来源','Monzo Finder · HTML 版（rational_finder.py 移植）']);
   let s2='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
     +'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
-    +'<cols><col min="1" max="1" width="22" customWidth="1"/><col min="2" max="2" width="46" customWidth="1"/><col min="3" max="4" width="10" customWidth="1"/></cols><sheetData>';
+    +'<cols><col min="1" max="1" width="22" customWidth="1"/><col min="2" max="2" width="52" customWidth="1"/><col min="3" max="4" width="10" customWidth="1"/></cols><sheetData>';
   rows.forEach((row,ri)=>{
     if(!row)return;
     s2+='<row r="'+(ri+1)+'">';
@@ -1310,7 +1348,7 @@ function applyCfg(cfg,label){
 function doReset(){
   $('sel-sort').value=DEFAULTS.sort;$('sel-sep').value=DEFAULTS.sep;
   $('sw-dup').checked=DEFAULTS.dup;$('sw-frac').checked=DEFAULTS.frac;
-  applyCfg(DEFAULTS,'已恢复默认参数');
+  applyCfg(DEFAULTS,'已恢复默认参数与默认向量');
 }
 function doRandomVec(){
   const rnd=()=>Math.floor(Math.random()*7)-3;
@@ -1322,16 +1360,22 @@ function doRandomVec(){
     if(x||y)allZero=false;
     r.querySelector('.vx').value=x;r.querySelector('.vy').value=y;
   });
-  if(allZero){const r=document.querySelector('#prime-rows .prow[data-p="3"]');if(r){r.querySelector('.vx').value=1;r.querySelector('.vy').value=-1;}}
+  if(allZero){const r=document.querySelector('#prime-rows .prow[data-p="3"]');if(r){r.querySelector('.vx').value=-1;r.querySelector('.vy').value=1;}}
   recompute();toast('ok','已随机化向量（2 保持 (0,0) = 八度等价）');
+}
+function doDefaultVec(){
+  document.querySelectorAll('#prime-rows .prow').forEach(r=>{
+    const p=+r.dataset.p,v=defaultVec(p);
+    r.querySelector('.vx').value=v[0];r.querySelector('.vy').value=v[1];
+    r.classList.remove('flash');void r.offsetWidth;r.classList.add('flash');
+  });
+  recompute();toast('ok','已恢复 DEFAULTS.vecs 的默认向量');
 }
 
 /* ================================================================ 事件绑定 */
 function bind(){
-  /* 文本输入（防抖） */
   ['in-min','in-max','in-r'].forEach(id=>$(id).addEventListener('input',recomputeSoon));
   ['in-pmin','in-pmax','in-qmin','in-qmax'].forEach(id=>$(id).addEventListener('input',recomputeSoon));
-  /* 步进按钮（含向量表，事件委托） */
   document.addEventListener('click',e=>{
     const b=e.target.closest('.step button');if(!b)return;
     const input=b.parentElement.querySelector('input');
@@ -1343,7 +1387,6 @@ function bind(){
   document.addEventListener('input',e=>{
     if(e.target.classList&&(e.target.classList.contains('vx')||e.target.classList.contains('vy')))recomputeSoon();
   });
-  /* 最大素因数 */
   $('mp-range').addEventListener('input',e=>{
     rangeFill(e.target);
     S.params.mp=+e.target.value;
@@ -1352,15 +1395,14 @@ function bind(){
   });
   $('btn-refresh-primes').addEventListener('click',()=>{buildPrimeRows();recompute();toast('ok','素数表已按最大素因数刷新');});
   $('btn-rand-vec').addEventListener('click',doRandomVec);
+  $('btn-def-vec').addEventListener('click',doDefaultVec);
   $('btn-reset').addEventListener('click',doReset);
   $('btn-play-r').addEventListener('click',()=>{try{playRatio(parseFrac($('in-r').value),1.2);}catch(e){toast('err','中心 r 无效');}});
-  /* 开关 / 排序 / 分隔符 */
   $('sw-dup').addEventListener('change',()=>recompute());
   $('sw-frac').addEventListener('change',()=>{S.params.frac=$('sw-frac').checked;renderRows();renderText();updateSelChip();});
   $('sel-sort').addEventListener('change',()=>recompute());
   $('sel-sep').addEventListener('change',()=>{S.sep=$('sel-sep').value;renderText();});
-  /* 搜索 */
-  $('in-search').addEventListener('input',debounce(e=>{
+  $('in-search').addEventListener('input',debounce(()=>{
     S.search=$('in-search').value;
     $('searchwrap').classList.toggle('has',!!S.search);
     stopSeq();updateDisplay();renderRows(true);renderText();renderStats();seqBtnLabel();
@@ -1369,7 +1411,6 @@ function bind(){
     $('in-search').value='';S.search='';$('searchwrap').classList.remove('has');
     updateDisplay();renderRows(true);renderText();renderStats();seqBtnLabel();
   });
-  /* 视图切换 */
   $('seg-table').addEventListener('click',()=>{
     $('seg-table').classList.add('on');$('seg-text').classList.remove('on');
     $('tbl-zone').classList.remove('textmode');renderRows();
@@ -1378,7 +1419,6 @@ function bind(){
     $('seg-text').classList.add('on');$('seg-table').classList.remove('on');
     $('tbl-zone').classList.add('textmode');renderText();
   });
-  /* 表格交互 */
   let scrollRaf=false;
   $('tbl-scroll').addEventListener('scroll',()=>{
     if(scrollRaf)return;scrollRaf=true;
@@ -1393,25 +1433,19 @@ function bind(){
     const row=e.target.closest('.trow');if(row)S.hoverKey=S.meta[+row.dataset.i].k;
   });
   $('tbl-body').addEventListener('mouseleave',()=>{S.hoverKey=null;});
-  /* 导出 / 复制 / 清空 */
   $('btn-copy').addEventListener('click',doCopy);
   $('btn-csv').addEventListener('click',doExportCsv);
   $('btn-xlsx').addEventListener('click',doExportXlsx);
   $('btn-clear').addEventListener('click',doClear);
   $('btn-png').addEventListener('click',doExportPng);
-  /* 格阵工具 */
   $('btn-zoom-in').addEventListener('click',()=>zoomAt(W/2,H/2,1.3));
   $('btn-zoom-out').addEventListener('click',()=>zoomAt(W/2,H/2,1/1.3));
   $('btn-fit').addEventListener('click',()=>fitView(false));
-  $('rng-cell').addEventListener('input',e=>{
-    rangeFill(e.target);
-    S.view.tCell=+e.target.value;
-  });
+  $('rng-cell').addEventListener('input',e=>{rangeFill(e.target);S.view.tCell=+e.target.value;});
   $('sel-color').addEventListener('change',e=>{S.view.color=e.target.value;renderLegend();});
   const tg=(id,key)=>$(id).addEventListener('click',()=>{S.view[key]=!S.view[key];$(id).classList.toggle('on',S.view[key]);});
   tg('tg-labels','labels');tg('tg-grid','grid');tg('tg-axes','axes');tg('tg-fx','fx');
   $('sel-x').addEventListener('click',()=>{S.selKey=null;updateSelChip();renderRows();});
-  /* 声音 */
   $('btn-sound').addEventListener('click',()=>setMuted(!S.audio.muted));
   $('rng-base').addEventListener('input',e=>{
     rangeFill(e.target);S.audio.base=+e.target.value;
@@ -1428,7 +1462,6 @@ function bind(){
     $('step-label').textContent=S.audio.step+' ms';
   });
   $('btn-seq').addEventListener('click',()=>S.seq.on?stopSeq():startSeq());
-  /* 预设 */
   const ph=$('presets');
   PRESETS.forEach(p=>{
     const b=document.createElement('button');b.className='preset';
@@ -1436,13 +1469,11 @@ function bind(){
     b.addEventListener('click',()=>applyCfg(p.cfg,'已应用预设「'+p.name+'」'));
     ph.appendChild(b);
   });
-  /* 帮助 */
   const openHelp=()=>$('help-modal').classList.add('show');
   const closeHelp=()=>$('help-modal').classList.remove('show');
   $('btn-help').addEventListener('click',openHelp);
   $('help-x').addEventListener('click',closeHelp);
   $('help-scrim').addEventListener('click',closeHelp);
-  /* 键盘 */
   document.addEventListener('keydown',e=>{
     const typing=/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
     if(e.key==='Escape'){closeHelp();hideTip();if(!typing){S.selKey=null;updateSelChip();renderRows();}return;}
@@ -1456,12 +1487,13 @@ function bind(){
   document.addEventListener('pointerdown',()=>{if(AC&&AC.state==='suspended')AC.resume();},{passive:true});
 }
 
-/* ================================================================ 静态图标注入 & 启动 */
+/* ================================================================ 启动 */
 function injectIcons(){
   $('btn-help').innerHTML=ic('help',16);
   $('err-icon').innerHTML=ic('alert',15);
   $('btn-reset').innerHTML=ic('reset',15);
   $('btn-rand-vec').innerHTML=ic('dice',15);
+  $('btn-def-vec').innerHTML=ic('anchor',15);
   $('btn-refresh-primes').innerHTML=ic('reset',15);
   $('btn-play-r').innerHTML=ic('play',13);
   $('btn-zoom-in').innerHTML=ic('plus',15);
@@ -1480,11 +1512,23 @@ function injectIcons(){
   $('help-x').innerHTML=ic('x',16);
   const pts={'pt-filter':['sliders','var(--cyan)'],'pt-vec':['vec','var(--magenta)'],'pt-sound':['music','var(--amber)'],'pt-preset':['spark','var(--green)'],'pt-lat':['grid','var(--violet)'],'pt-res':['table','var(--blue)']};
   for(const id in pts){const el=$(id);el.insertAdjacentHTML('afterbegin','<span style="color:'+pts[id][1]+';display:flex">'+ic(pts[id][0],15)+'</span>');}
-  document.querySelectorAll('#help-modal h4 .ic').forEach((el,i)=>{el.innerHTML=ic(['info','grid','wave','dl','spark'][i]||'info',14);});
+  document.querySelectorAll('#help-modal h4 .ic').forEach((el,i)=>{el.innerHTML=ic(['info','vec','grid','wave','dl','spark'][i]||'info',14);});
+}
+/* 用 DEFAULTS 播种全部输入 —— 改配置只需动源码顶部那一块 */
+function seedUI(){
+  $('in-min').value=DEFAULTS.min;   $('in-max').value=DEFAULTS.max;
+  $('in-pmin').value=DEFAULTS.pmin; $('in-pmax').value=DEFAULTS.pmax;
+  $('in-qmin').value=DEFAULTS.qmin; $('in-qmax').value=DEFAULTS.qmax;
+  $('mp-range').value=DEFAULTS.mp;  $('in-r').value=DEFAULTS.r;
+  $('sel-sort').value=DEFAULTS.sort;$('sel-sep').value=DEFAULTS.sep;
+  $('sw-dup').checked=DEFAULTS.dup; $('sw-frac').checked=DEFAULTS.frac;
+  S.params.mp=DEFAULTS.mp;S.sort=DEFAULTS.sort;S.sep=DEFAULTS.sep;
 }
 function init(){
   injectIcons();
   setMuted(false);
+  seedUI();
+  renderVecRef();
   ['mp-range','rng-cell','rng-base','rng-vol','rng-step'].forEach(id=>rangeFill($(id)));
   buildPrimeRows(DEFAULTS.vecs);
   bind();
