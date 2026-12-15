@@ -302,9 +302,9 @@ kbd{display:inline-block;border:1px solid var(--line2);border-bottom-width:2px;b
           <div class="field"><label>数值最小值（支持 1/3、0.25）</label><input class="tin" id="in-min" value="1" spellcheck="false"></div>
           <div class="field"><label>数值最大值</label><input class="tin" id="in-max" value="2" spellcheck="false"></div>
           <div class="field"><label>最小分子 p</label><div class="step"><button data-d="-1">−</button><input id="in-pmin" type="number" value="0" min="0" step="1"><button data-d="1">+</button></div></div>
-          <div class="field"><label>最大分子 p</label><div class="step"><button data-d="-1">−</button><input id="in-pmax" type="number" value="686" min="1" step="1"><button data-d="1">+</button></div></div>
+          <div class="field"><label>最大分子 p</label><div class="step"><button data-d="-1">−</button><input id="in-pmax" type="number" value="1890" min="1" step="1"><button data-d="1">+</button></div></div>
           <div class="field"><label>最小分母 q</label><div class="step"><button data-d="-1">−</button><input id="in-qmin" type="number" value="1" min="0" step="1"><button data-d="1">+</button></div></div>
-          <div class="field"><label>最大分母 q</label><div class="step"><button data-d="-1">−</button><input id="in-qmax" type="number" value="343" min="1" step="1"><button data-d="1">+</button></div></div>
+          <div class="field"><label>最大分母 q</label><div class="step"><button data-d="-1">−</button><input id="in-qmax" type="number" value="945" min="1" step="1"><button data-d="1">+</button></div></div>
         </div>
         <div style="margin-top:12px">
           <div class="rlab"><span>最大素因数（p、q 均为其光滑数）</span><b id="mp-val">7 · 7-限</b></div>
@@ -341,8 +341,8 @@ kbd{display:inline-block;border:1px solid var(--line2);border-bottom-width:2px;b
     <section class="panel">
       <div class="ph"><span class="pt" id="pt-sound">声音 · 谐音试听</span></div>
       <div class="pb">
-        <div class="rlab"><span>基准频率（r = 1/1 的音高）</span><b id="base-label">220 Hz ≈ A3</b></div>
-        <input type="range" id="rng-base" min="55" max="880" step="1" value="220">
+        <div class="rlab"><span>基准频率（r = 1/1 的音高）</span><b id="base-label">256 Hz ≈ C3</b></div>
+        <input type="range" id="rng-base" min="55" max="880" step="1" value="256">
         <div class="fgrid" style="margin-top:9px">
           <div class="field"><label>波形</label>
             <select class="tin" id="sel-wave">
@@ -500,7 +500,7 @@ kbd{display:inline-block;border:1px solid var(--line2);border-bottom-width:2px;b
    vecs 已指定 2…23；更大的素数回落到 (0,0)。
    首屏最大素因数 mp = 7。
 ================================================================ */
-const DEFAULTS = {min:'1',max:'2',pmin:0,pmax:686,qmin:1,qmax:343,mp:7,r:'1/1',
+const DEFAULTS = {min:'1',max:'2',pmin:0,pmax:1890,qmin:1,qmax:945,mp:7,r:'1/1',
   sort:'q 升序',sep:'nl',dup:false,frac:true,
   vecs:{
     2:[0,0],
@@ -522,7 +522,7 @@ const SORTS = {
   'p 升序':(a,b)=>a.n-b.n||cmpF(a,b),'p 降序':(a,b)=>b.n-a.n||cmpF(b,a),
   'q 升序':(a,b)=>a.d-b.d||cmpF(a,b),'q 降序':(a,b)=>b.d-a.d||cmpF(b,a)};
 const PRESETS = [
-  {name:'7-限 · 默认',ic:'spark',cfg:{min:'1',max:'2',pmin:0,pmax:686,qmin:1,qmax:343,mp:7,r:'1/1',
+  {name:'7-限 · 默认',ic:'spark',cfg:{min:'1',max:'2',pmin:0,pmax:1890,qmin:1,qmax:945,mp:7,r:'1/1',
     vecs:{2:[0,0],3:[-1,1],5:[1,2],7:[2,-1]}}},
   {name:'5-限菱形',ic:'diamond',cfg:{min:'1',max:'2',pmin:1,pmax:81,qmin:1,qmax:80,mp:5,r:'1/1',
     vecs:{2:[0,0],3:[1,0],5:[0,1]}}},
@@ -614,13 +614,13 @@ function debounce(fn,ms){let t;return(...a)=>{clearTimeout(t);t=setTimeout(()=>f
 
 /* ================================================================ 状态 */
 const S={
-  params:{min:F(1),max:F(2),pmin:0,pmax:686,qmin:1,qmax:343,mp:7},
+  params:{min:F(1),max:F(2),pmin:0,pmax:1890,qmin:1,qmax:945,mp:7},
   r:F(1),vecs:{},primes:[],sort:DEFAULTS.sort,sep:DEFAULTS.sep,
   results:[],meta:[],grid:new Map(),conflicts:new Map(),bounds:{minx:0,maxx:0,miny:0,maxy:0},
   displayIdx:[],search:'',cleared:false,snapshot:null,appearT:0,fitted:false,
   view:{cell:40,camX:0,camY:0,tCell:40,tCamX:0,tCamY:0,labels:true,grid:true,axes:true,fx:!REDUCED,color:'status'},
   hoverKey:null,selKey:null,
-  audio:{muted:false,base:220,wave:'triangle',vol:.7,step:240},
+  audio:{muted:false,base:256,wave:'triangle',vol:.7,step:240},
   seq:{on:false,i:0,timer:0,key:null},
   centsRange:[0,1200]
 };
