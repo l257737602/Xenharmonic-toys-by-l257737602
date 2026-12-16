@@ -1,0 +1,2445 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Monzo Finder · 有理数格阵 · 方案搜索</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b1022'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%23ffb020'/%3E%3Ccircle cx='7' cy='9' r='2.4' fill='%2338e1ff'/%3E%3Ccircle cx='25' cy='9' r='2.4' fill='%23ff5c9e'/%3E%3Ccircle cx='7' cy='23' r='2.4' fill='%233ce08c'/%3E%3Ccircle cx='25' cy='23' r='2.4' fill='%238f7bff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg0:#070a14;--bg1:#0b1022;--field:#0d1430;--surface:rgba(17,23,44,.74);--surface2:#131a33;
+  --line:rgba(126,150,255,.16);--line2:rgba(140,165,255,.34);
+  --ink:#e9edff;--dim:#9aa5cf;--faint:#6b76a3;
+  --amber:#ffb020;--amber2:#ff7a1a;--cyan:#38e1ff;--magenta:#ff5c9e;--green:#3ce08c;
+  --red:#ff4d61;--violet:#8f7bff;--blue:#5b8cff;--lime:#b7f04d;
+  --disp:"Space Grotesk","Noto Sans SC",system-ui,"PingFang SC","Microsoft YaHei",sans-serif;
+  --sans:"Noto Sans SC",system-ui,"PingFang SC","Microsoft YaHei",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,"Courier New",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg0);color:var(--ink);font:14px/1.5 var(--sans);overflow-x:hidden}
+::selection{background:rgba(255,176,32,.35)}
+*{scrollbar-width:thin;scrollbar-color:#3a4a8f var(--bg1)}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:var(--bg1);border-radius:8px}
+::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--violet),var(--blue));border-radius:8px;border:2px solid var(--bg1)}
+::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,var(--cyan),var(--violet))}
+::-webkit-scrollbar-corner{background:var(--bg1)}
+.bg{position:fixed;inset:0;z-index:0;overflow:hidden;background:
+  radial-gradient(1200px 700px at 12% -8%,rgba(143,123,255,.14),transparent 60%),
+  radial-gradient(1000px 800px at 105% 110%,rgba(56,225,255,.10),transparent 60%),
+  linear-gradient(180deg,#0a0e1e,#070a14)}
+.orb{position:absolute;border-radius:50%;filter:blur(90px);opacity:.32;will-change:transform}
+.orb.a{width:46vw;height:46vw;left:-10vw;top:-14vw;background:radial-gradient(circle at 35% 35%,#ffb020,#8f7bff 65%,transparent 75%);animation:driftA 46s ease-in-out infinite alternate}
+.orb.b{width:52vw;height:52vw;right:-16vw;bottom:-20vw;background:radial-gradient(circle at 60% 60%,#38e1ff,#ff5c9e 70%,transparent 80%);animation:driftB 54s ease-in-out infinite alternate}
+@keyframes driftA{from{transform:translate(0,0) scale(1)}to{transform:translate(9vw,7vh) scale(1.15) rotate(18deg)}}
+@keyframes driftB{from{transform:translate(0,0) scale(1.1)}to{transform:translate(-8vw,-6vh) scale(.95) rotate(-14deg)}}
+.bg-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(126,150,255,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(126,150,255,.055) 1px,transparent 1px);background-size:44px 44px;-webkit-mask-image:radial-gradient(ellipse at 28% 18%,#000 0%,transparent 72%);mask-image:radial-gradient(ellipse at 28% 18%,#000 0%,transparent 72%)}
+body::after{content:'';position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.05;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E")}
+header{position:sticky;top:0;z-index:50;height:60px;display:flex;align-items:center;gap:12px;padding:0 16px;background:rgba(7,10,20,.78);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);animation:drop .5s cubic-bezier(.2,.7,.3,1) both}
+@keyframes drop{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:none}}
+.brand{display:flex;align-items:center;gap:11px;min-width:0}
+.brand .t1{font:700 17px/1.1 var(--disp);letter-spacing:.06em}
+.brand .t1 em{font-style:normal;color:var(--amber)}
+.brand .t2{font-size:11px;color:var(--faint);letter-spacing:.03em;white-space:nowrap;font-family:var(--mono)}
+header .sp{flex:1}
+.hchip{font:600 12px var(--mono);color:var(--cyan);background:rgba(56,225,255,.08);border:1px solid rgba(56,225,255,.3);padding:5px 12px;border-radius:999px;white-space:nowrap}
+.hchip.pop{animation:pop .35s}
+.hchip.run{color:var(--amber);border-color:rgba(255,176,32,.45);background:rgba(255,176,32,.09)}
+@keyframes pop{40%{transform:scale(1.12)}}
+.btn{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line2);background:rgba(20,27,51,.7);color:var(--ink);font:500 12.5px var(--sans);padding:7px 13px;border-radius:10px;cursor:pointer;transition:.16s;white-space:nowrap;user-select:none}
+.btn:hover{border-color:var(--cyan);color:var(--cyan);background:rgba(56,225,255,.07);transform:translateY(-1px)}
+.btn:active{transform:translateY(0) scale(.97)}
+.btn:disabled{opacity:.4;pointer-events:none}
+.btn.icon{padding:7px 9px}
+.btn.sm{padding:5px 10px;font-size:11.5px}
+.btn.xs{padding:4px 8px;font-size:11px;border-radius:8px}
+.btn.primary{background:linear-gradient(135deg,var(--amber),var(--amber2));border-color:transparent;color:#221302;font-weight:700;box-shadow:0 4px 18px rgba(255,150,30,.3)}
+.btn.primary:hover{color:#221302;filter:brightness(1.1);box-shadow:0 6px 24px rgba(255,150,30,.45)}
+.btn.danger{border-color:rgba(255,77,97,.5);color:#ff97a3;background:rgba(255,77,97,.09)}
+.btn.danger:hover{border-color:var(--red);color:#fff;background:rgba(255,77,97,.22)}
+.btn.abort{animation:pulseRed 1.4s ease-in-out infinite}
+@keyframes pulseRed{50%{box-shadow:0 0 0 4px rgba(255,77,97,.16)}}
+.btn.busy{pointer-events:none;opacity:.7}
+.btn.busy svg{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.btn.stale::after{content:'';width:6px;height:6px;border-radius:50%;background:#221302;animation:blink 1.4s infinite}
+@keyframes blink{50%{opacity:.25}}
+.chipbtn{display:inline-flex;align-items:center;gap:6px;font:500 11.5px var(--sans);color:var(--faint);border:1px solid var(--line);background:transparent;padding:5px 10px;border-radius:999px;cursor:pointer;transition:.15s}
+.chipbtn:hover{color:var(--dim);border-color:var(--line2)}
+.chipbtn.on{color:var(--cyan);border-color:rgba(56,225,255,.5);background:rgba(56,225,255,.08)}
+.chipbtn .dot{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.5}
+.chipbtn.on .dot{opacity:1;box-shadow:0 0 7px currentColor}
+.chipbtn.star.on{color:var(--amber);border-color:rgba(255,176,32,.5);background:rgba(255,176,32,.09)}
+.app{position:relative;z-index:2;display:grid;grid-template-columns:412px minmax(0,1fr);gap:14px;padding:14px;height:calc(100dvh - 60px)}
+aside{overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;gap:12px;padding-right:3px;min-height:0}
+main{display:flex;flex-direction:column;gap:14px;min-height:0;min-width:0}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.045);backdrop-filter:blur(10px);animation:rise .55s cubic-bezier(.2,.7,.3,1) both}
+aside .panel:nth-child(2){animation-delay:.04s}aside .panel:nth-child(3){animation-delay:.09s}aside .panel:nth-child(4){animation-delay:.14s}aside .panel:nth-child(5){animation-delay:.19s}aside .panel:nth-child(6){animation-delay:.24s}aside .panel:nth-child(7){animation-delay:.29s}aside .panel:nth-child(8){animation-delay:.34s}
+main .panel:nth-child(1){animation-delay:.1s}main .panel:nth-child(2){animation-delay:.2s}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.ph{display:flex;align-items:center;gap:9px;padding:11px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.ph .pt{display:flex;align-items:center;gap:8px;font:700 13px var(--sans);letter-spacing:.05em}
+.ph .sp{flex:1}
+.pb{padding:12px 14px}
+.sub{border:1px solid var(--line);border-left:2px solid var(--violet);border-radius:11px;background:rgba(11,16,34,.5);padding:10px 11px;margin-bottom:10px}
+.sub.w{border-left-color:var(--lime)}
+.sub.d{border-left-color:var(--cyan)}
+.sub>.sh{display:flex;align-items:center;gap:7px;font:700 11px var(--sans);letter-spacing:.06em;color:var(--dim);margin-bottom:8px}
+.sub>.sh .n{font:700 9px var(--mono);color:#0d1430;background:var(--violet);border-radius:5px;padding:1px 5px}
+.sub.w>.sh .n{background:var(--lime)}
+.sub.d>.sh .n{background:var(--cyan)}
+.sub>.sh .sp{flex:1}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px 12px}
+.f4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.field label{display:block;font-size:11px;color:var(--dim);margin-bottom:4px;letter-spacing:.03em}
+.tin,select.tin{width:100%;height:34px;background:var(--field);border:1px solid var(--line);border-radius:9px;color:var(--ink);font:600 13px var(--mono);padding:0 10px;outline:none;transition:.15s}
+.tin:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(56,225,255,.15)}
+.tin.invalid{border-color:var(--red);box-shadow:0 0 0 3px rgba(255,77,97,.14)}
+.tin.sm{height:30px;font-size:12px}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+select.tin{appearance:none;-webkit-appearance:none;font:500 12.5px var(--sans);cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%239aa5cf' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:26px}
+select.tin option{background:var(--surface2);color:var(--ink)}
+.step{display:flex;align-items:center;background:var(--field);border:1px solid var(--line);border-radius:9px;overflow:hidden;transition:.15s;height:34px}
+.step.sm{height:30px}
+.step:focus-within{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(56,225,255,.15)}
+.step.invalid{border-color:var(--red)}
+.step button{flex:none;width:23px;height:100%;background:transparent;border:0;color:var(--faint);font-size:15px;cursor:pointer;transition:.12s}
+.step button:hover{color:var(--cyan);background:rgba(56,225,255,.09)}
+.step input{flex:1;min-width:0;width:34px;height:100%;background:transparent;border:0;outline:none;color:var(--ink);text-align:center;font:600 12.5px var(--mono)}
+input[type=range]{--p:50%;-webkit-appearance:none;appearance:none;width:100%;height:22px;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--cyan),var(--violet) var(--p),rgba(126,150,255,.18) var(--p))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;margin-top:-5.5px;border-radius:50%;background:var(--amber);border:2px solid var(--bg1);box-shadow:0 0 10px rgba(255,176,32,.65);transition:transform .12s}
+input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.2)}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:rgba(126,150,255,.18)}
+input[type=range]::-moz-range-progress{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--cyan),var(--violet))}
+input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:var(--amber);border:2px solid var(--bg1);box-shadow:0 0 10px rgba(255,176,32,.65)}
+.rlab{display:flex;justify-content:space-between;align-items:baseline;font-size:11px;color:var(--dim);margin-bottom:2px;gap:8px}
+.rlab b{font:600 12px var(--mono);color:var(--amber);white-space:nowrap}
+.switch{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:12px;color:var(--dim);user-select:none}
+.switch:hover{color:var(--ink)}
+.switch input{display:none}
+.switch .tr{flex:none;width:34px;height:19px;border-radius:10px;background:#1a2242;border:1px solid var(--line);position:relative;transition:.2s}
+.switch .tr::after{content:'';position:absolute;left:2px;top:2px;width:13px;height:13px;border-radius:50%;background:var(--faint);transition:.2s}
+.switch input:checked+.tr{background:linear-gradient(90deg,#0e3b46,#123a52);border-color:rgba(56,225,255,.5)}
+.switch input:checked+.tr::after{left:17px;background:var(--cyan);box-shadow:0 0 8px rgba(56,225,255,.8)}
+.formula{font:400 11px/1.85 var(--mono);color:var(--dim);background:rgba(13,20,48,.7);border:1px solid var(--line);border-left:2px solid var(--violet);border-radius:9px;padding:9px 11px;margin-bottom:11px}
+.formula b{color:var(--cyan);font-weight:600}
+.formula em{font-style:normal;color:var(--amber)}
+.formula .warn{color:var(--amber)}
+.phead,.prow{display:grid;grid-template-columns:40px 1fr 1fr 62px 26px;gap:6px;align-items:center}
+.phead{font-size:9.5px;color:var(--faint);letter-spacing:.08em;padding:0 2px 5px}
+.prow{margin-bottom:6px}
+.prow.locked{opacity:.62}
+.pbadge{display:inline-flex;align-items:center;justify-content:center;height:29px;border-radius:8px;font:700 12.5px var(--mono);border:1px solid}
+.wcell input{width:100%;height:29px;background:var(--field);border:1px solid var(--line);border-radius:8px;color:var(--lime);font:600 11px var(--mono);padding:0 6px;outline:none;text-align:right}
+.wcell input:focus{border-color:var(--lime)}
+.wcell input.man{border-color:rgba(255,176,32,.55)}
+.wcell input.mute{color:var(--faint);text-decoration:line-through}
+.lockb{width:24px;height:24px;border-radius:7px;border:1px solid var(--line2);background:transparent;color:var(--faint);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;transition:.14s}
+.lockb:hover{color:var(--cyan)}
+.lockb.on{color:var(--amber);border-color:rgba(255,176,32,.55);background:rgba(255,176,32,.1)}
+.wchips{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.fchip{font:600 10.5px var(--mono);color:var(--dim);border:1px solid var(--line2);background:rgba(20,27,51,.6);padding:4px 8px;border-radius:999px;cursor:pointer;transition:.14s}
+.fchip:hover{color:var(--lime);border-color:rgba(183,240,77,.55);background:rgba(183,240,77,.08);transform:translateY(-1px)}
+.fchip.on{color:#0d1430;background:linear-gradient(135deg,var(--lime),var(--green));border-color:transparent;font-weight:700}
+#hist{display:block;width:100%;height:88px;border-radius:9px;background:rgba(9,13,28,.6);border:1px solid var(--line);margin-top:9px;cursor:crosshair}
+.histnote{font-size:10px;color:var(--faint);margin-top:5px;line-height:1.6}
+.presets,.views{display:flex;flex-wrap:wrap;gap:7px}
+.preset{display:inline-flex;align-items:center;gap:6px;font:500 12px var(--sans);color:var(--dim);border:1px solid var(--line2);background:rgba(20,27,51,.6);padding:7px 12px;border-radius:999px;cursor:pointer;transition:.15s}
+.preset:hover{color:var(--amber);border-color:rgba(255,176,32,.55);background:rgba(255,176,32,.07);transform:translateY(-1px)}
+.vchip{display:inline-flex;align-items:center;gap:5px;font:500 11.5px var(--sans);color:var(--violet);border:1px solid rgba(143,123,255,.45);background:rgba(143,123,255,.09);padding:5px 6px 5px 11px;border-radius:999px;cursor:pointer;transition:.15s}
+.vchip:hover{background:rgba(143,123,255,.18)}
+.vchip button{background:transparent;border:0;color:inherit;opacity:.6;cursor:pointer;display:flex;padding:2px;border-radius:50%}
+.vchip button:hover{opacity:1;color:var(--red)}
+.errban{display:none;align-items:flex-start;gap:8px;background:rgba(255,77,97,.1);border:1px solid rgba(255,77,97,.45);color:#ffb3bc;font-size:12px;border-radius:12px;padding:9px 12px;animation:rise .3s both}
+.errban.show{display:flex}
+.prog{margin-top:10px;display:none}
+.prog.show{display:block}
+.prog .bar{height:6px;border-radius:3px;background:rgba(126,150,255,.16);overflow:hidden}
+.prog .bar i{display:block;height:100%;width:0;border-radius:3px;background:linear-gradient(90deg,var(--cyan),var(--amber));transition:width .12s;box-shadow:0 0 10px rgba(56,225,255,.6)}
+.pgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.pcell{background:rgba(13,20,48,.72);border:1px solid var(--line);border-radius:8px;padding:5px 7px;min-width:0}
+.pcell span{display:block;font-size:9.5px;color:var(--faint);letter-spacing:.06em}
+.pcell b{display:block;font:600 12px var(--mono);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcell.hi b{color:var(--amber)}
+.prog .txt{font:400 10.5px var(--mono);color:var(--faint);margin-top:6px}
+.critrow{display:grid;grid-template-columns:18px 1fr 30px 28px;gap:6px;align-items:center;background:rgba(13,20,48,.6);border:1px solid var(--line);border-radius:10px;padding:6px 8px;margin-bottom:6px;transition:.15s}
+.critrow:hover{border-color:var(--line2)}
+.critrow.dragging{opacity:.4}
+.critrow.over{border-color:var(--amber);box-shadow:0 0 0 3px rgba(255,176,32,.14)}
+.critrow.off{opacity:.45}
+.critrow .grip{color:var(--faint);display:flex;cursor:grab}
+.critrow .nm{min-width:0}
+.critrow .nm .l1{font:600 11px var(--mono);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.critrow .nm .l2{font-size:9.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.critrow .idx{font:700 10px var(--mono);color:var(--amber)}
+.critrow .dirbtn{background:transparent;border:1px solid var(--line2);border-radius:7px;color:var(--cyan);font:700 12px var(--mono);height:24px;cursor:pointer}
+.critrow .dirbtn:hover{background:rgba(56,225,255,.12)}
+.critrow .tg{height:24px;border-radius:7px;border:1px solid var(--line2);background:transparent;color:var(--faint);cursor:pointer;font:700 9px var(--mono)}
+.critrow .tg.on{color:var(--green);border-color:rgba(60,224,140,.5);background:rgba(60,224,140,.1)}
+.latpanel{flex:1.25;display:flex;flex-direction:column;min-height:280px}
+.stats{display:flex;flex-wrap:wrap;gap:6px}
+.stat{display:inline-flex;align-items:center;gap:6px;font:600 11px var(--mono);color:var(--dim);background:rgba(13,20,48,.7);border:1px solid var(--line);padding:4px 10px;border-radius:999px}
+.stat i{width:7px;height:7px;border-radius:50%;flex:none}
+.lat-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line)}
+.lat-toolbar .sep{width:1px;height:20px;background:var(--line2);margin:0 2px}
+.lat-toolbar .rangewrap{display:flex;align-items:center;gap:8px;min-width:132px;flex:0 1 165px}
+.lat-toolbar .rangewrap span{font-size:11px;color:var(--faint);white-space:nowrap}
+.latwrap{position:relative;flex:1;min-height:0;overflow:hidden}
+.latwrap::after{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 80px rgba(4,6,14,.55)}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;display:block}
+.legend{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:8px 13px;border-top:1px solid var(--line);font-size:11px;color:var(--faint)}
+.legend .li{display:inline-flex;align-items:center;gap:6px}
+.legend .sw{width:11px;height:11px;border-radius:4px;border:1px solid rgba(255,255,255,.2)}
+.legend .hint{margin-left:auto}
+.selchip{display:none;align-items:center;gap:8px;font:600 11.5px var(--mono);color:var(--cyan);background:rgba(56,225,255,.08);border:1px solid rgba(56,225,255,.4);padding:3px 6px 3px 11px;border-radius:999px}
+.selchip.show{display:inline-flex}
+.selchip button{background:transparent;border:0;color:inherit;cursor:pointer;display:flex;padding:3px;border-radius:50%}
+.gradbar{width:70px;height:10px;border-radius:5px;background:linear-gradient(90deg,hsl(262,85%,62%),hsl(150,80%,55%),hsl(40,90%,58%));border:1px solid rgba(255,255,255,.2)}
+.respanel{flex:1;display:flex;flex-direction:column;min-height:270px}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:9px;overflow:hidden}
+.seg button{display:inline-flex;align-items:center;gap:5px;background:transparent;border:0;color:var(--faint);font:500 11.5px var(--sans);padding:6px 10px;cursor:pointer;transition:.14s}
+.seg button.on{background:rgba(143,123,255,.18);color:var(--violet)}
+.seg button:not(.on):hover{color:var(--dim)}
+.res-toolbar{display:flex;align-items:center;gap:9px;padding:9px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.res-toolbar select.tin{width:auto;height:31px;min-width:96px}
+.res-toolbar .fl{font-size:11px;color:var(--faint);white-space:nowrap}
+.searchwrap{position:relative;flex:1;min-width:120px}
+.searchwrap .tin{height:31px;padding-left:30px;padding-right:28px;font:400 12px var(--mono)}
+.searchwrap .clr{position:absolute;right:5px;top:50%;transform:translateY(-50%);background:transparent;border:0;color:var(--faint);cursor:pointer;padding:4px;display:none;border-radius:50%}
+.searchwrap.has .clr{display:flex}
+.tbl-zone{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
+.tbl-scroll{flex:1;overflow:auto;position:relative}
+.tbl-head,.trow{display:grid;grid-template-columns:40px 96px 88px 72px 66px minmax(104px,1fr) 80px 60px 32px;align-items:center;min-width:700px;padding:0 10px;gap:4px}
+.tbl-head{position:sticky;top:0;z-index:3;height:34px;background:rgba(13,19,40,.96);border-bottom:1px solid var(--line2);font:600 10.5px var(--sans);color:var(--faint);letter-spacing:.06em}
+#tbl-body{position:relative;min-width:700px}
+.trow{position:absolute;left:0;right:0;height:40px;font:400 12px var(--mono);color:var(--dim);border-bottom:1px solid rgba(126,150,255,.07);cursor:pointer;transition:background .12s}
+.trow:hover{background:rgba(56,225,255,.06)}
+.trow.selected{background:rgba(56,225,255,.09);box-shadow:inset 3px 0 0 var(--cyan)}
+.trow.playing{background:rgba(255,176,32,.13);box-shadow:inset 3px 0 0 var(--amber)}
+.trow .c1{color:var(--faint);font-size:10.5px}
+.trow .c2{color:var(--ink);font-weight:600;font-size:13px}
+.trow .c4{color:var(--amber)}
+.trow .c5{color:var(--lime)}
+.trow .c6{color:var(--cyan);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trow .c7{color:var(--violet)}
+.badge{display:inline-flex;font:600 10px var(--sans);padding:2.5px 8px;border-radius:999px;border:1px solid}
+.badge.ok{color:var(--green);background:rgba(60,224,140,.1);border-color:rgba(60,224,140,.35)}
+.badge.bad{color:var(--red);background:rgba(255,77,97,.1);border-color:rgba(255,77,97,.4)}
+.trow .pbtn{background:transparent;border:0;color:var(--faint);cursor:pointer;padding:5px;border-radius:50%;display:flex}
+.trow:hover .pbtn{color:var(--amber)}
+.tbl-empty{position:absolute;inset:34px 0 0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--faint);font-size:13px;z-index:2;text-align:center;padding:0 20px}
+.tbl-empty.show{display:flex}
+#textview{display:none;flex:1;overflow:auto;padding:13px 15px;font:400 12px/1.8 var(--mono);color:var(--ink);white-space:pre;tab-size:4}
+.tbl-zone.textmode .tbl-scroll{display:none}
+.tbl-zone.textmode #textview{display:block}
+#sch-zone{display:none;flex:1;min-height:0;flex-direction:column}
+#sch-zone.on{display:flex}
+.sch-bar{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.sch-list{flex:1;overflow-y:auto;padding:11px;display:flex;flex-direction:column;gap:8px}
+.scard{border:1px solid var(--line);border-radius:12px;background:rgba(13,20,48,.62);padding:9px 11px;cursor:pointer;transition:.15s;animation:rise .35s both}
+.scard:hover{border-color:var(--line2);transform:translateY(-1px)}
+.scard.active{border-color:rgba(56,225,255,.55);background:rgba(56,225,255,.06)}
+.scard .sh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.scard .rk{font:700 12px var(--mono);color:var(--amber);min-width:26px}
+.scard .cols{display:flex;gap:4px;flex-wrap:wrap;flex:1}
+.scard .cc{font:600 10.5px var(--mono);padding:2px 6px;border-radius:6px;border:1px solid;white-space:nowrap}
+.scard .mt{display:flex;gap:9px;flex-wrap:wrap;margin-top:7px;font:400 10.5px var(--mono);color:var(--faint)}
+.scard .mt b{color:var(--dim);font-weight:600}
+.scard .mt b.good{color:var(--green)}
+.scard .mt b.bad{color:var(--red)}
+.starb{background:transparent;border:0;color:#39406b;cursor:pointer;padding:4px;border-radius:50%;display:flex}
+.starb:hover{color:var(--amber);transform:scale(1.15)}
+.starb.on{color:var(--amber)}
+.sch-empty{flex:1;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--faint);font-size:13px;text-align:center;padding:22px}
+.sch-empty.show{display:flex}
+#drawer{position:fixed;top:60px;right:0;bottom:0;width:min(430px,94vw);z-index:80;background:rgba(13,19,40,.97);border-left:1px solid var(--line2);box-shadow:-24px 0 60px rgba(0,0,0,.5);backdrop-filter:blur(14px);transform:translateX(102%);transition:transform .3s cubic-bezier(.2,.7,.3,1);display:flex;flex-direction:column}
+#drawer.show{transform:none}
+#drawer .dh{display:flex;align-items:center;gap:9px;padding:13px 15px;border-bottom:1px solid var(--line)}
+#drawer .dh .t{font:700 14px var(--disp);letter-spacing:.05em}
+#drawer .dh .t em{font-style:normal;color:var(--amber)}
+#drawer .db{flex:1;overflow-y:auto;padding:13px 15px}
+#drawer .df{display:flex;gap:7px;padding:11px 15px;border-top:1px solid var(--line);flex-wrap:wrap}
+.dsec{font:700 11px var(--sans);color:var(--cyan);letter-spacing:.08em;margin:15px 0 7px;display:flex;align-items:center;gap:6px}
+.dsec:first-child{margin-top:0}
+.dkv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font:400 11.5px var(--mono)}
+.dkv span{color:var(--faint)}
+.dkv b{color:var(--ink);font-weight:600;text-align:right;word-break:break-all}
+.dtbl{width:100%;border-collapse:collapse;font:400 11px var(--mono)}
+.dtbl th{color:var(--faint);font-weight:600;text-align:right;padding:4px 3px;border-bottom:1px solid var(--line2);font-size:9.5px}
+.dtbl td{padding:5px 3px;border-bottom:1px solid rgba(126,150,255,.08);text-align:right;color:var(--dim)}
+.dtbl td:first-child,.dtbl th:first-child{text-align:left}
+.dnote{font-size:10.5px;color:var(--faint);line-height:1.75;margin-top:8px}
+.relbox{font:600 12px var(--mono);color:var(--lime);background:rgba(183,240,77,.07);border:1px solid rgba(183,240,77,.3);border-radius:9px;padding:8px 11px;margin-top:6px;word-break:break-all}
+.relbox .sm2{font:400 10.5px var(--mono);color:var(--dim)}
+#tip{position:fixed;z-index:90;pointer-events:none;max-width:280px;background:rgba(19,26,51,.96);border:1px solid var(--line2);border-radius:12px;padding:10px 13px;box-shadow:0 14px 40px rgba(0,0,0,.55);opacity:0;transform:translateY(5px);transition:opacity .13s,transform .13s}
+#tip.show{opacity:1;transform:none}
+#tip .tf{font:700 16px var(--mono);color:var(--amber);margin-bottom:4px}
+#tip .tr2{display:flex;justify-content:space-between;gap:14px;font:400 11px var(--mono);color:var(--dim);padding:1.5px 0}
+#tip .tr2 b{color:var(--ink);font-weight:600}
+#tip .col{margin-top:6px;padding-top:6px;border-top:1px dashed rgba(255,77,97,.4);font:400 10.5px var(--mono);color:#ff9aa6}
+#tip .hint2{margin-top:6px;font-size:10px;color:var(--faint)}
+#toasts{position:fixed;right:16px;bottom:16px;z-index:100;display:flex;flex-direction:column;gap:9px;max-width:min(370px,calc(100vw - 32px))}
+.toast{position:relative;display:flex;align-items:center;gap:10px;background:rgba(19,26,51,.96);border:1px solid var(--line2);border-left:3px solid var(--cyan);border-radius:12px;padding:11px 14px;font-size:12.5px;color:var(--ink);box-shadow:0 14px 40px rgba(0,0,0,.5);overflow:hidden;animation:toastIn .3s cubic-bezier(.2,.7,.3,1.2) both}
+.toast.out{animation:toastOut .25s both}
+@keyframes toastIn{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:none}}
+@keyframes toastOut{to{opacity:0;transform:translateX(30px)}}
+.toast.ok{border-left-color:var(--green)}.toast.ok svg{color:var(--green)}
+.toast.info{border-left-color:var(--cyan)}.toast.info svg{color:var(--cyan)}
+.toast.warn{border-left-color:var(--amber)}.toast.warn svg{color:var(--amber)}
+.toast.err{border-left-color:var(--red)}.toast.err svg{color:var(--red)}
+.toast svg{flex:none}
+.toast .act{margin-left:6px;flex:none;background:rgba(255,176,32,.14);border:1px solid rgba(255,176,32,.5);color:var(--amber);font:600 11.5px var(--sans);padding:4px 11px;border-radius:8px;cursor:pointer}
+.toast::after{content:'';position:absolute;left:0;bottom:0;height:2px;background:currentColor;opacity:.35;width:100%;animation:life var(--life,4.5s) linear forwards}
+@keyframes life{to{width:0}}
+.modal{position:fixed;inset:0;z-index:110;display:none;align-items:center;justify-content:center;padding:20px}
+.modal.show{display:flex}
+.modal .scrim{position:absolute;inset:0;background:rgba(4,6,12,.65);backdrop-filter:blur(5px);animation:fade .2s both}
+@keyframes fade{from{opacity:0}}
+.modal .card{position:relative;width:min(720px,100%);max-height:86vh;overflow-y:auto;background:var(--surface2);border:1px solid var(--line2);border-radius:18px;padding:22px 24px;box-shadow:0 30px 80px rgba(0,0,0,.6);animation:rise .3s both}
+.modal h3{font:700 17px var(--disp);letter-spacing:.05em;margin-bottom:4px}
+.modal h3 em{font-style:normal;color:var(--amber)}
+.modal .sub2{font-size:12px;color:var(--faint);margin-bottom:14px}
+.modal h4{font:700 13px var(--sans);color:var(--cyan);margin:16px 0 6px;display:flex;align-items:center;gap:7px}
+.modal p,.modal li{font-size:12.5px;color:var(--dim);line-height:1.8}
+.modal ul,.modal ol{padding-left:19px}
+.modal code{font:600 11.5px var(--mono);color:var(--amber);background:rgba(255,176,32,.09);padding:1px 6px;border-radius:5px}
+.mathblk{font:400 12px/2 var(--mono);color:var(--dim);background:rgba(13,20,48,.8);border:1px solid var(--line);border-left:2px solid var(--violet);border-radius:10px;padding:11px 14px;margin:8px 0}
+.mathblk b{color:var(--cyan)}
+.synt{width:100%;border-collapse:collapse;font:400 11.5px var(--mono);margin-top:6px}
+.synt td{padding:4px 6px;border-bottom:1px solid rgba(126,150,255,.09);color:var(--dim);vertical-align:top}
+.synt td:first-child{color:var(--amber);white-space:nowrap;width:36%}
+kbd{display:inline-block;border:1px solid var(--line2);border-bottom-width:2px;border-radius:5px;padding:0 7px;font:600 11px var(--mono);background:var(--field);color:var(--ink);margin:0 2px}
+.modal .x{position:absolute;top:14px;right:14px;background:transparent;border:0;color:var(--faint);cursor:pointer;padding:6px;border-radius:50%;display:flex}
+.modal .x:hover{color:var(--red);background:rgba(255,77,97,.1)}
+.aside-foot{font-size:10.5px;color:var(--faint);text-align:center;padding:2px 0 8px;letter-spacing:.05em}
+@media (max-width:1460px){.app{grid-template-columns:376px minmax(0,1fr)}}
+@media (max-width:1120px){
+  .app{grid-template-columns:1fr;height:auto}
+  aside{overflow:visible}
+  .latpanel{height:58vh;min-height:370px;flex:none}
+  .respanel{height:600px;flex:none}
+  .brand .t2{display:none}
+  #drawer{top:0}
+}
+@media (max-width:640px){
+  header{padding:0 10px;gap:8px}
+  .brand .t1{font-size:15px}
+  .hchip{display:none}
+  .btn .lbl{display:none}
+  .btn{padding:7px 9px}
+  .app{padding:10px;gap:10px}
+  .latpanel{height:52vh;min-height:320px}
+  .legend .hint{display:none}
+  .pgrid{grid-template-columns:1fr 1fr}
+  #toasts{right:10px;bottom:10px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}}
+</style>
+</head>
+<body>
+<div class="bg"><div class="orb a"></div><div class="orb b"></div><div class="bg-grid"></div></div>
+
+<header>
+  <div class="brand">
+    <svg width="30" height="30" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#131a33" stroke="rgba(140,165,255,.35)"/><line x1="7" y1="9" x2="25" y2="23" stroke="rgba(126,150,255,.4)"/><line x1="25" y1="9" x2="7" y2="23" stroke="rgba(126,150,255,.4)"/><circle cx="16" cy="16" r="4.6" fill="#ffb020"/><circle cx="7" cy="9" r="2.3" fill="#38e1ff"/><circle cx="25" cy="9" r="2.3" fill="#ff5c9e"/><circle cx="7" cy="23" r="2.3" fill="#3ce08c"/><circle cx="25" cy="23" r="2.3" fill="#8f7bff"/></svg>
+    <div>
+      <div class="t1">MONZO <em>FINDER</em></div>
+      <div class="t2">p/q 枚举 · 方案搜索 X · 加权 monzo 距离 · 可听谐音</div>
+    </div>
+  </div>
+  <div class="sp"></div>
+  <span class="hchip" id="hdr-count">0 个结果</span>
+  <button class="btn danger abort" id="btn-abort-top" style="display:none"><span class="ic"></span>中断搜索</button>
+  <button class="btn sound-on" id="btn-sound" title="静音 / 取消静音 (M)"></button>
+  <button class="btn icon" id="btn-help" title="帮助与快捷键"></button>
+</header>
+
+<div class="app">
+  <aside>
+    <div class="errban" id="err-banner"><span id="err-icon"></span><span id="err-msg"></span></div>
+
+    <section class="panel">
+      <div class="ph"><span class="pt" id="pt-filter">筛选条件</span><span class="sp"></span>
+        <button class="btn icon" id="btn-reset" title="恢复默认参数"></button>
+      </div>
+      <div class="pb">
+        <div class="fgrid">
+          <div class="field"><label>(p/q) min · 支持 1/3、0.25</label><input class="tin" id="in-min" value="1" spellcheck="false"></div>
+          <div class="field"><label>(p/q) max</label><input class="tin" id="in-max" value="2" spellcheck="false"></div>
+          <div class="field"><label>p min</label><div class="step"><button data-d="-1">−</button><input id="in-pmin" value="0" spellcheck="false"><button data-d="1">+</button></div></div>
+          <div class="field"><label>p max</label><div class="step"><button data-d="-1">−</button><input id="in-pmax" value="686" spellcheck="false"><button data-d="1">+</button></div></div>
+          <div class="field"><label>q min</label><div class="step"><button data-d="-1">−</button><input id="in-qmin" value="1" spellcheck="false"><button data-d="1">+</button></div></div>
+          <div class="field"><label>q max</label><div class="step"><button data-d="-1">−</button><input id="in-qmax" value="343" spellcheck="false"><button data-d="1">+</button></div></div>
+        </div>
+        <div style="margin-top:11px">
+          <div class="rlab"><span>最大素因数 max_prime · p、q 均为其光滑数</span><b id="mp-val">7 · 7-限</b></div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <div class="step" style="width:112px"><button data-d="-1">−</button><input id="in-mp" value="7" spellcheck="false"><button data-d="1">+</button></div>
+            <div class="wchips" id="mp-chips" style="margin-top:0;flex:1"></div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:9px;margin-top:12px">
+          <label class="switch"><input type="checkbox" id="sw-dup"><span class="tr"></span>保留等值重复（1/2 与 2/4 都留）</label>
+          <label class="switch"><input type="checkbox" id="sw-frac" checked><span class="tr"></span>以 p/q 形式显示（否则小数）</label>
+        </div>
+        <div class="formula" id="scale-info" style="margin:11px 0 0"></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="ph"><span class="pt" id="pt-dist">monzo 距离限制 D</span><span class="sp"></span>
+        <label class="switch" style="font-size:11.5px"><input type="checkbox" id="sw-dist"><span class="tr"></span>启用</label>
+      </div>
+      <div class="pb">
+        <div class="formula" style="margin-bottom:10px">
+          <b>D(f)</b> = Σ<sub>p</sub> <em>w(p)</em>·|e<sub>p</sub>|　（monzo 到原点的加权曼哈顿距离）<br>
+          81/80 = 2⁻⁴·3⁴·5⁻¹：全 1 → 9；ln p → 9.66；忽略 2 维 → 5
+        </div>
+
+        <div class="sub w">
+          <div class="sh"><span class="n">子模块</span>距离权重 w(p)<span class="sp"></span><span id="w-sum" style="font:600 10px var(--mono);color:var(--lime)"></span></div>
+          <div class="field"><label>统一公式 w(p)　变量 p、idx；可用 ln log2 sqrt abs ^ …</label>
+            <div style="display:flex;gap:7px">
+              <input class="tin sm" id="in-wfn" value="1" spellcheck="false" style="flex:1">
+              <button class="btn sm" id="btn-wfn">应用</button>
+            </div>
+          </div>
+          <div class="wchips" id="w-chips"></div>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:9px">
+            <label class="switch"><input type="checkbox" id="sw-wzero"><span class="tr"></span>v(p)=(0,0) 的维度权重强制为 0（忽略八度）</label>
+          </div>
+          <div class="wchips">
+            <button class="btn xs" id="btn-wclear">清除逐维手改</button>
+            <button class="btn xs" id="btn-wnorm">归一化 w(2)=1</button>
+          </div>
+          <p style="font-size:10px;color:var(--faint);margin-top:8px;line-height:1.6">逐维数值在下方素数表的 <b style="color:var(--lime)">w</b> 列直接填写；<b style="color:var(--dim)">双击</b>该格可静音（w=0）/恢复。权重必须 ≥ 0，同时用于方案搜索的核关系准则。</p>
+        </div>
+
+        <div class="sub d" style="margin-bottom:0">
+          <div class="sh"><span class="n">子模块</span>限制区间<span class="sp"></span><span id="d-read" style="font:600 10px var(--mono);color:var(--cyan)">未启用</span></div>
+          <div class="fgrid">
+            <div class="field"><label>D min</label><div class="step sm"><button data-d="-1">−</button><input id="in-dmin" value="0" spellcheck="false"><button data-d="1">+</button></div></div>
+            <div class="field"><label>D max</label><div class="step sm"><button data-d="-1">−</button><input id="in-dmax" value="16" spellcheck="false"><button data-d="1">+</button></div></div>
+          </div>
+          <div style="margin-top:8px">
+            <div class="rlab"><span>min 拖动</span><b id="dmin-lab">0</b></div>
+            <input type="range" id="rng-dmin" min="0" max="16" step="0.01" value="0">
+            <div class="rlab"><span>max 拖动</span><b id="dmax-lab">16</b></div>
+            <input type="range" id="rng-dmax" min="0" max="16" step="0.01" value="16">
+          </div>
+          <canvas id="hist"></canvas>
+          <div class="histnote">柱状图 = 候选分数按 D 的分布（不受本限制影响）。点柱锁定该区间，双击回到全范围。</div>
+          <div class="wchips">
+            <button class="btn xs" id="btn-dfull">全范围</button>
+            <button class="btn xs" id="btn-dsel">对齐已选格</button>
+            <button class="btn xs" id="btn-dpeak">峰值区间</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="ph"><span class="pt" id="pt-vec">素数 → 向量 · 权重</span><span class="sp"></span>
+        <button class="btn icon" id="btn-def-vec" title="恢复默认向量"></button>
+        <button class="btn icon" id="btn-rand-vec" title="随机化向量（2 保持 0,0）"></button>
+      </div>
+      <div class="pb">
+        <div class="phead"><span>素数</span><span>向量 x</span><span>向量 y</span><span>w（距离）</span><span>锁</span></div>
+        <div id="prime-rows"></div>
+        <div class="fgrid" style="margin-top:9px">
+          <div class="field"><label>表内显示行数</label><div class="step sm"><button data-d="-1">−</button><input id="in-rows" value="9" spellcheck="false"><button data-d="1">+</button></div></div>
+          <div class="field"><label>中心分数 r（占据 (0,0)）</label>
+            <div style="display:flex;gap:6px"><input class="tin sm" id="in-r" value="1/1" spellcheck="false" style="flex:1"><button class="btn icon sm" id="btn-play-r" title="试听 r"></button></div>
+          </div>
+        </div>
+        <p style="font-size:10px;color:var(--faint);margin-top:8px;line-height:1.6">锁定的素数在方案搜索中保持当前向量不参与枚举。未显示的素数按默认公式取向量与权重。</p>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="ph"><span class="pt" id="pt-search">方案搜索 · 枚举 X</span><span class="sp"></span>
+        <button class="btn sm" id="btn-goto-sch"><span class="ic"></span>方案列表</button>
+      </div>
+      <div class="pb">
+        <div class="formula" style="margin-bottom:10px">
+          <b>X</b> = [ v(p₀) v(p₁) … ]（2×N），位置 = <b>X · monzo(f)</b><br>
+          在给定范围内遍历所有 X，按准则排优劣
+        </div>
+        <div class="f4">
+          <div class="field"><label>x min</label><div class="step sm"><button data-d="-1">−</button><input id="in-xmin" value="-2" spellcheck="false"><button data-d="1">+</button></div></div>
+          <div class="field"><label>x max</label><div class="step sm"><button data-d="-1">−</button><input id="in-xmax" value="2" spellcheck="false"><button data-d="1">+</button></div></div>
+          <div class="field"><label>y min</label><div class="step sm"><button data-d="-1">−</button><input id="in-ymin" value="-2" spellcheck="false"><button data-d="1">+</button></div></div>
+          <div class="field"><label>y max</label><div class="step sm"><button data-d="-1">−</button><input id="in-ymax" value="2" spellcheck="false"><button data-d="1">+</button></div></div>
+        </div>
+        <div style="margin-top:9px">
+          <div class="rlab"><span>快捷半径 R → x,y ∈ [−R, R]</span><b id="rad-lab">2</b></div>
+          <input type="range" id="rng-rad" min="1" max="6" step="1" value="2">
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
+          <label class="switch"><input type="checkbox" id="sw-lock2" checked><span class="tr"></span>锁定 v(2) = (0,0)（八度等价）</label>
+          <label class="switch"><input type="checkbox" id="sw-nonpar" checked><span class="tr"></span>非零列两两不平行</label>
+          <label class="switch"><input type="checkbox" id="sw-nozero" checked><span class="tr"></span>禁止其它素数取零列</label>
+          <label class="switch"><input type="checkbox" id="sw-rank2" checked><span class="tr"></span>要求 rank(X) = 2</label>
+          <label class="switch"><input type="checkbox" id="sw-sym" checked><span class="tr"></span>去 ± 对称（首个自由列取正半平面）</label>
+        </div>
+        <div class="fgrid" style="margin-top:10px">
+          <div class="field"><label>保留前 K 名</label><div class="step sm"><button data-d="-50">−</button><input id="in-topk" value="200" spellcheck="false"><button data-d="50">+</button></div></div>
+          <div class="field"><label>采样上限（0=全量）</label><div class="step sm"><button data-d="-5000">−</button><input id="in-sample" value="0" spellcheck="false"><button data-d="5000">+</button></div></div>
+        </div>
+        <div class="formula" id="search-info" style="margin:10px 0 0"></div>
+        <div style="display:flex;gap:8px;margin-top:11px">
+          <button class="btn primary" id="btn-search" style="flex:1;justify-content:center;padding:9px"><span class="ic"></span>搜索方案</button>
+          <button class="btn danger" id="btn-scancel" style="display:none"><span class="ic"></span>中断</button>
+        </div>
+        <div class="prog" id="sprog">
+          <div class="bar"><i id="sp-bar"></i></div>
+          <div class="pgrid">
+            <div class="pcell hi"><span>已用时间</span><b id="sp-time">0.0s</b></div>
+            <div class="pcell"><span>进度</span><b id="sp-pct">0%</b></div>
+            <div class="pcell"><span>方案/秒</span><b id="sp-rate">—</b></div>
+            <div class="pcell"><span>预计剩余</span><b id="sp-eta">—</b></div>
+          </div>
+          <div class="txt" id="sp-txt">枚举中…</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="ph"><span class="pt" id="pt-crit">方案排序准则</span><span class="sp"></span>
+        <button class="btn icon" id="btn-crit-reset" title="恢复默认"></button>
+      </div>
+      <div class="pb">
+        <div id="crit-rows"></div>
+        <div class="wchips">
+          <button class="btn xs" id="btn-crit-col">碰撞优先</button>
+          <button class="btn xs" id="btn-crit-compact">紧凑优先</button>
+        </div>
+        <p style="font-size:10px;color:var(--faint);margin-top:7px;line-height:1.6">拖动 ⠿ 调整优先级，点箭头切换 ↑/↓。变更即时重排已搜出的方案。</p>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="ph"><span class="pt" id="pt-sound">声音 · 谐音试听</span></div>
+      <div class="pb">
+        <div class="rlab"><span>基准频率（r = 1/1）</span><b id="base-label">256 Hz</b></div>
+        <input type="range" id="rng-base" min="55" max="880" step="1" value="256">
+        <div class="fgrid" style="margin-top:9px">
+          <div class="field"><label>波形</label><select class="tin" id="sel-wave"><option value="sine">正弦 · 纯净</option><option value="triangle" selected>三角 · 柔和</option><option value="sawtooth">锯齿 · 泛音</option><option value="square">方波 · 空心</option></select></div>
+          <div class="field"><label>音量 <b id="vol-label" style="color:var(--amber);font-family:var(--mono)">70%</b></label><input type="range" id="rng-vol" min="0" max="100" step="1" value="70" style="margin-top:5px"></div>
+        </div>
+        <div style="margin-top:9px">
+          <div class="rlab"><span>序列步进间隔</span><b id="step-label">240 ms</b></div>
+          <input type="range" id="rng-step" min="80" max="480" step="10" value="240">
+        </div>
+        <button class="btn" id="btn-seq" style="width:100%;justify-content:center;margin-top:11px;padding:9px"></button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="ph"><span class="pt" id="pt-preset">预设 · 保存的视图</span><span class="sp"></span>
+        <button class="btn sm" id="btn-save-view"><span class="ic"></span>保存当前</button>
+      </div>
+      <div class="pb">
+        <div class="presets" id="presets"></div>
+        <div id="save-row" style="display:none;gap:7px;margin-top:10px">
+          <input class="tin" id="in-view-name" placeholder="视图名称…" style="flex:1;height:31px">
+          <button class="btn sm" id="btn-save-ok">保存</button>
+          <button class="btn sm" id="btn-save-cancel">取消</button>
+        </div>
+        <div class="views" id="views" style="margin-top:10px"></div>
+      </div>
+    </section>
+    <div class="aside-foot">纯前端 · 零依赖 · 方案枚举 + 核关系 + 碰撞量 · XLSX 原生生成</div>
+  </aside>
+
+  <main>
+    <section class="panel latpanel">
+      <div class="ph">
+        <span class="pt" id="pt-lat">MONZO 格阵</span>
+        <div class="stats">
+          <span class="stat"><i style="background:var(--cyan)"></i><span id="st-total">0</span> 总数</span>
+          <span class="stat"><i style="background:var(--green)"></i><span id="st-placed">0</span> 放入</span>
+          <span class="stat"><i style="background:var(--red)"></i><span id="st-skip">0</span> 碰撞</span>
+          <span class="stat"><i style="background:var(--violet)"></i><span id="st-range">—</span></span>
+        </div>
+      </div>
+      <div class="lat-toolbar">
+        <button class="btn icon" id="btn-zoom-out" title="缩小 (−)"></button>
+        <button class="btn icon" id="btn-zoom-in" title="放大 (+)"></button>
+        <div class="rangewrap"><span>格距</span><input type="range" id="rng-cell" min="10" max="96" step="1" value="40"></div>
+        <button class="btn" id="btn-fit" title="适配 (F / 双击)"><span class="ic"></span><span class="lbl">适配</span></button>
+        <div class="sep"></div>
+        <select class="tin" id="sel-color" style="width:auto;height:31px">
+          <option value="status">着色 · 碰撞状态</option>
+          <option value="prime">着色 · 素数光谱</option>
+          <option value="cents">着色 · 音分热力</option>
+          <option value="dist">着色 · 加权距离 D</option>
+        </select>
+        <button class="chipbtn on" id="tg-labels"><span class="dot"></span>标签</button>
+        <button class="chipbtn on" id="tg-grid"><span class="dot"></span>网格</button>
+        <button class="chipbtn on" id="tg-axes"><span class="dot"></span>坐标轴</button>
+        <button class="chipbtn on" id="tg-fx"><span class="dot"></span>氛围</button>
+        <div class="sep"></div>
+        <button class="btn" id="btn-png" title="导出 PNG"><span class="ic"></span><span class="lbl">PNG</span></button>
+      </div>
+      <div class="latwrap" id="latwrap"><canvas id="cv"></canvas></div>
+      <div class="legend">
+        <span class="selchip" id="sel-chip"><span id="sel-txt"></span><button id="sel-x" title="取消选择"></button></span>
+        <span id="legend-items" style="display:inline-flex;flex-wrap:wrap;gap:12px"></span>
+        <span class="hint">拖拽平移 · 滚轮缩放 · 点击试听 · 双击适配</span>
+      </div>
+    </section>
+
+    <section class="panel respanel">
+      <div class="ph">
+        <span class="pt" id="pt-res">结果 · 方案</span>
+        <div class="seg">
+          <button id="seg-table" class="on"><span class="ic"></span>分数</button>
+          <button id="seg-sch"><span class="ic"></span>方案</button>
+          <button id="seg-text"><span class="ic"></span>文本</button>
+        </div>
+        <span class="sp"></span>
+        <button class="btn" id="btn-copy"><span class="ic"></span><span class="lbl">复制</span></button>
+        <button class="btn" id="btn-csv"><span class="ic"></span><span class="lbl">CSV</span></button>
+        <button class="btn primary" id="btn-xlsx"><span class="ic"></span><span class="lbl">导出 XLSX</span></button>
+        <button class="btn danger icon" id="btn-clear" title="清空结果（可撤销）"></button>
+      </div>
+      <div class="res-toolbar" id="res-toolbar">
+        <span class="fl">排序</span>
+        <select class="tin" id="sel-sort">
+          <option>p/q 升序</option><option>p/q 降序</option><option>p 升序</option><option>p 降序</option>
+          <option selected>q 升序</option><option>q 降序</option><option>D 升序</option><option>D 降序</option>
+        </select>
+        <span class="fl">分隔符</span>
+        <select class="tin" id="sel-sep">
+          <option value="nl" selected>换行</option><option value="cs">,␣</option><option value="c">,</option>
+          <option value="sp">空格</option><option value="tab">Tab</option><option value="sc">;</option>
+          <option value="pipe">|</option><option value="none">无</option>
+        </select>
+        <div class="searchwrap" id="searchwrap">
+          <span class="ic" style="position:absolute;left:9px;top:50%;transform:translateY(-50%)"></span>
+          <input class="tin" id="in-search" placeholder="搜索 3/2、1.5、monzo、格点…" spellcheck="false">
+          <button class="clr" id="btn-search-clear" title="清除搜索"></button>
+        </div>
+        <span class="stat" id="st-show-wrap" style="display:none"><i style="background:var(--amber)"></i><span id="st-show"></span></span>
+      </div>
+      <div class="tbl-zone" id="tbl-zone">
+        <div class="tbl-scroll" id="tbl-scroll">
+          <div class="tbl-head" id="tbl-head"></div>
+          <div id="tbl-body"></div>
+        </div>
+        <pre id="textview"></pre>
+        <div class="tbl-empty" id="tbl-empty"><span class="ic"></span><span id="tbl-empty-txt">暂无结果</span></div>
+      </div>
+      <div id="sch-zone">
+        <div class="sch-bar">
+          <span class="stat"><i style="background:var(--amber)"></i><span id="sch-n">0</span> 个方案</span>
+          <span class="stat"><i style="background:var(--green)"></i>最佳碰撞 <span id="sch-best">—</span></span>
+          <button class="chipbtn star" id="tg-schstar"><span class="dot"></span>仅收藏</button>
+          <div class="searchwrap" style="max-width:200px">
+            <span class="ic" style="position:absolute;left:9px;top:50%;transform:translateY(-50%)"></span>
+            <input class="tin" id="in-schsearch" placeholder="搜索列向量…" spellcheck="false">
+          </div>
+          <span style="flex:1"></span>
+          <button class="btn sm" id="btn-apply-best"><span class="ic"></span>应用最佳</button>
+          <button class="btn sm" id="btn-schcsv"><span class="ic"></span>方案 CSV</button>
+        </div>
+        <div class="sch-list" id="sch-list"></div>
+        <div class="sch-empty" id="sch-empty"><span class="ic"></span><span id="sch-empty-txt">先在左侧设定范围并点「搜索方案」</span></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="drawer">
+  <div class="dh"><span class="t" id="drawer-t">方案 <em>详情</em></span><span style="flex:1"></span>
+    <button class="btn icon" id="drawer-star" title="收藏"></button>
+    <button class="btn icon" id="drawer-x" title="关闭 (Esc)"></button>
+  </div>
+  <div class="db" id="drawer-b"></div>
+  <div class="df">
+    <button class="btn primary" id="drawer-apply"><span class="ic"></span>应用此方案</button>
+    <button class="btn" id="drawer-copy"><span class="ic"></span>复制</button>
+  </div>
+</div>
+
+<div id="tip"></div>
+<div id="toasts"></div>
+
+<div class="modal" id="help-modal">
+  <div class="scrim" id="help-scrim"></div>
+  <div class="card">
+    <button class="x" id="help-x"></button>
+    <h3>MONZO <em>FINDER</em> · 方案搜索与加权距离</h3>
+    <div class="sub2">枚举 p/q · 自动找出所有备选向量方案 X 并排优劣 · 加权 monzo 距离 · 格阵 · 试听 · 导出</div>
+    <h4><span class="ic"></span>方案搜索：X 是什么</h4>
+    <div class="mathblk">
+      <b>X</b> = ( x₀ x₁ … x_{N−1} ; y₀ y₁ … y_{N−1} )，第 i 列即 v(pᵢ)<br>
+      对筛选范围内每个分数 f 的 monzo <b>s</b>，位置 = <b>X·s</b> = Σᵢ eᵢ·v(pᵢ)
+    </div>
+    <p>以前这些列要逐个手填。现在给定 x、y 的取值范围，程序遍历所有 X（可锁定某些素数、要求 rank=2、非零列两两不平行、去 ± 对称），对每个 X 统计它在<b>当前筛选出的分数集合</b>上的表现，然后排序。点任一方案查看详情，一键应用，格阵随之重画，可撤销。</p>
+    <h4><span class="ic"></span>排序准则</h4>
+    <ol>
+      <li><code>#{(i,j) | i&lt;j, ‖v(pᵢ)‖² &gt; ‖v(pⱼ)‖²}</code> ↑ —— 小素数应配短向量。</li>
+      <li><code>max|X 元素|</code> ↑。</li>
+      <li><code>max(|xᵢ|+|yᵢ|)</code> ↑。</li>
+      <li><code>Σαᵢv(pᵢ)=(0,0)</code> 的非全零整数解中 <code>min Σ w(pᵢ)|αᵢ|</code>，<b>↓</b>。这是 X 的<b>核</b>——被这套布局抹平的逗号；越大越好。只在<b>非零列</b>上求解（零列是有意抹掉的维度，如八度），权重取自距离模块的 w(p)。非零列恰为 3 时用叉积公式精确求解。</li>
+      <li><b>碰撞量</b> ↑ —— 落格时被跳过的分数数 = F − 占用格数。它与排序无关（排序只决定谁先占格），因此是布局本身的性质。</li>
+      <li><b>格阵跨度</b> <code>max(|px|+|py|)</code> ↑ —— 铺得越紧凑越好。</li>
+    </ol>
+    <p>六项都可拖动重排、切换升降、单独停用。「碰撞优先」「紧凑优先」是两个常用预设序。</p>
+    <h4><span class="ic"></span>距离权重是距离限制的子模块</h4>
+    <p><code>D(f) = Σ w(p)·|e_p|</code> 是无限维 monzo 到原点的加权曼哈顿距离，和屏幕上二维格点的 |x|+|y| 完全不同：v(2)=(0,0) 时 2/1 落在原点，但全 1 权重下 D=1。所以 <b>w(p) 属于「monzo 距离限制」</b>，界面上已收进该面板作为子模块；素数表的 w 列只是它的逐维入口。同一套 w 也用于方案准则 ④。</p>
+    <h4><span class="ic"></span>落格规则</h4>
+    <ul>
+      <li>中心 (0,0) 由中心分数 r 占据（黄色）。</li>
+      <li>按当前排序依次落格，先到先得；目标格已占 → 跳过并标红。</li>
+      <li>排序、权重、距离区间、应用新方案都会改变落格集合，与导出 XLSX 完全一致。</li>
+    </ul>
+    <h4><span class="ic"></span>表达式语法</h4>
+    <table class="synt">
+      <tr><td>1 · ln(p) · log2(p)</td><td>w(p) 公式；变量 p、idx</td></tr>
+      <tr><td>sqrt(p) · p^0.5 · 1/p</td><td>幂与根</td></tr>
+      <tr><td>2(p-1)^2/p</td><td>Barlow 不可消化度</td></tr>
+      <tr><td>ln(p)^2 · abs · min max</td><td>其它函数</td></tr>
+      <tr><td>3/2 · 0.25 · -2</td><td>范围框支持分数、小数、负数</td></tr>
+    </table>
+    <h4><span class="ic"></span>快捷键</h4>
+    <p><kbd>Space</kbd> 播放序列 <kbd>F</kbd> 适配 <kbd>M</kbd> 静音 <kbd>N</kbd> 开关距离限制 <kbd>S</kbd> 搜索方案 <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> 分数/方案/文本 <kbd>Esc</kbd> 中断/关闭</p>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ===================== 常量 ===================== */
+const DEFAULTS={min:'1',max:'2',pmin:0,pmax:686,qmin:1,qmax:343,mp:7,r:'1/1',rows:9,
+  sort:'q 升序',sep:'nl',dup:false,frac:true,
+  vecs:{2:[0,0],3:[-1,1],5:[1,2],7:[2,-1],11:[1,-2],13:[2,2],17:[3,2],19:[1,4],23:[1,-4]},
+  wfn:'1',wzero:false,dist:false,dmin:0,dmax:16,
+  xmin:-2,xmax:2,ymin:-2,ymax:2,topk:200,sample:0,
+  lock2:true,nonpar:true,nozero:true,rank2:true,sym:true};
+const WPRE=[
+  {n:'全 1',f:'1'},{n:'零向量→0，其余 1',f:'1',z:true},
+  {n:'ln p',f:'ln(p)'},{n:'零向量→0，其余 ln p',f:'ln(p)',z:true},
+  {n:'log₂p',f:'log2(p)'},{n:'p',f:'p'},{n:'√p',f:'sqrt(p)'},
+  {n:'1/p',f:'1/p'},{n:'Barlow',f:'2(p-1)^2/p'},{n:'ln²p',f:'ln(p)^2'}
+];
+const SEPS={nl:'\n',cs:', ',c:',',sp:' ',tab:'\t',sc:';',pipe:'|',none:''};
+const PCOL={2:'#5b8cff',3:'#3ce08c',5:'#ff5c9e',7:'#ffb020',11:'#8f7bff',13:'#38e1ff',17:'#ff7a1a',19:'#b7f04d',23:'#ff4d61'};
+const primeColor=p=>PCOL[p]||'hsl('+((p*137.508)%360)+',85%,64%)';
+const ROW_H=40,REL_NODES=9000;
+const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const CRIT_DEF=[
+  {id:'inv',label:'素数长度逆序对',sub:'#{i<j : ‖v(pᵢ)‖²>‖v(pⱼ)‖²}',dir:1,on:true},
+  {id:'max',label:'max|X 元素|',sub:'所有 xᵢ,yᵢ 绝对值的最大',dir:1,on:true},
+  {id:'l1',label:'max‖v(p)‖₁',sub:'各列 |x|+|y| 的最大值',dir:1,on:true},
+  {id:'rel',label:'最小核关系 Σw|α|',sub:'Σαᵢv(pᵢ)=0（仅非零列）',dir:-1,on:true},
+  {id:'col',label:'碰撞量',sub:'F − 占用格数（与排序无关）',dir:1,on:true},
+  {id:'span',label:'格阵跨度',sub:'max(|px|+|py|)',dir:1,on:true}
+];
+const PRESETS=[
+  {name:'7-限 · 默认',cfg:{}},
+  {name:'5-限菱形',cfg:{mp:5,pmax:81,qmax:80,vecs:{2:[0,0],3:[1,0],5:[0,1]}}},
+  {name:'毕达哥拉斯 3-限',cfg:{mp:3,pmax:729,qmax:512,vecs:{2:[0,1],3:[1,0]}}},
+  {name:'逗号动物园',cfg:{min:'1',max:'1.06',pmax:2000,qmax:2000,mp:7}},
+  {name:'23-限 · 全域',cfg:{pmax:2000,qmax:2000,mp:23,rows:9}},
+  {name:'忽略八度 · Tenney',cfg:{wfn:'ln(p)',wzero:true,dist:true,dmin:0,dmax:8}}
+];
+const IC={
+  sliders:'<line x1="4" y1="7" x2="20" y2="7"/><circle cx="9" cy="7" r="2.4"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="15" cy="17" r="2.4"/>',
+  vec:'<path d="M4 20L18 6"/><path d="M11 6h7v7"/><circle cx="4" cy="20" r="1.6"/>',
+  sound:'<path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 010 7"/><path d="M19 6a8.5 8.5 0 010 12"/>',
+  mute:'<path d="M4 9v6h4l5 4V5L8 9H4z"/><line x1="17" y1="9" x2="22" y2="15"/><line x1="22" y1="9" x2="17" y2="15"/>',
+  help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.3a2.6 2.6 0 015 .9c0 1.7-2.5 2.2-2.5 3.8"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/>',
+  play:'<path d="M7 5l12 7-12 7V5z"/>',stop:'<rect x="6" y="6" width="12" height="12" rx="2"/>',
+  dl:'<path d="M12 4v11"/><path d="M7 11l5 5 5-5"/><path d="M4 20h16"/>',
+  copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 012-2h9"/>',
+  table:'<rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="9" x2="9" y2="20"/>',
+  text:'<line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="11" x2="16" y2="11"/><line x1="4" y1="16" x2="19" y2="16"/>',
+  search:'<circle cx="10.5" cy="10.5" r="6.5"/><line x1="15.5" y1="15.5" x2="21" y2="21"/>',
+  x:'<line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/>',
+  reset:'<path d="M4 10a8 8 0 111.7 6.3"/><path d="M4 4v6h6"/>',
+  dice:'<rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="15" cy="15" r="1" fill="currentColor"/><circle cx="15" cy="9" r="1" fill="currentColor"/><circle cx="9" cy="15" r="1" fill="currentColor"/>',
+  fit:'<path d="M4 9V4h5"/><path d="M20 9V4h-5"/><path d="M4 15v5h5"/><path d="M20 15v5h-5"/>',
+  plus:'<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
+  minus:'<line x1="5" y1="12" x2="19" y2="12"/>',
+  img:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M4 19l6-6 4 4 3-3 3 3"/>',
+  grid:'<rect x="4" y="4" width="16" height="16" rx="2"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="12" y1="4" x2="12" y2="20"/>',
+  check:'<path d="M4.5 12.5l5 5 10-11"/>',
+  alert:'<path d="M12 3L2.5 20h19L12 3z"/><line x1="12" y1="10" x2="12" y2="14.5"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/>',
+  info:'<circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16.5"/><circle cx="12" cy="7.8" r=".6" fill="currentColor"/>',
+  music:'<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
+  spark:'<path d="M12 3l2 6.5L21 12l-7 2.5L12 21l-2-6.5L3 12l7-2.5L12 3z"/>',
+  star:'<path d="M12 3.5l2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 10l6.1-.9L12 3.5z"/>',
+  grip:'<circle cx="9" cy="6" r="1.3" fill="currentColor"/><circle cx="15" cy="6" r="1.3" fill="currentColor"/><circle cx="9" cy="12" r="1.3" fill="currentColor"/><circle cx="15" cy="12" r="1.3" fill="currentColor"/><circle cx="9" cy="18" r="1.3" fill="currentColor"/><circle cx="15" cy="18" r="1.3" fill="currentColor"/>',
+  trash:'<path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6.5 7l1 13h9l1-13"/>',
+  lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>',
+  unlock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 017-2.6"/>',
+  sigma:'<path d="M17 5H7l6 7-6 7h10"/>',
+  weight:'<path d="M12 4v3"/><circle cx="12" cy="4" r="1.6"/><path d="M5 20h14l-3-11H8L5 20z"/>',
+  ruler:'<path d="M3 15l12-12 6 6-12 12z"/><path d="M7 11l2 2"/><path d="M10 8l2 2"/><path d="M13 5l2 2"/>',
+  bookmark:'<path d="M6 4h12v17l-6-4-6 4V4z"/>',
+  matrix:'<rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/><line x1="15" y1="4" x2="15" y2="20"/><line x1="3" y1="12" x2="21" y2="12"/>'
+};
+function ic(n,s=16){return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+(IC[n]||IC.info)+'</svg>';}
+/* ===================== 工具 ===================== */
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){const t=a%b;a=b;b=t;}return a||1;}
+function F(n,d=1){if(!d)throw new Error('分母为 0');if(d<0){n=-n;d=-d;}const g=gcd(n,d);return{n:n/g,d:d/g};}
+function parseFrac(s){
+  s=String(s).trim();if(!s)throw new Error('空输入');
+  let m=s.match(/^([+-]?)(\d+)\s*\/\s*(\d+)$/);
+  if(m){const d=+m[3];if(!d)throw new Error('分母为 0');return F((m[1]==='-'?-1:1)*+m[2],d);}
+  m=s.match(/^([+-]?)(\d*)(?:\.(\d+))?$/);
+  if(m&&(m[2]||m[3])){const ip=m[2]||'0',fp=m[3]||'';return F((m[1]==='-'?-1:1)*+(ip+fp),Math.pow(10,fp.length));}
+  throw new Error('无法解析「'+s+'」');
+}
+const cmpF=(a,b)=>a.n*b.d-b.n*a.d;
+const fval=f=>f.n/f.d;
+const fmtFrac=f=>f.d===1?String(f.n):f.n+'/'+f.d;
+function fmtDec(f,k=6){if(f.n===0)return'0';let s=(f.n/f.d).toFixed(k);if(s.indexOf('.')>=0)s=s.replace(/0+$/,'').replace(/\.$/,'');return s;}
+const cents=f=>f.n>0?1200*Math.log2(f.n/f.d):null;
+const fmtCents=f=>{const c=cents(f);return c===null?'—':(c>=0?'+':'')+c.toFixed(1);};
+function sieve(lim){if(lim<2)return[];const p=new Uint8Array(lim+1).fill(1);p[0]=p[1]=0;for(let i=2;i*i<=lim;i++)if(p[i])for(let j=i*i;j<=lim;j+=i)p[j]=0;const o=[];for(let i=2;i<=lim;i++)if(p[i])o.push(i);return o;}
+function smooth(lo,hi,primes){
+  if(hi<0)return[];const set=new Set();if(lo<=0)set.add(0);
+  const st0=Math.max(lo,1);
+  if(st0<=hi){const st=[1],seen=new Set([1]);
+    while(st.length){const n=st.pop();if(n>=st0)set.add(n);
+      for(const p of primes){const m=n*p;if(m<=hi&&!seen.has(m)){seen.add(m);st.push(m);}}}}
+  return[...set].sort((a,b)=>a-b);
+}
+function monzo(n,primes){const e=new Array(primes.length).fill(0);if(n<=1)return e;for(let i=0;i<primes.length;i++){while(n%primes[i]===0){n/=primes[i];e[i]++;}}return e;}
+function monzoDiff(f,primes){const a=monzo(f.n,primes),b=monzo(f.d,primes);return a.map((v,i)=>v-b[i]);}
+const monzoStr=e=>'['+e.join(',')+'⟩';
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function colLetter(n){let s='';while(n>0){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26);}return s;}
+function download(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1500);}
+function rangeFill(el){if(!el)return;el.style.setProperty('--p',((el.value-el.min)/(el.max-el.min)*100)+'%');}
+function debounce(fn,ms){let t;return(...a)=>{clearTimeout(t);t=setTimeout(()=>fn(...a),ms);};}
+function trimNum(v,d=4){if(!isFinite(v))return '∞';let s=v.toFixed(d);if(s.indexOf('.')>=0)s=s.replace(/0+$/,'').replace(/\.$/,'');return s;}
+function grp(n){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'\u2009');}
+function fmtTime(ms){const s=ms/1000;if(s<60)return s.toFixed(1)+'s';const m=Math.floor(s/60);return m+'m'+String(Math.floor(s-m*60)).padStart(2,'0')+'s';}
+function toast(type,msg,action){
+  const box=$('toasts');if(!box)return;
+  const el=document.createElement('div');
+  el.className='toast '+type;const life=action?6500:4200;el.style.setProperty('--life',life+'ms');
+  el.innerHTML=ic(type==='ok'?'check':(type==='err'||type==='warn')?'alert':'info',17)+'<span>'+esc(msg)+'</span>';
+  let done=false;const dis=()=>{if(done)return;done=true;el.classList.add('out');setTimeout(()=>el.remove(),260);};
+  if(action){const b=document.createElement('button');b.className='act';b.textContent=action.label;b.onclick=()=>{action.fn();dis();};el.appendChild(b);}
+  box.appendChild(el);setTimeout(dis,life);
+  while(box.children.length>4)box.firstChild.remove();
+}
+function fatal(msg){
+  const b=$('err-banner'),m=$('err-msg');
+  if(b&&m){m.textContent=msg;b.classList.add('show');}
+}
+window.addEventListener('error',e=>{fatal('运行时错误：'+(e.message||'未知'));});
+/* ===================== 表达式（w 公式） ===================== */
+function evalW(src,p,idx){
+  const s=String(src).replace(/\s+/g,'');
+  if(!s)throw new Error('空公式');
+  let i=0;
+  const FN={ln:Math.log,log:Math.log10,log10:Math.log10,log2:Math.log2,lb:Math.log2,sqrt:Math.sqrt,cbrt:Math.cbrt,abs:Math.abs,exp:Math.exp,floor:Math.floor,ceil:Math.ceil,round:Math.round,sign:Math.sign};
+  function expr(){let a=term();while(s[i]==='+'||s[i]==='-'){const o=s[i++],b=term();a=o==='+'?a+b:a-b;}return a;}
+  function term(){let a=un();for(;;){if(s[i]==='*'){i++;a*=un();}else if(s[i]==='/'){i++;const b=un();if(!b)throw new Error('除零');a/=b;}else if(s[i]&&/[0-9a-zA-Z(]/.test(s[i])){a*=un();}else break;}return a;}
+  function un(){if(s[i]==='-'){i++;return -un();}if(s[i]==='+'){i++;return un();}return pw();}
+  function pw(){const a=atom();if(s[i]==='^'){i++;return Math.pow(a,un());}return a;}
+  function atom(){
+    if(s[i]==='('){i++;const a=expr();if(s[i]!==')')throw new Error('缺 )');i++;return a;}
+    const m=/^[0-9]*\.?[0-9]+(?:e[+-]?[0-9]+)?/.exec(s.slice(i));
+    if(m){i+=m[0].length;return +m[0];}
+    const id=/^[A-Za-z_][A-Za-z_0-9]*/.exec(s.slice(i));
+    if(id){
+      i+=id[0].length;const n=id[0];
+      if(n==='p')return p;if(n==='idx')return idx;
+      if(n==='pi')return Math.PI;if(n==='e')return Math.E;
+      if(FN[n]){
+        if(s[i]==='('){i++;const args=[expr()];while(s[i]===','){i++;args.push(expr());}if(s[i]!==')')throw new Error('缺 )');i++;
+          if(n==='min')return Math.min.apply(null,args);if(n==='max')return Math.max.apply(null,args);
+          if(n==='pow')return Math.pow(args[0],args[1]);return FN[n](args[0]);}
+        return FN[n](un());
+      }
+      throw new Error('未知符号 '+n);
+    }
+    throw new Error('语法错误');
+  }
+  const v=expr();
+  if(i<s.length)throw new Error('多余字符');
+  if(!isFinite(v))throw new Error('非有限值');
+  return v;
+}
+/* ===================== 状态 ===================== */
+const S={
+  primes:[],vecs:{},w:{},locks:new Set([2]),wMan:new Set(),rows:9,
+  params:{min:F(1),max:F(2),pmin:0,pmax:686,qmin:1,qmax:343,mp:7,dup:false,frac:true},
+  r:F(1),wfn:'1',wzero:false,
+  dist:{on:false,min:0,max:16},hist:{bins:[],max:16,step:1,nb:0},
+  base:[],results:[],meta:[],grid:new Map(),conflicts:new Map(),bounds:{minx:0,maxx:0,miny:0,maxy:0},
+  dRange:[0,16],displayIdx:[],search:'',sort:'q 升序',sep:'nl',
+  crit:CRIT_DEF.map(c=>({...c})),
+  sch:{list:[],running:false,gen:null,raf:0,t0:0,elapsed:0,total:0,done:0,pruned:0,
+    rootsDone:0,rootsTotal:1,topRef:null,topk:200,star:new Set(),starOnly:false,q:'',activeKey:null,partial:false},
+  sel:null,selKey:null,cleared:false,snapshot:null,appearT:0,fitted:false,mode:'table',
+  views:[],undoVec:null,
+  view:{cell:40,camX:0,camY:0,tCell:40,tCamX:0,tCamY:0,labels:true,grid:true,axes:true,fx:!REDUCED,color:'status'},
+  hoverKey:null,
+  audio:{muted:false,base:256,wave:'triangle',vol:.7,step:240},
+  seq:{on:false,i:0,timer:0,key:null}
+};
+let relVer=1;
+const SORTS={
+  'p/q 升序':(a,b)=>cmpF(a.f,b.f),'p/q 降序':(a,b)=>cmpF(b.f,a.f),
+  'p 升序':(a,b)=>a.f.n-b.f.n||cmpF(a.f,b.f),'p 降序':(a,b)=>b.f.n-a.f.n||cmpF(a.f,b.f),
+  'q 升序':(a,b)=>a.f.d-b.f.d||cmpF(a.f,b.f),'q 降序':(a,b)=>b.f.d-a.f.d||cmpF(a.f,b.f),
+  'D 升序':(a,b)=>a.D-b.D||cmpF(a.f,b.f),'D 降序':(a,b)=>b.D-a.D||cmpF(a.f,b.f)};
+/* ===================== 音频 ===================== */
+let AC=null,master=null;
+function ensureAC(){
+  if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=S.audio.muted?0:S.audio.vol;master.connect(AC.destination);}catch(e){return null;}}
+  if(AC.state==='suspended')AC.resume();return AC;
+}
+function playRatio(f,dur){
+  dur=dur||.9;
+  if(S.audio.muted||!f||f.n<=0)return;const ctx=ensureAC();if(!ctx)return;
+  const t=ctx.currentTime,freq=clamp(S.audio.base*fval(f),20,14000),wave=S.audio.wave;
+  const g=ctx.createGain();g.connect(master);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.9,t+.012);g.gain.exponentialRampToValueAtTime(.0008,t+dur);
+  let out=g;
+  if(wave==='sawtooth'||wave==='square'){const fl=ctx.createBiquadFilter();fl.type='lowpass';fl.frequency.value=Math.min(freq*6,12000);fl.Q.value=.7;fl.connect(g);out=fl;}
+  const o=ctx.createOscillator();o.type=wave;o.frequency.value=freq;o.connect(out);o.start(t);o.stop(t+dur+.05);
+  if(wave==='sine'||wave==='triangle'){const o2=ctx.createOscillator();o2.type='sine';o2.frequency.value=freq*2;const g2=ctx.createGain();g2.gain.value=.16;o2.connect(g2);g2.connect(out);o2.start(t);o2.stop(t+dur+.05);}
+}
+function setMuted(m){
+  S.audio.muted=m;
+  if(master&&AC)master.gain.setTargetAtTime(m?0:S.audio.vol,AC.currentTime,.03);
+  const b=$('btn-sound');b.className='btn '+(m?'sound-off':'sound-on');
+  b.innerHTML=ic(m?'mute':'sound',16)+'<span class="lbl">'+(m?'已静音':'声音开')+'</span>';
+  if(m)stopSeq();
+}
+/* ===================== 素数表 ===================== */
+function defVec(p){return DEFAULTS.vecs[p]||[0,0];}
+function computeWFree(p){
+  const i=S.primes.indexOf(p)+1;
+  try{const v=evalW(S.wfn,p,i);return v<0?0:v;}catch(e){return 1;}
+}
+function computeW(p,idx){
+  if(S.wMan.has(p))return S.w[p];
+  if(S.wzero){const v=S.vecs[p]||defVec(p);if(v[0]===0&&v[1]===0)return 0;}
+  try{const v=evalW(S.wfn,p,idx);return v<0?0:v;}catch(e){return 1;}
+}
+function buildRows(){
+  const host=$('prime-rows');host.innerHTML='';
+  const shown=S.primes.slice(0,Math.max(1,S.rows));
+  shown.forEach((p,i)=>{
+    const v=S.vecs[p]||defVec(p),c=primeColor(p);
+    if(S.w[p]===undefined)S.w[p]=computeW(p,i+1);
+    const row=document.createElement('div');
+    row.className='prow'+(S.locks.has(p)?' locked':'');row.dataset.p=p;
+    row.innerHTML='<span class="pbadge" style="color:'+c+';border-color:'+c+'55;background:'+c+'14">'+p+'</span>'
+      +'<div class="step sm"><button data-d="-1">−</button><input class="vx" value="'+v[0]+'" spellcheck="false"><button data-d="1">+</button></div>'
+      +'<div class="step sm"><button data-d="-1">−</button><input class="vy" value="'+v[1]+'" spellcheck="false"><button data-d="1">+</button></div>'
+      +'<span class="wcell"><input class="win" value="'+esc(String(S.wMan.has(p)?S.w[p]:trimNum(S.w[p],4)))+'" title="双击静音/恢复该维度"></span>'
+      +'<button class="lockb'+(S.locks.has(p)?' on':'')+'" title="锁定/解锁（搜索时不参与枚举）">'+ic(S.locks.has(p)?'lock':'unlock',12)+'</button>';
+    host.appendChild(row);
+  });
+  readRows();
+  const chips=$('mp-chips');chips.innerHTML='';
+  S.primes.slice(0,12).forEach(p=>{
+    const c=primeColor(p),b=document.createElement('button');
+    b.className='fchip';b.style.color=c;b.style.borderColor=c+'66';b.textContent=p;
+    b.onclick=()=>{const r=host.querySelector('[data-p="'+p+'"]');if(r){r.scrollIntoView({block:'nearest',behavior:REDUCED?'auto':'smooth'});r.style.background='rgba(255,176,32,.14)';setTimeout(()=>r.style.background='',900);}else toast('info','素数 '+p+' 未显示，增大「表内显示行数」');};
+    chips.appendChild(b);
+  });
+  if(S.primes.length>12){const s=document.createElement('span');s.style.cssText='font:600 10px var(--mono);color:var(--faint);align-self:center';s.textContent='+'+(S.primes.length-12);chips.appendChild(s);}
+  $('mp-val').textContent=S.params.mp+' · '+S.params.mp+'-限';
+}
+function readRows(){
+  document.querySelectorAll('#prime-rows .prow').forEach((row,i)=>{
+    const p=+row.dataset.p;
+    const x=parseInt(row.querySelector('.vx').value,10),y=parseInt(row.querySelector('.vy').value,10);
+    S.vecs[p]=[Number.isFinite(x)?clamp(x,-99,99):0,Number.isFinite(y)?clamp(y,-99,99):0];
+    if(S.wMan.has(p)){
+      const raw=row.querySelector('.win').value.trim();
+      let v;try{v=evalW(raw,p,i+1);}catch(e){v=S.w[p];}
+      S.w[p]=Number.isFinite(v)?Math.max(0,v):(S.w[p]||0);
+    }
+  });
+  S.primes.forEach((p,i)=>{
+    if(S.vecs[p]===undefined)S.vecs[p]=defVec(p);
+    if(!S.wMan.has(p))S.w[p]=computeW(p,i+1);
+    else if(S.w[p]===undefined)S.w[p]=1;
+  });
+  $('w-sum').textContent='Σw='+trimNum(S.primes.reduce((a,p)=>a+(S.w[p]||0),0),3);
+}
+function refreshWeights(){
+  S.primes.forEach((p,i)=>{if(!S.wMan.has(p))S.w[p]=computeW(p,i+1);});
+  document.querySelectorAll('#prime-rows .prow').forEach(row=>{
+    const p=+row.dataset.p,inp=row.querySelector('.win');
+    if(!S.wMan.has(p)){inp.value=trimNum(S.w[p],4);inp.classList.remove('man');}
+    inp.classList.toggle('mute',(S.w[p]||0)===0);
+  });
+  $('w-sum').textContent='Σw='+trimNum(S.primes.reduce((a,p)=>a+(S.w[p]||0),0),3);
+}
+/* ===================== 计算管线 ===================== */
+function readInt(id,label){
+  const el=$(id),s=el.value.trim();
+  if(!/^[+-]?\d+$/.test(s)){const st=el.closest('.step');if(st)st.classList.add('invalid');throw new Error(label+' 需为整数');}
+  const st=el.closest('.step');if(st)st.classList.remove('invalid');
+  return +s;
+}
+function validate(){
+  document.querySelectorAll('.tin.invalid,.step.invalid').forEach(e=>e.classList.remove('invalid'));
+  const errs=[],kw={};
+  const tf=(id,l)=>{try{return parseFrac($(id).value);}catch(e){$(id).classList.add('invalid');errs.push(l+'：'+e.message);return null;}};
+  const ti=(id,l)=>{try{return readInt(id,l);}catch(e){errs.push(e.message);return null;}};
+  kw.min=tf('in-min','(p/q) min');kw.max=tf('in-max','(p/q) max');
+  kw.pmin=ti('in-pmin','p min');kw.pmax=ti('in-pmax','p max');
+  kw.qmin=ti('in-qmin','q min');kw.qmax=ti('in-qmax','q max');
+  kw.mp=ti('in-mp','max_prime');
+  const r=tf('in-r','中心分数 r');
+  if(kw.min&&kw.max&&cmpF(kw.min,kw.max)>0)errs.push('数值最小值大于最大值');
+  if(kw.pmin!==null&&kw.pmax!==null&&kw.pmin>kw.pmax)errs.push('p 最小/最大写反了');
+  if(kw.qmin!==null&&kw.qmax!==null&&kw.qmin>kw.qmax)errs.push('q 最小/最大写反了');
+  if(kw.qmin!==null&&kw.qmin<0)errs.push('分母不能为负');
+  if(kw.mp!==null&&kw.mp<2)errs.push('max_prime 至少为 2');
+  if(errs.length){fatal(errs[0]);return null;}
+  $('err-banner').classList.remove('show');
+  return{kw,r};
+}
+function collect(){
+  const v=validate();if(!v)return false;
+  const mpChanged=v.kw.mp!==S.params.mp;
+  S.params=Object.assign(S.params,v.kw);S.r=v.r;
+  S.params.dup=$('sw-dup').checked;S.params.frac=$('sw-frac').checked;
+  if(mpChanged){S.primes=sieve(S.params.mp);S.wMan.clear();buildRows();}
+  readRows();
+  const kw=S.params,primes=S.primes;
+  const pc=smooth(Math.max(0,kw.pmin),kw.pmax,primes);
+  const qc=smooth(Math.max(0,kw.qmin),kw.qmax,primes).filter(q=>q!==0);
+  const combos=pc.length*qc.length;
+  $('scale-info').innerHTML='候选组合 <b>'+grp(combos)+'</b>（p 候选 '+grp(pc.length)+' × q 候选 '+grp(qc.length)+'）'
+    +(combos>3e6?' <span class="warn">规模过大，已截断枚举，请缩小范围</span>':'')
+    +'<br>素数维度 N = <em>'+primes.length+'</em>　筛选后分数 <b id="si-f">—</b>';
+  if(combos>3e6)toast('warn','候选组合超过 300 万，已截断');
+  const seen=new Set(),out=[];
+  let cnt=0;
+  outer:for(let a=0;a<pc.length;a++){
+    for(let b=0;b<qc.length;b++){
+      if(++cnt>3e6)break outer;
+      const f=F(pc[a],qc[b]);
+      if(cmpF(f,kw.min)<0||cmpF(f,kw.max)>0)continue;
+      const k=f.n+'/'+f.d;
+      if(!kw.dup){if(seen.has(k))continue;seen.add(k);}
+      const e=monzoDiff(f,primes);
+      let D=0;for(let i=0;i<primes.length;i++)D+=(S.w[primes[i]]||0)*Math.abs(e[i]);
+      out.push({f,e,D,c:cents(f)});
+    }
+  }
+  S.base=out;
+  buildHist();
+  return true;
+}
+function applyDist(){
+  const d=S.dist;
+  S.results=d.on?S.base.filter(x=>x.D>=d.min-1e-9&&x.D<=d.max+1e-9):S.base.slice();
+  S.results.sort(SORTS[S.sort]||SORTS['q 升序']);
+  const sf=$('si-f');if(sf)sf.textContent=grp(S.results.length);
+}
+function place(){
+  const grid=new Map(),conf=new Map(),meta=[];
+  grid.set('0,0',{f:S.r,x:0,y:0,i:-1,center:true});
+  S.results.forEach((it,i)=>{
+    let x=0,y=0;
+    S.primes.forEach((p,j)=>{const v=S.vecs[p]||[0,0];x+=it.e[j]*v[0];y+=it.e[j]*v[1];});
+    const k=x+','+y;
+    if(grid.has(k)){meta.push({x,y,k,ok:false});if(!conf.has(k))conf.set(k,[]);conf.get(k).push({f:it.f,i});}
+    else{grid.set(k,{f:it.f,x,y,i,D:it.D});meta.push({x,y,k,ok:true});}
+  });
+  let a=0,b=0,c=0,d=0;
+  for(const g of grid.values()){a=Math.min(a,g.x);b=Math.max(b,g.x);c=Math.min(c,g.y);d=Math.max(d,g.y);}
+  S.grid=grid;S.conflicts=conf;S.meta=meta;S.bounds={minx:a,maxx:b,miny:c,maxy:d};
+  S.results.forEach((it,i)=>{const m=meta[i];
+    it.s=(fmtFrac(it.f)+' '+fmtDec(it.f)+' '+monzoStr(it.e)+' ('+m.x+','+m.y+') '+fmtCents(it.f)+' '+trimNum(it.D,3)).toLowerCase();});
+  let lo=Infinity,hi=-Infinity;
+  for(const it of S.results){if(it.D<lo)lo=it.D;if(it.D>hi)hi=it.D;}
+  S.dRange=S.results.length?[lo,hi]:[0,1];
+  S.appearT=performance.now();
+  if(S.selKey&&!grid.has(S.selKey))S.selKey=null;
+}
+function recompute(opts){
+  opts=opts||{};
+  stopSeq();
+  if(opts.full!==false){if(!collect())return;}
+  else{
+    readRows();
+    S.base.forEach(it=>{let D=0;S.primes.forEach((p,j)=>D+=(S.w[p]||0)*Math.abs(it.e[j]));it.D=D;});
+    buildHist();
+  }
+  applyDist();place();
+  S.cleared=false;S.snapshot=null;
+  updateDisp();renderAll();drawHist();
+  if(!S.fitted||opts.fit){fitView(!S.fitted);S.fitted=true;}
+  const hc=$('hdr-count');hc.textContent=grp(S.results.length)+' 个结果';
+  hc.classList.remove('pop');void hc.offsetWidth;hc.classList.add('pop');
+  markSchStale();searchInfo();
+}
+const recomputeSoon=debounce(()=>recompute(),200);
+const replaceSoon=debounce(()=>{readRows();place();updateDisp();renderAll();markSchStale();},160);
+function updateDisp(){
+  const q=S.search.trim().toLowerCase();
+  S.displayIdx=q?S.results.map((_,i)=>i).filter(i=>S.results[i].s.includes(q)):S.results.map((_,i)=>i);
+}
+function renderAll(){renderStats();renderRows(true);renderText();renderLegend();updateButtons();updateSelChip();renderSch();}
+function renderStats(){
+  const placed=S.grid.size-1,total=S.results.length;
+  $('st-total').textContent=grp(total);$('st-placed').textContent=grp(Math.max(0,placed));$('st-skip').textContent=grp(Math.max(0,total-placed));
+  const b=S.bounds;$('st-range').textContent='x∈['+b.minx+','+b.maxx+'] y∈['+b.miny+','+b.maxy+']';
+  const f=S.search.trim().length>0;
+  $('st-show-wrap').style.display=f?'':'none';
+  if(f)$('st-show').textContent='显示 '+grp(S.displayIdx.length)+'/'+grp(total);
+  $('d-read').textContent=S.dist.on?('['+trimNum(S.dist.min,2)+', '+trimNum(S.dist.max,2)+']'):'未启用';
+}
+function updateButtons(){
+  const has=S.results.length>0;
+  ['btn-copy','btn-csv','btn-xlsx','btn-clear','btn-seq'].forEach(id=>$(id).disabled=!has);
+  $('btn-search').disabled=!has||S.sch.running;
+  $('btn-apply-best').disabled=!S.sch.list.length;
+  $('btn-schcsv').disabled=!S.sch.list.length;
+}
+function renderLegend(){
+  const host=$('legend-items'),m=S.view.color;
+  const li=(c,t)=>'<span class="li"><span class="sw" style="background:'+c+'"></span>'+t+'</span>';
+  if(m==='status')host.innerHTML=li('#ffb020','中心 r')+li('#2a3560','已放入（边框=最大素因数）')+li('#ff4d61','碰撞格');
+  else if(m==='prime')host.innerHTML=S.primes.slice(0,8).map(p=>li(primeColor(p),p)).join('')+li('#8b93b8','无素因数')+li('#ff4d61','碰撞');
+  else if(m==='cents'){
+    let lo=Infinity,hi=-Infinity;
+    for(const it of S.results)if(it.c!==null){if(it.c<lo)lo=it.c;if(it.c>hi)hi=it.c;}
+    if(!isFinite(lo)){lo=0;hi=1200;}
+    host.innerHTML='<span class="li"><span class="gradbar"></span>音分 '+trimNum(lo,0)+'¢ → '+trimNum(hi,0)+'¢</span>'+li('#ff4d61','碰撞');
+  }
+  else host.innerHTML='<span class="li"><span class="gradbar"></span>D '+trimNum(S.dRange[0],2)+' → '+trimNum(S.dRange[1],2)+'</span>'+li('#ff4d61','碰撞');
+}
+function updateSelChip(){
+  const chip=$('sel-chip');
+  if(!S.selKey||!S.grid.has(S.selKey)){chip.classList.remove('show');return;}
+  const g=S.grid.get(S.selKey),it=S.results[g.i];
+  $('sel-txt').textContent='已选 '+fmtFrac(g.f)+' · '+fmtCents(g.f)+'¢ · ('+g.x+','+g.y+')'+(it?' · D='+trimNum(it.D,3):'');
+  chip.classList.add('show');
+}
+/* ===================== 直方图 ===================== */
+function buildHist(){
+  let mx=0;for(const x of S.base)if(x.D>mx)mx=x.D;
+  if(!S.base.length)mx=16;
+  const hi=Math.max(mx,1e-6),nb=44,step=hi/nb;
+  const bins=new Array(nb).fill(0);
+  for(const x of S.base){let k=Math.floor(x.D/step);if(k>=nb)k=nb-1;if(k<0)k=0;bins[k]++;}
+  S.hist={bins,max:hi,step,nb};
+  const r1=$('rng-dmin'),r2=$('rng-dmax');
+  r1.max=r2.max=trimNum(hi,4);r1.step=r2.step=Math.max(hi/400,1e-4);
+  r1.value=clamp(S.dist.min,0,hi);r2.value=clamp(S.dist.max,0,hi);
+  rangeFill(r1);rangeFill(r2);
+  $('dmin-lab').textContent=trimNum(S.dist.min,2);$('dmax-lab').textContent=trimNum(S.dist.max,2);
+  $('in-dmin').value=trimNum(S.dist.min,3);$('in-dmax').value=trimNum(S.dist.max,3);
+}
+function drawHist(){
+  const cv=$('hist'),c=cv.getContext('2d'),r=cv.getBoundingClientRect();
+  if(r.width<10)return;
+  const dpr=Math.min(2,window.devicePixelRatio||1);
+  cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);
+  c.setTransform(dpr,0,0,dpr,0,0);
+  const W=r.width,H=r.height;c.clearRect(0,0,W,H);
+  const h=S.hist;
+  if(!h.bins.length){c.fillStyle='#6b76a3';c.font='11px "Noto Sans SC",sans-serif';c.textAlign='center';c.fillText('无候选',W/2,H/2);return;}
+  let mx=1;for(const v of h.bins)if(v>mx)mx=v;
+  const L=6,R=6,T=8,B=15,bw=(W-L-R)/h.nb;
+  for(let i=0;i<h.nb;i++){
+    const v=h.bins[i];if(!v)continue;
+    const lo=i*h.step,hi=(i+1)*h.step;
+    const inR=!S.dist.on||(hi>S.dist.min-1e-9&&lo<S.dist.max+1e-9);
+    const bh=(H-T-B)*Math.pow(v/mx,.62);
+    const t=i/(h.nb-1);
+    c.fillStyle=inR?'hsl('+(262-222*t)+',82%,60%)':'rgba(107,118,163,.32)';
+    c.fillRect(L+i*bw+.6,H-B-bh,Math.max(1,bw-1.2),bh);
+  }
+  if(S.dist.on){
+    const x1=L+clamp(S.dist.min/h.max,0,1)*(W-L-R),x2=L+clamp(S.dist.max/h.max,0,1)*(W-L-R);
+    c.fillStyle='rgba(56,225,255,.08)';c.fillRect(x1,T,x2-x1,H-T-B);
+    c.strokeStyle='rgba(56,225,255,.75)';c.lineWidth=1.4;
+    c.beginPath();c.moveTo(x1,T);c.lineTo(x1,H-B);c.moveTo(x2,T);c.lineTo(x2,H-B);c.stroke();
+  }
+  c.strokeStyle='rgba(140,165,255,.28)';c.lineWidth=1;
+  c.beginPath();c.moveTo(L,H-B);c.lineTo(W-R,H-B);c.stroke();
+  c.font='9px "IBM Plex Mono",monospace';c.fillStyle='#6b76a3';
+  c.textAlign='left';c.fillText('D=0',L,H-4);
+  c.textAlign='right';c.fillText(trimNum(h.max,2),W-R,H-4);
+  c.textAlign='center';c.fillText('峰值 '+grp(mx),W/2,H-4);
+}
+/* ===================== 结果表 ===================== */
+function fmtPrimary(it){return S.params.frac?fmtFrac(it.f):fmtDec(it.f);}
+function fmtSecondary(it){return S.params.frac?fmtDec(it.f):fmtFrac(it.f);}
+function renderHead(){
+  $('tbl-head').innerHTML='<span>#</span><span>'+(S.params.frac?'p/q':'小数')+'</span><span>'+(S.params.frac?'小数':'p/q')+'</span><span>音分 ¢</span><span>D</span><span>monzo</span><span>格点</span><span>状态</span><span></span>';
+}
+function renderRows(reset){
+  renderHead();
+  const sc=$('tbl-scroll'),body=$('tbl-body'),n=S.displayIdx.length;
+  body.style.height=(n*ROW_H)+'px';
+  const em=$('tbl-empty');
+  if(!n){body.innerHTML='';em.classList.add('show');
+    $('tbl-empty-txt').textContent=S.base.length?'距离限制或搜索过滤后无匹配 — 放宽 D 区间或清除搜索':'暂无结果 — 调整筛选条件';
+    em.querySelector('.ic').innerHTML=ic('grid',34);return;}
+  em.classList.remove('show');
+  if(reset)sc.scrollTop=Math.min(sc.scrollTop,Math.max(0,n*ROW_H-sc.clientHeight+34));
+  const st=Math.max(0,Math.floor((sc.scrollTop-34)/ROW_H)-4);
+  const en=Math.min(n,st+Math.ceil(sc.clientHeight/ROW_H)+9);
+  let h='';
+  for(let pos=st;pos<en;pos++){
+    const i=S.displayIdx[pos],it=S.results[i],m=S.meta[i];
+    const cls='trow'+(m.k===S.selKey?' selected':'')+(S.seq.on&&S.seq.i===pos?' playing':'');
+    h+='<div class="'+cls+'" style="top:'+(pos*ROW_H)+'px" data-i="'+i+'" data-pos="'+pos+'">'
+      +'<span class="c1">'+(i+1)+'</span><span class="c2">'+fmtPrimary(it)+'</span><span>'+fmtSecondary(it)+'</span>'
+      +'<span class="c4">'+fmtCents(it.f)+'</span><span class="c5">'+trimNum(it.D,3)+'</span>'
+      +'<span class="c6">'+monzoStr(it.e)+'</span><span class="c7">('+m.x+','+m.y+')</span>'
+      +'<span>'+(m.ok?'<span class="badge ok">放入</span>':'<span class="badge bad">碰撞</span>')+'</span>'
+      +'<button class="pbtn">'+ic('play',13)+'</button></div>';
+  }
+  body.innerHTML=h;
+}
+function renderText(){
+  $('textview').textContent=S.displayIdx.length?S.displayIdx.map(i=>fmtPrimary(S.results[i])).join(SEPS[S.sep]):'（无结果）';
+}
+/* ===================== 画布 ===================== */
+const cv=$('cv'),ctx=cv.getContext('2d');
+let W=0,H=0,DPR=1;
+const parts=[];for(let i=0;i<40;i++)parts.push({x:Math.random(),y:Math.random(),r:.8+Math.random()*1.7,s:.00012+Math.random()*.00033,c:['#38e1ff','#ffb020','#8f7bff','#ff5c9e'][i%4],a:.06+Math.random()*.1});
+function resizeCanvas(){
+  const r=$('latwrap').getBoundingClientRect();
+  DPR=Math.min(2,window.devicePixelRatio||1);
+  W=Math.max(50,r.width);H=Math.max(50,r.height);
+  cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+new ResizeObserver(resizeCanvas).observe($('latwrap'));
+new ResizeObserver(()=>drawHist()).observe($('hist'));
+window.addEventListener('resize',()=>{resizeCanvas();drawHist();});
+const sx=x=>W/2+(x-S.view.camX)*S.view.cell;
+const sy=y=>H/2-(y-S.view.camY)*S.view.cell;
+function worldAt(px,py){return{x:(px-W/2)/S.view.cell+S.view.camX,y:S.view.camY-(py-H/2)/S.view.cell};}
+function syncCell(){$('rng-cell').value=Math.round(S.view.tCell);rangeFill($('rng-cell'));}
+function fitView(instant){
+  const b=S.bounds,bw=b.maxx-b.minx+1,bh=b.maxy-b.miny+1;
+  const cell=clamp(Math.min((W-90)/bw,(H-90)/bh),10,72);
+  const cx=(b.minx+b.maxx)/2,cy=(b.miny+b.maxy)/2;
+  S.view.tCell=cell;S.view.tCamX=cx;S.view.tCamY=cy;
+  if(instant){S.view.cell=cell;S.view.camX=cx;S.view.camY=cy;}
+  syncCell();
+}
+function panTo(x,y){S.view.tCamX=x;S.view.tCamY=y;}
+function zoomAt(px,py,f){
+  const w=worldAt(px,py),nc=clamp(S.view.cell*f,6,130);
+  S.view.cell=S.view.tCell=nc;
+  S.view.camX=w.x-(px-W/2)/nc;S.view.camY=w.y+(py-H/2)/nc;
+  S.view.tCamX=S.view.camX;S.view.tCamY=S.view.camY;syncCell();hideTip();
+}
+function maxPrimeOf(e){let mp=0;S.primes.forEach((p,i)=>{if(e[i])mp=p;});return mp;}
+function heat(t){t=clamp(t,0,1);return 'hsl('+(262-222*t)+',82%,'+(58+t*4)+'%)';}
+function cellFill(g){
+  if(g.center)return{fill:'#ffb020',text:'#241503',stroke:'#ffd76e'};
+  const k=g.x+','+g.y;
+  if(S.conflicts.has(k))return{fill:'#ff4d61',text:'#2a070c',stroke:'#ff8b98'};
+  const it=S.results[g.i],m=S.view.color;
+  if(m==='prime'){const mp=it?maxPrimeOf(it.e):0;return{fill:mp?primeColor(mp):'#8b93b8',text:'#0e1226',stroke:'rgba(255,255,255,.35)'};}
+  if(m==='cents'&&it&&it.c!==null){
+    let lo=Infinity,hi=-Infinity;
+    for(const x of S.results)if(x.c!==null){if(x.c<lo)lo=x.c;if(x.c>hi)hi=x.c;}
+    return{fill:heat(hi>lo?(it.c-lo)/(hi-lo):.5),text:'#0e1226',stroke:'rgba(255,255,255,.3)'};
+  }
+  if(m==='dist'&&it){const a=S.dRange[0],b=S.dRange[1];return{fill:heat(b>a?(it.D-a)/(b-a):.5),text:'#0e1226',stroke:'rgba(255,255,255,.3)'};}
+  const mp=it?maxPrimeOf(it.e):0;
+  return{fill:'#252f58',text:'#dfe6ff',stroke:mp?primeColor(mp):'#8b93b8'};
+}
+const eob=t=>{const c=1.70158;return 1+(c+1)*Math.pow(t-1,3)+c*Math.pow(t-1,2);};
+function draw(now){
+  ctx.clearRect(0,0,W,H);
+  const v=S.view,cell=v.cell;
+  if(v.fx&&!REDUCED){for(const p of parts){p.y-=p.s;if(p.y<-.02)p.y=1.02;ctx.globalAlpha=p.a;ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x*W,p.y*H,p.r,0,7);ctx.fill();}ctx.globalAlpha=1;}
+  const w0=worldAt(0,H),w1=worldAt(W,0);
+  if(v.grid){
+    let step=cell<12?4:cell<20?2:1;
+    while(((w1.x-w0.x)/step)*((w1.y-w0.y)/step)>7000)step*=2;
+    ctx.fillStyle='rgba(140,160,255,.17)';
+    for(let x=Math.ceil(w0.x/step)*step;x<=w1.x;x+=step)
+      for(let y=Math.ceil(w0.y/step)*step;y<=w1.y;y+=step){ctx.beginPath();ctx.arc(sx(x),sy(y),1.1,0,7);ctx.fill();}
+  }
+  if(v.axes){
+    ctx.strokeStyle='rgba(140,165,255,.35)';ctx.lineWidth=1;
+    const ax=sx(0),ay=sy(0);
+    ctx.beginPath();ctx.moveTo(ax,0);ctx.lineTo(ax,H);ctx.moveTo(0,ay);ctx.lineTo(W,ay);ctx.stroke();
+    if(cell>=22){
+      ctx.font='10px "IBM Plex Mono",monospace';ctx.fillStyle='rgba(154,165,207,.7)';
+      const tk=Math.max(1,Math.round(60/cell));
+      ctx.textAlign='center';
+      for(let x=Math.ceil(w0.x/tk)*tk;x<=w1.x;x+=tk){if(!x)continue;ctx.fillText(x,sx(x),clamp(ay+13,12,H-5));}
+      ctx.textAlign='right';
+      for(let y=Math.ceil(w0.y/tk)*tk;y<=w1.y;y+=tk){if(!y)continue;ctx.fillText(y,clamp(ax-6,24,W-6),sy(y)+3);}
+      ctx.textAlign='left';ctx.fillStyle='rgba(255,176,32,.75)';ctx.font='600 11px "IBM Plex Mono",monospace';
+      ctx.fillText('x',W-14,clamp(ay-7,12,H-8));ctx.fillText('y',clamp(ax+7,6,W-16),14);
+    }
+  }
+  let center=null;
+  for(const g of S.grid.values()){if(g.center){center=g;continue;}drawCell(g,now);}
+  if(center)drawCell(center,now);
+  if(S.seq.on&&S.seq.key&&S.grid.has(S.seq.key)){
+    const g=S.grid.get(S.seq.key),ph=(now%900)/900;
+    ctx.strokeStyle='rgba(255,176,32,'+(.85*(1-ph))+')';ctx.lineWidth=2.5;
+    ctx.beginPath();ctx.arc(sx(g.x),sy(g.y),cell*(.5+ph*.75),0,7);ctx.stroke();
+  }
+  if(!S.results.length){
+    ctx.fillStyle='rgba(154,165,207,.75)';ctx.font='13px "Noto Sans SC",sans-serif';ctx.textAlign='center';
+    ctx.fillText(S.cleared?'已清空 — 可撤销，或重新计算':'无结果 — 调整筛选或放宽 D 区间',W/2,H/2+cell*1.4);ctx.textAlign='left';
+  }
+}
+function drawCell(g,now){
+  const cell=S.view.cell,k=g.x+','+g.y,px=sx(g.x),py=sy(g.y);
+  if(px<-cell||px>W+cell||py<-cell||py>H+cell)return;
+  let sc=1;
+  if(!REDUCED&&g.i>=0){const t=(now-S.appearT-Math.min(g.i,400)*1.1)/280;if(t<1)sc=t<=0?0:eob(clamp(t,0,1));}
+  const hov=k===S.hoverKey,sel=k===S.selKey;
+  if(hov)sc*=1.07;
+  const s=cell*.84*sc;if(s<1)return;
+  const cf=cellFill(g),r=Math.max(2,cell*.17);
+  ctx.save();
+  if(g.center){ctx.shadowColor='rgba(255,176,32,.8)';ctx.shadowBlur=20;}
+  else if(S.conflicts.has(k)){ctx.shadowColor='rgba(255,77,97,.55)';ctx.shadowBlur=12;}
+  else if(hov||sel){ctx.shadowColor='rgba(56,225,255,.5)';ctx.shadowBlur=14;}
+  ctx.fillStyle=cf.fill;ctx.beginPath();ctx.roundRect(px-s/2,py-s/2,s,s,r);ctx.fill();
+  ctx.shadowBlur=0;ctx.lineWidth=g.center?2:1.2;ctx.strokeStyle=cf.stroke;
+  ctx.beginPath();ctx.roundRect(px-s/2,py-s/2,s,s,r);ctx.stroke();
+  if(S.view.labels&&cell>=26&&sc>.6){
+    ctx.fillStyle=cf.text;ctx.textAlign='center';
+    const f=g.f;
+    if(S.params.frac&&f.d>1&&cell>=50){
+      const fs=clamp(cell*.21,9,16);
+      ctx.font=(g.center?'700 ':'600 ')+fs+'px "IBM Plex Mono",monospace';
+      ctx.fillText(f.n,px,py-cell*.11);ctx.fillRect(px-s*.24,py-1,s*.48,1.4);ctx.fillText(f.d,px,py+cell*.26);
+    }else{
+      const txt=S.params.frac?fmtFrac(f):fmtDec(f,3),fs=clamp(cell*(txt.length>6?.17:.24),8,15);
+      ctx.font=(g.center?'700 ':'600 ')+fs+'px "IBM Plex Mono",monospace';
+      ctx.fillText(txt,px,py+fs*.35);
+    }
+    ctx.textAlign='left';
+  }
+  const col=S.conflicts.get(k);
+  if(col&&cell>=20){
+    const bx=px+s/2-2,by=py-s/2+2;
+    ctx.fillStyle='#2a070c';ctx.beginPath();ctx.arc(bx,by,Math.max(7,cell*.14),0,7);ctx.fill();
+    ctx.fillStyle='#ffd7dc';ctx.font='700 '+Math.max(8,cell*.13)+'px "IBM Plex Mono",monospace';ctx.textAlign='center';
+    ctx.fillText('×'+(col.length+1),bx,by+3);ctx.textAlign='left';
+  }
+  if(sel){const pr=cell*(.56+.03*Math.sin(now/300));ctx.strokeStyle='#38e1ff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(px,py,pr,0,7);ctx.stroke();}
+  else if(hov){ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(px,py,cell*.56,0,7);ctx.stroke();}
+  ctx.restore();
+}
+let velX=0,velY=0;
+function tick(now){
+  const v=S.view;
+  v.cell+=(v.tCell-v.cell)*.18;v.camX+=(v.tCamX-v.camX)*.16;v.camY+=(v.tCamY-v.camY)*.16;
+  if(Math.abs(v.cell-v.tCell)<.01)v.cell=v.tCell;
+  if(Math.abs(velX)>.05||Math.abs(velY)>.05){v.camX-=velX/v.cell;v.camY+=velY/v.cell;v.tCamX=v.camX;v.tCamY=v.camY;velX*=.9;velY*=.9;}
+  draw(now);requestAnimationFrame(tick);
+}
+const pointers=new Map();let drag=null,pinch=null;
+cv.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='mouse'&&e.button!==0)return;
+  ensureAC();cv.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});velX=velY=0;hideTip();
+  if(pointers.size===2){
+    const ps=[...pointers.values()],r=cv.getBoundingClientRect();
+    const mid={x:(ps[0].x+ps[1].x)/2-r.left,y:(ps[0].y+ps[1].y)/2-r.top};
+    pinch={d0:Math.hypot(ps[0].x-ps[1].x,ps[0].y-ps[1].y),cell0:S.view.cell,w0:worldAt(mid.x,mid.y)};drag=null;
+  }else{drag={x:e.clientX,y:e.clientY,moved:false,lt:performance.now()};cv.style.cursor='grabbing';}
+});
+cv.addEventListener('pointermove',e=>{
+  const r=cv.getBoundingClientRect();
+  if(pointers.has(e.pointerId))pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch&&pointers.size===2){
+    const ps=[...pointers.values()],d=Math.hypot(ps[0].x-ps[1].x,ps[0].y-ps[1].y);
+    const mid={x:(ps[0].x+ps[1].x)/2-r.left,y:(ps[0].y+ps[1].y)/2-r.top};
+    const nc=clamp(pinch.cell0*d/pinch.d0,6,130);
+    S.view.cell=S.view.tCell=nc;
+    S.view.camX=pinch.w0.x-(mid.x-W/2)/nc;S.view.camY=pinch.w0.y+(mid.y-H/2)/nc;
+    S.view.tCamX=S.view.camX;S.view.tCamY=S.view.camY;syncCell();return;
+  }
+  if(drag&&pointers.has(e.pointerId)){
+    const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+    if(Math.abs(dx)+Math.abs(dy)>4)drag.moved=true;
+    if(drag.moved){
+      S.view.camX-=dx/S.view.cell;S.view.camY+=dy/S.view.cell;
+      S.view.tCamX=S.view.camX;S.view.tCamY=S.view.camY;
+      const t=performance.now(),dt=Math.max(1,t-drag.lt);
+      velX=dx/dt*14;velY=dy/dt*14;drag.x=e.clientX;drag.y=e.clientY;drag.lt=t;
+    }
+    return;
+  }
+  const w=worldAt(e.clientX-r.left,e.clientY-r.top);
+  const k=Math.round(w.x)+','+Math.round(w.y);
+  const hit=S.grid.has(k)&&Math.abs(w.x-Math.round(w.x))<.46&&Math.abs(w.y-Math.round(w.y))<.46;
+  if(hit){S.hoverKey=k;cv.style.cursor='pointer';showTip(k,e.clientX,e.clientY);}
+  else{S.hoverKey=null;cv.style.cursor='grab';hideTip();}
+});
+function endPointer(e){
+  const d=drag;pointers.delete(e.pointerId);
+  if(pointers.size<2)pinch=null;
+  if(d&&!d.moved){
+    const r=cv.getBoundingClientRect(),w=worldAt(e.clientX-r.left,e.clientY-r.top);
+    const k=Math.round(w.x)+','+Math.round(w.y);
+    if(S.grid.has(k)&&Math.abs(w.x-Math.round(w.x))<.46&&Math.abs(w.y-Math.round(w.y))<.46){
+      S.selKey=k;playRatio(S.grid.get(k).f);updateSelChip();renderRows();
+      if(e.pointerType==='touch'){showTip(k,e.clientX,e.clientY);setTimeout(hideTip,1800);}
+    }else{S.selKey=null;updateSelChip();renderRows();}
+  }
+  if(!pointers.size){drag=null;cv.style.cursor='grab';}
+}
+cv.addEventListener('pointerup',endPointer);
+cv.addEventListener('pointercancel',endPointer);
+cv.addEventListener('pointerleave',()=>{if(!drag){S.hoverKey=null;hideTip();}});
+cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect();zoomAt(e.clientX-r.left,e.clientY-r.top,Math.pow(1.0016,-e.deltaY));},{passive:false});
+cv.addEventListener('dblclick',()=>fitView(false));
+function showTip(k,cx,cy){
+  const g=S.grid.get(k);if(!g)return;
+  const tip=$('tip'),col=S.conflicts.get(k),it=S.results[g.i];
+  let h='<div class="tf">'+fmtFrac(g.f)+(g.center?' <span style="font-size:10px;color:var(--faint)">中心 r</span>':'')+'</div>';
+  h+='<div class="tr2"><span>小数</span><b>'+fmtDec(g.f,8)+'</b></div>';
+  h+='<div class="tr2"><span>音分</span><b>'+fmtCents(g.f)+' ¢</b></div>';
+  if(it){h+='<div class="tr2"><span>monzo</span><b style="color:var(--cyan)">'+monzoStr(it.e)+'</b></div>';
+    h+='<div class="tr2"><span>加权距离 D</span><b style="color:var(--lime)">'+trimNum(it.D,4)+'</b></div>';}
+  h+='<div class="tr2"><span>格点</span><b style="color:var(--violet)">('+g.x+', '+g.y+')</b></div>';
+  if(col)h+='<div class="col">碰撞 ×'+col.length+'：'+col.slice(0,6).map(c=>fmtFrac(c.f)).join('、')+(col.length>6?' …':'')+'</div>';
+  h+='<div class="hint2">点击试听 · 双击适配视图</div>';
+  tip.innerHTML=h;tip.classList.add('show');
+  tip.style.left=clamp(cx+16,8,window.innerWidth-tip.offsetWidth-8)+'px';
+  tip.style.top=clamp(cy+14,8,window.innerHeight-tip.offsetHeight-8)+'px';
+}
+function hideTip(){$('tip').classList.remove('show');}
+/* ===================== 序列 ===================== */
+function seqLabel(){
+  $('btn-seq').innerHTML=S.seq.on?ic('stop',15)+' 停止 · '+(S.seq.i+1)+' / '+S.displayIdx.length
+    :ic('play',15)+' 播放序列（'+grp(S.displayIdx.length)+' 音）';
+}
+function startSeq(){
+  if(!S.displayIdx.length){toast('info','先计算一些结果');return;}
+  ensureAC();S.seq.on=true;S.seq.i=0;seqStep();
+}
+function seqStep(){
+  if(!S.seq.on)return;
+  if(S.seq.i>=S.displayIdx.length){stopSeq();toast('ok','序列播放完成 ♪');return;}
+  const pos=S.seq.i,i=S.displayIdx[pos],it=S.results[i],m=S.meta[i];
+  playRatio(it.f,Math.min(1.15,S.audio.step*2.4/1000));
+  S.seq.key=m.ok?m.k:null;
+  if(m.ok){const px=sx(m.x),py=sy(m.y);if(px<W*.1||px>W*.9||py<H*.1||py>H*.9)panTo(m.x,m.y);}
+  if(S.mode==='table')scrollToPos(pos);
+  renderRows();seqLabel();S.seq.i++;
+  S.seq.timer=setTimeout(seqStep,S.audio.step);
+}
+function stopSeq(){
+  if(!S.seq.on){seqLabel();return;}
+  clearTimeout(S.seq.timer);S.seq.on=false;S.seq.i=0;S.seq.key=null;seqLabel();renderRows();
+}
+function scrollToPos(pos){
+  const sc=$('tbl-scroll');
+  sc.scrollTop=clamp(pos*ROW_H-sc.clientHeight/2+34,0,Math.max(0,S.displayIdx.length*ROW_H-sc.clientHeight+34));
+}
+/* ===================== 方案搜索 ===================== */
+function renderCrit(){
+  const host=$('crit-rows');host.innerHTML='';
+  S.crit.forEach((c,i)=>{
+    const row=document.createElement('div');
+    row.className='critrow'+(c.on?'':' off');row.draggable=true;row.dataset.id=c.id;
+    row.innerHTML='<span class="grip">'+ic('grip',14)+'</span>'
+      +'<span class="nm"><span class="l1"><span class="idx">'+(i+1)+'</span> '+esc(c.label)+'</span><span class="l2">'+esc(c.sub)+'</span></span>'
+      +'<button class="tg'+(c.on?' on':'')+'">'+(c.on?'ON':'OFF')+'</button>'
+      +'<button class="dirbtn">'+(c.dir>0?'↑':'↓')+'</button>';
+    row.querySelector('.tg').onclick=e=>{e.stopPropagation();c.on=!c.on;renderCrit();resortSch();};
+    row.querySelector('.dirbtn').onclick=e=>{e.stopPropagation();c.dir=-c.dir;renderCrit();resortSch();};
+    row.addEventListener('dragstart',e=>{row.classList.add('dragging');e.dataTransfer.setData('text/plain',c.id);});
+    row.addEventListener('dragend',()=>{row.classList.remove('dragging');document.querySelectorAll('.critrow.over').forEach(r=>r.classList.remove('over'));});
+    row.addEventListener('dragover',e=>{e.preventDefault();row.classList.add('over');});
+    row.addEventListener('dragleave',()=>row.classList.remove('over'));
+    row.addEventListener('drop',e=>{
+      e.preventDefault();row.classList.remove('over');
+      const id=e.dataTransfer.getData('text/plain');if(!id||id===c.id)return;
+      const f=S.crit.findIndex(x=>x.id===id),t=S.crit.findIndex(x=>x.id===c.id);
+      if(f<0||t<0)return;const m=S.crit.splice(f,1)[0];S.crit.splice(t,0,m);
+      renderCrit();resortSch();toast('info','准则优先级已更新');
+    });
+    host.appendChild(row);
+  });
+}
+function relOfSch(s){
+  if(s._rel!==undefined&&s._relV===relVer)return s._rel;
+  const idx=[];for(let i=0;i<s.cols.length;i++)if(s.cols[i][0]||s.cols[i][1])idx.push(i);
+  let ans=Infinity,alpha=null;
+  if(idx.length>=3){
+    const V=idx.map(i=>({x:s.cols[i][0],y:s.cols[i][1]})),w=idx.map(i=>S.w[S.primes[i]]||0);
+    const cr=(u,v)=>u.x*v.y-u.y*v.x;
+    let ub=Infinity,ua=null;
+    for(let i=0;i<V.length;i++)for(let j=i+1;j<V.length;j++)for(let l=j+1;l<V.length;l++){
+      const c0=cr(V[j],V[l]),c1=cr(V[l],V[i]),c2=cr(V[i],V[j]);
+      if(!c0&&!c1&&!c2)continue;
+      const g=gcd(gcd(c0,c1),c2)||1,a0=c0/g,a1=c1/g,a2=c2/g;
+      const cost=w[i]*Math.abs(a0)+w[j]*Math.abs(a1)+w[l]*Math.abs(a2);
+      if(cost<ub-1e-12){ub=cost;const A=new Array(V.length).fill(0);A[i]=a0;A[j]=a1;A[l]=a2;ua=A;}
+    }
+    if(idx.length===3){ans=ub;alpha=ua;}
+    else{
+      let wmin=Infinity;for(const x of w)wmin=Math.min(wmin,x||1e-9);
+      const cap=Math.max(0,Math.min(10,Math.floor(ub/wmin+1e-9)));
+      const k=V.length,mx=new Array(k+1).fill(0),my=new Array(k+1).fill(0),wm=new Array(k+1).fill(Infinity);
+      for(let i=k-1;i>=0;i--){mx[i]=Math.max(mx[i+1],Math.abs(V[i].x));my[i]=Math.max(my[i+1],Math.abs(V[i].y));wm[i]=Math.min(wm[i+1],w[i]||1e-9);}
+      let best=null,bc=ub-1e-12,nodes=0,capped=false;const cur=new Array(k).fill(0);
+      const rec=(i,cost,l1,px,py,used)=>{
+        if(capped)return;
+        if(nodes++>REL_NODES){capped=true;return;}
+        if(cost>=bc-1e-12)return;
+        if(i===k){if(used&&px===0&&py===0){best=cur.slice();bc=cost;}return;}
+        const rem=Math.min(cap-l1,Math.floor((bc-cost)/wm[i]+1e-9));
+        if(rem<0)return;
+        if(Math.abs(px)>rem*mx[i]||Math.abs(py)>rem*my[i])return;
+        for(let a=-rem;a<=rem;a++){cur[i]=a;rec(i+1,cost+(w[i]||0)*Math.abs(a),l1+Math.abs(a),px+a*V[i].x,py+a*V[i].y,used||a!==0);if(capped)break;}
+        cur[i]=0;
+      };
+      rec(0,0,0,0,0,false);
+      if(best){ans=bc;alpha=best;}else{ans=ub;alpha=ua;}
+    }
+    if(alpha){const full=new Array(s.cols.length).fill(0);idx.forEach((pi,i)=>full[pi]=alpha[i]);alpha=full;}
+  }
+  s._rel=ans;s._alpha=alpha;s._relV=relVer;return ans;
+}
+function schVal(s,id){
+  if(id==='inv')return s.inv;
+  if(id==='max')return s.mx;
+  if(id==='l1')return s.l1;
+  if(id==='col')return s.col;
+  if(id==='span')return s.span;
+  return relOfSch(s);
+}
+function cmpSch(a,b){
+  for(let i=0;i<S.crit.length;i++){
+    const c=S.crit[i];if(!c.on)continue;
+    const x=schVal(a,c.id),y=schVal(b,c.id);
+    if(x!==y)return(x<y?-1:1)*c.dir;
+  }
+  return a.key<b.key?-1:a.key>b.key?1:0;
+}
+function markSchStale(){if(S.sch.list.length)$('btn-search').classList.add('stale');}
+function readSearchParams(){
+  const g=id=>{const v=parseInt($(id).value,10);return Number.isFinite(v)?v:0;};
+  const xmin=g('in-xmin'),xmax=g('in-xmax'),ymin=g('in-ymin'),ymax=g('in-ymax');
+  if(xmin>xmax||ymin>ymax){toast('err','搜索范围 min > max');return null;}
+  return{xmin,xmax,ymin,ymax,topk:Math.max(1,g('in-topk')),sample:Math.max(0,g('in-sample')),
+    lock2:$('sw-lock2').checked,nonpar:$('sw-nonpar').checked,nozero:$('sw-nozero').checked,
+    rank2:$('sw-rank2').checked,sym:$('sw-sym').checked};
+}
+function searchInfo(){
+  const p=readSearchParams();if(!p)return;
+  const free=S.primes.filter(q=>!(S.locks.has(q)||(p.lock2&&q===2)));
+  const hasZero=p.xmin<=0&&p.xmax>=0&&p.ymin<=0&&p.ymax>=0;
+  const opts=(p.xmax-p.xmin+1)*(p.ymax-p.ymin+1)-(p.nozero&&hasZero?1:0);
+  const total=Math.pow(Math.max(0,opts),free.length);
+  const work=total*S.results.length;
+  $('search-info').innerHTML='自由列 <b>'+free.length+'</b> / N='+S.primes.length+'　每列取值 <b>'+opts+'</b><br>'
+    +'组合上界 <em>'+(total>1e12?total.toExponential(2):grp(total))+'</em>　当前分数 F=<b>'+grp(S.results.length)+'</b>'
+    +(work>8e7?'<br><span class="warn">工作量约 '+work.toExponential(1)+' 次：建议减小半径、锁定更多素数或设采样上限</span>':'');
+}
+function* schGen(p){
+  readRows();
+  const primes=S.primes,N=primes.length,F=S.results.length;
+  const lockIdx=[],freeIdx=[];
+  primes.forEach((q,i)=>{if(S.locks.has(q)||(p.lock2&&q===2))lockIdx.push(i);else freeIdx.push(i);});
+  const nF=freeIdx.length;
+  const cols=new Array(N);
+  lockIdx.forEach(i=>{cols[i]=(p.lock2&&primes[i]===2)?[0,0]:(S.vecs[primes[i]]||[0,0]).slice();});
+  const opts=[];
+  for(let x=p.xmin;x<=p.xmax;x++)for(let y=p.ymin;y<=p.ymax;y++){
+    if(p.nozero&&x===0&&y===0)continue;
+    opts.push([x,y]);
+  }
+  opts.sort((a,b)=>(Math.abs(a[0])+Math.abs(a[1]))-(Math.abs(b[0])+Math.abs(b[1]))||Math.abs(a[0])-Math.abs(b[0])||a[0]-b[0]||a[1]-b[1]);
+  const nO=opts.length;
+  const total=Math.pow(nO,nF);
+  S.sch.total=p.sample>0?Math.min(p.sample,total):total;
+  S.sch.done=0;S.sch.pruned=0;S.sch.rootsDone=0;S.sch.rootsTotal=Math.max(1,nO);
+  if(!nF||!nO){S.sch.list=[];return [];}
+  const ef=new Int32Array(F*nF),bx=new Int32Array(F),by=new Int32Array(F);
+  let absSum=0,baseMax=0;
+  for(let f=0;f<F;f++){
+    const e=S.results[f].e;let px=0,py=0,s=0;
+    for(let k=0;k<lockIdx.length;k++){const i=lockIdx[k];px+=e[i]*cols[i][0];py+=e[i]*cols[i][1];}
+    bx[f]=px;by[f]=py;baseMax=Math.max(baseMax,Math.abs(px),Math.abs(py));
+    for(let j=0;j<nF;j++){const v=e[freeIdx[j]];ef[f*nF+j]=v;s+=Math.abs(v);}
+    if(s>absSum)absSum=s;
+  }
+  const optMax=Math.max(Math.abs(p.xmin),Math.abs(p.xmax),Math.abs(p.ymin),Math.abs(p.ymax));
+  const bound=baseMax+absSum*optMax,side=2*bound+1;
+  const useGrid=side<=1200;
+  const stamp=useGrid?new Int32Array(side*side):null;
+  const centerKey=bound*side+bound;
+  let gen=0;
+  const px=new Int32Array(F),py=new Int32Array(F);
+  px.set(bx);py.set(by);
+  const top=[];const K=p.topk;
+  S.sch.topRef=top;
+  const keep=s=>{
+    if(top.length<K){top.push(s);top.sort(cmpSch);return;}
+    if(cmpSch(s,top[top.length-1])<0){top.pop();top.push(s);top.sort(cmpSch);}
+  };
+  const chosen=[];
+  const yieldEvery=Math.max(8,Math.min(512,Math.floor(40000/Math.max(1,F))));
+  const leaf=()=>{
+    S.sch.done++;
+    let distinct=0,span=0;
+    if(useGrid){
+      gen++;
+      for(let f=0;f<F;f++){
+        const X=px[f],Y=py[f],l1=Math.abs(X)+Math.abs(Y);
+        if(l1>span)span=l1;
+        const k=(X+bound)*side+(Y+bound);
+        if(stamp[k]!==gen){stamp[k]=gen;if(k!==centerKey)distinct++;}
+      }
+    }else{
+      const set=new Set();
+      for(let f=0;f<F;f++){
+        const X=px[f],Y=py[f],l1=Math.abs(X)+Math.abs(Y);
+        if(l1>span)span=l1;
+        const k=X+','+Y;if(!set.has(k)){set.add(k);if(X||Y)distinct++;}
+      }
+    }
+    let inv=0,mx=0,l1=0;
+    const sq=new Array(N);
+    for(let i=0;i<N;i++){
+      const c=cols[i];sq[i]=c[0]*c[0]+c[1]*c[1];
+      const a=Math.max(Math.abs(c[0]),Math.abs(c[1]));if(a>mx)mx=a;
+      const b=Math.abs(c[0])+Math.abs(c[1]);if(b>l1)l1=b;
+    }
+    for(let i=0;i<N;i++)for(let j=i+1;j<N;j++)if(sq[i]>sq[j])inv++;
+    keep({cols:cols.map(c=>[c[0],c[1]]),inv,mx,l1,col:F-distinct,cells:distinct,span,F,
+      key:cols.map(c=>c[0]+','+c[1]).join('|')});
+  };
+  const okAdd=(j,c)=>{
+    if(p.sym&&j===0){if(!(c[0]>0||(c[0]===0&&c[1]>0)||(c[0]===0&&c[1]===0&&!p.nozero)))return false;}
+    if(p.nonpar&&(c[0]||c[1])){
+      for(let i=0;i<chosen.length;i++)if(chosen[i][0]*c[1]-chosen[i][1]*c[0]===0)return false;
+    }
+    return true;
+  };
+  const rank2OK=()=>{
+    for(let a=0;a<chosen.length;a++)for(let b=a+1;b<chosen.length;b++)
+      if(chosen[a][0]*chosen[b][1]-chosen[a][1]*chosen[b][0]!==0)return true;
+    return false;
+  };
+  /* 关键修复：dfs 必须是生成器，递归用 yield* 委托 */
+  function* dfs(j){
+    if(j===nF){
+      if(p.rank2&&!rank2OK()){S.sch.pruned++;return;}
+      leaf();return;
+    }
+    const fi=freeIdx[j];
+    for(let o=0;o<nO;o++){
+      const c=opts[o];
+      if(!okAdd(j,c)){S.sch.pruned++;if(j===0)S.sch.rootsDone=o+1;continue;}
+      cols[fi]=c;
+      const nz=(c[0]||c[1])?1:0;
+      if(nz)chosen.push(c);
+      for(let f=0;f<F;f++){const e=ef[f*nF+j];if(e){px[f]+=e*c[0];py[f]+=e*c[1];}}
+      yield* dfs(j+1);
+      for(let f=0;f<F;f++){const e=ef[f*nF+j];if(e){px[f]-=e*c[0];py[f]-=e*c[1];}}
+      if(nz)chosen.pop();
+      if(j===0)S.sch.rootsDone=o+1;
+      if(S.sch.done%yieldEvery===0)yield;
+    }
+  }
+  if(p.sample>0&&p.sample<total){
+    let x=123456789;const rnd=()=>{x^=x<<13;x>>>=0;x^=x>>17;x^=x<<5;x>>>=0;return x/4294967296;};
+    const seen=new Set();let guard=0;
+    while(S.sch.done<p.sample&&guard++<p.sample*30){
+      const pick=[];
+      for(let j=0;j<nF;j++)pick.push(opts[Math.floor(rnd()*nO)]);
+      chosen.length=0;
+      let ok=true;
+      for(let j=0;j<nF;j++){
+        if(!okAdd(j,pick[j])){ok=false;break;}
+        if(pick[j][0]||pick[j][1])chosen.push(pick[j]);
+      }
+      if(!ok){S.sch.pruned++;continue;}
+      const key=pick.map(c=>c[0]+','+c[1]).join('|');
+      if(seen.has(key))continue;seen.add(key);
+      for(let j=0;j<nF;j++)cols[freeIdx[j]]=pick[j];
+      for(let f=0;f<F;f++){
+        let X=bx[f],Y=by[f];
+        for(let j=0;j<nF;j++){const e=ef[f*nF+j];if(e){X+=e*pick[j][0];Y+=e*pick[j][1];}}
+        px[f]=X;py[f]=Y;
+      }
+      if(p.rank2&&!rank2OK()){S.sch.pruned++;continue;}
+      leaf();
+      S.sch.rootsDone=Math.min(S.sch.rootsTotal,Math.round(S.sch.done/p.sample*S.sch.rootsTotal));
+      if(S.sch.done%yieldEvery===0)yield;
+    }
+  }else{
+    yield* dfs(0);
+  }
+  S.sch.list=top;
+  return top;
+}
+function startSearch(){
+  const p=readSearchParams();if(!p)return;
+  if(!S.results.length){toast('info','先计算出分数集合');return;}
+  stopSearch(true);
+  readRows();
+  const free=S.primes.filter(q=>!(S.locks.has(q)||(p.lock2&&q===2)));
+  if(!free.length){toast('warn','所有素数都被锁定，没有可枚举的自由列');return;}
+  S.sch.list=[];S.sch.topRef=null;S.sch.topk=p.topk;S.sch.partial=false;S.sch.activeKey=null;
+  S.sch.done=0;S.sch.pruned=0;S.sch.rootsDone=0;
+  try{S.sch.gen=schGen(p);}catch(e){fatal('搜索初始化失败：'+e.message);return;}
+  S.sch.running=true;S.sch.t0=performance.now();S.sch.elapsed=0;
+  $('btn-scancel').style.display='';$('btn-abort-top').style.display='';
+  $('sprog').classList.add('show');$('btn-search').disabled=true;
+  $('btn-search').classList.remove('stale');
+  $('hdr-count').textContent='搜索方案中…';$('hdr-count').classList.add('run');
+  $('sp-bar').style.width='0%';$('sp-time').textContent='0.0s';$('sp-pct').textContent='0%';
+  $('sp-rate').textContent='—';$('sp-eta').textContent='—';
+  setMode('sch');
+  S.sch.raf=requestAnimationFrame(stepSearch);
+}
+function paintSearch(){
+  S.sch.elapsed=performance.now()-S.sch.t0;
+  const pct=clamp(S.sch.rootsDone/S.sch.rootsTotal*100,0,100);
+  const rate=S.sch.elapsed>0?S.sch.done/(S.sch.elapsed/1000):0;
+  $('sp-bar').style.width=pct.toFixed(1)+'%';
+  $('sp-time').textContent=fmtTime(S.sch.elapsed);
+  $('sp-pct').textContent=pct.toFixed(pct<10?1:0)+'%';
+  $('sp-rate').textContent=rate>0?grp(Math.round(rate)):'—';
+  $('sp-eta').textContent=(pct>1&&pct<100)?fmtTime(S.sch.elapsed*(100-pct)/pct):'—';
+  $('sp-txt').textContent='已评估 '+grp(S.sch.done)+' 个方案 · 剪枝 '+grp(S.sch.pruned)+' · 保留 '+grp(S.sch.topRef?S.sch.topRef.length:0);
+}
+function stepSearch(){
+  if(!S.sch.running)return;
+  const t0=performance.now();
+  try{
+    let r;
+    do{
+      r=S.sch.gen.next();
+      if(r.done){finishSearch(r.value);return;}
+    }while(performance.now()-t0<14);
+  }catch(e){
+    S.sch.running=false;cancelAnimationFrame(S.sch.raf);
+    $('btn-scancel').style.display='none';$('btn-abort-top').style.display='none';
+    $('btn-search').disabled=false;$('hdr-count').classList.remove('run');
+    $('hdr-count').textContent=grp(S.results.length)+' 个结果';
+    $('sp-txt').textContent='搜索出错：'+e.message;
+    fatal('搜索出错：'+e.message);toast('err','搜索出错：'+e.message);
+    return;
+  }
+  paintSearch();
+  S.sch.raf=requestAnimationFrame(stepSearch);
+}
+function stopSearch(silent){
+  if(!S.sch.running)return;
+  S.sch.running=false;cancelAnimationFrame(S.sch.raf);S.sch.gen=null;
+  $('btn-scancel').style.display='none';$('btn-abort-top').style.display='none';
+  $('btn-search').disabled=false;$('hdr-count').classList.remove('run');
+  $('hdr-count').textContent=grp(S.results.length)+' 个结果';
+  if(!silent){
+    S.sch.partial=true;
+    S.sch.elapsed=performance.now()-S.sch.t0;
+    S.sch.list=(S.sch.topRef||[]).slice();
+    $('sp-eta').textContent='已中断';
+    $('sp-txt').textContent='已中断 · 评估 '+grp(S.sch.done)+' 个 · 用时 '+fmtTime(S.sch.elapsed);
+    resortSch();
+    toast('warn','已中断 · 保留当前最优 '+grp(S.sch.list.length)+' 个方案');
+  }
+}
+function finishSearch(list){
+  S.sch.running=false;cancelAnimationFrame(S.sch.raf);S.sch.gen=null;
+  S.sch.list=list||[];S.sch.elapsed=performance.now()-S.sch.t0;
+  $('btn-scancel').style.display='none';$('btn-abort-top').style.display='none';
+  $('btn-search').disabled=false;$('hdr-count').classList.remove('run');
+  $('hdr-count').textContent=grp(S.results.length)+' 个结果';
+  $('sp-bar').style.width='100%';$('sp-pct').textContent='100%';
+  $('sp-time').textContent=fmtTime(S.sch.elapsed);$('sp-eta').textContent='完成';
+  $('sp-txt').textContent='完成 · 评估 '+grp(S.sch.done)+' 个 · 剪枝 '+grp(S.sch.pruned)+' · 保留前 '+grp(S.sch.list.length);
+  resortSch();
+  if(!S.sch.list.length)toast('warn','没有满足约束的方案 — 放宽约束或扩大范围');
+  else{
+    const b=S.sch.list[0];
+    toast('ok','搜出 '+grp(S.sch.list.length)+' 个方案 · 最佳碰撞 '+b.col+' / F='+b.F+' · 用时 '+fmtTime(S.sch.elapsed));
+  }
+}
+function resortSch(){
+  relVer++;
+  S.sch.list.forEach(s=>{s._rel=undefined;});
+  S.sch.list.sort(cmpSch);
+  renderSch();updateButtons();
+  if($('drawer').classList.contains('show')&&S.sel)buildDrawer(S.sel);
+}
+function schDisp(){
+  const q=S.sch.q.trim().toLowerCase();
+  return S.sch.list.filter(s=>(!S.sch.starOnly||S.sch.star.has(s.key))&&(!q||s.key.toLowerCase().includes(q)));
+}
+function relTxtSch(s){const v=relOfSch(s);return isFinite(v)?trimNum(v,3):'—';}
+function renderSch(){
+  const list=schDisp(),host=$('sch-list'),em=$('sch-empty');
+  $('sch-n').textContent=grp(S.sch.list.length);
+  $('sch-best').textContent=S.sch.list.length?(S.sch.list[0].col+' / '+S.sch.list[0].F):'—';
+  if(!list.length){
+    host.innerHTML='';host.style.display='none';em.classList.add('show');
+    $('sch-empty-txt').textContent=S.sch.list.length?'当前过滤无匹配 — 清除搜索或关闭「仅收藏」':'先在左侧设定范围并点「搜索方案」（快捷键 S）';
+    em.querySelector('.ic').innerHTML=ic('matrix',34);return;
+  }
+  em.classList.remove('show');host.style.display='';
+  let h='';
+  list.slice(0,400).forEach((s,i)=>{
+    const st=S.sch.star.has(s.key);
+    h+='<div class="scard'+(S.sch.activeKey===s.key?' active':'')+'" data-key="'+esc(s.key)+'" style="animation-delay:'+Math.min(i*.02,.4)+'s">'
+      +'<div class="sh"><span class="rk">'+(i+1)+'</span><span class="cols">';
+    s.cols.forEach((c,j)=>{
+      const p=S.primes[j],col=primeColor(p);
+      h+='<span class="cc" style="color:'+col+';border-color:'+col+'55;background:'+col+'12">'+p+':('+c[0]+','+c[1]+')</span>';
+    });
+    h+='</span><button class="starb'+(st?' on':'')+'" data-act="star">'+ic('star',13)+'</button></div>'
+      +'<div class="mt"><span>碰撞 <b class="'+(s.col===0?'good':'bad')+'">'+s.col+'</b>/'+s.F+'</span>'
+      +'<span>占用 <b>'+s.cells+'</b></span><span>逆序 <b>'+s.inv+'</b></span>'
+      +'<span>max|X| <b>'+s.mx+'</b></span><span>max‖v‖₁ <b>'+s.l1+'</b></span>'
+      +'<span>跨度 <b>'+s.span+'</b></span>'
+      +'<span>核 <b style="color:var(--lime)">'+relTxtSch(s)+'</b></span></div></div>';
+  });
+  if(list.length>400)h+='<div style="text-align:center;color:var(--faint);font-size:11.5px;padding:10px 0">仅显示前 400 个，共 '+grp(list.length)+' 个 — 用搜索或收藏收窄</div>';
+  host.innerHTML=h;
+}
+function applyScheme(s,silent){
+  S.undoVec=S.primes.map(p=>[p,(S.vecs[p]||[0,0]).slice()]);
+  S.primes.forEach((p,i)=>{S.vecs[p]=[s.cols[i][0],s.cols[i][1]];});
+  S.sch.activeKey=s.key;
+  buildRows();refreshWeights();
+  place();updateDisp();renderAll();fitView(false);
+  if(!silent)toast('ok','已应用方案 #'+(S.sch.list.indexOf(s)+1)+' · 碰撞 '+s.col,{label:'撤销',fn:undoVec});
+}
+function undoVec(){
+  if(!S.undoVec){toast('info','没有可撤销的应用');return;}
+  S.undoVec.forEach(pair=>{S.vecs[pair[0]]=pair[1];});
+  S.undoVec=null;S.sch.activeKey=null;
+  buildRows();refreshWeights();place();updateDisp();renderAll();
+  toast('ok','已撤销方案应用');
+}
+function openSch(s){S.sel=s;buildDrawer(s);$('drawer').classList.add('show');renderSch();}
+function buildDrawer(s){
+  $('drawer-t').innerHTML='方案 <em>#'+(S.sch.list.indexOf(s)+1)+'</em>';
+  const rel=relOfSch(s);
+  let h='<div class="dsec">'+ic('matrix',13)+'X 矩阵（2×'+s.cols.length+'）</div><table class="dtbl"><tr><th>p</th><th>x</th><th>y</th><th>‖v‖²</th><th>‖v‖₁</th><th>w(p)</th></tr>';
+  s.cols.forEach((c,i)=>{
+    const p=S.primes[i],col=primeColor(p);
+    h+='<tr><td style="color:'+col+';font-weight:700">'+p+'</td><td style="color:var(--ink)">'+c[0]+'</td><td style="color:var(--ink)">'+c[1]+'</td>'
+      +'<td>'+(c[0]*c[0]+c[1]*c[1])+'</td><td>'+(Math.abs(c[0])+Math.abs(c[1]))+'</td><td style="color:var(--lime)">'+trimNum(S.w[p]||0,3)+'</td></tr>';
+  });
+  h+='</table>';
+  h+='<div class="dsec">'+ic('sigma',13)+'准则取值</div><div class="dkv">';
+  S.crit.forEach((c,i)=>{
+    h+='<span style="color:'+(c.on?'var(--dim)':'var(--faint)')+'">'+(i+1)+'. '+esc(c.label)+' '+(c.dir>0?'↑':'↓')+(c.on?'':'（停用）')+'</span><b>'+trimNum(schVal(s,c.id),4)+'</b>';
+  });
+  h+='</div>';
+  h+='<div class="dsec">'+ic('ruler',13)+'落格统计</div><div class="dkv">'
+    +'<span>分数总数 F</span><b>'+s.F+'</b>'
+    +'<span>占用格数（不含中心）</span><b style="color:var(--green)">'+s.cells+'</b>'
+    +'<span>碰撞量</span><b style="color:'+(s.col?'var(--red)':'var(--green)')+'">'+s.col+'</b>'
+    +'<span>覆盖率</span><b>'+trimNum(s.F?s.cells/s.F*100:0,1)+'%</b>'
+    +'<span>格阵跨度</span><b>'+s.span+'</b></div>';
+  if(s._alpha){
+    const terms=s._alpha.map((a,i)=>a===0?null:(a>0?'+':'−')+Math.abs(a)+'·v('+S.primes[i]+')').filter(Boolean).join(' ');
+    h+='<div class="dsec">'+ic('weight',13)+'最小核关系（被抹平的逗号）</div>'
+      +'<div class="relbox">α = ('+s._alpha.join(', ')+')　Σw|α| = '+trimNum(rel,5)
+      +'<br><span class="sm2">'+terms+' = (0,0)</span></div>'
+      +'<div class="dnote">该 monzo 在此布局下落到原点：它就是这套 X 抹掉的逗号。只在非零列上求解；权重取自距离模块。</div>';
+  }else h+='<div class="dnote">非零列少于 3 个，不存在非全零核关系。</div>';
+  $('drawer-b').innerHTML=h;
+  const b=$('drawer-star');b.innerHTML=ic('star',15);b.style.color=S.sch.star.has(s.key)?'var(--amber)':'';
+}
+/* ===================== 导出 ===================== */
+const CRC_T=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);t[n]=c;}return t;})();
+function crc32(u8){let c=0xFFFFFFFF;for(let i=0;i<u8.length;i++)c=CRC_T[(c^u8[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0;}
+function zipStore(files){
+  const enc=new TextEncoder(),parts=[],central=[];let off=0;
+  const d=new Date(),dT=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1),dD=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate();
+  for(const f of files){
+    const nm=enc.encode(f.name),data=enc.encode(f.str),crc=crc32(data);
+    const lh=new DataView(new ArrayBuffer(30));
+    lh.setUint32(0,0x04034b50,true);lh.setUint16(4,20,true);lh.setUint16(8,0,true);
+    lh.setUint16(10,dT,true);lh.setUint16(12,dD,true);lh.setUint32(14,crc,true);
+    lh.setUint32(18,data.length,true);lh.setUint32(22,data.length,true);lh.setUint16(26,nm.length,true);
+    parts.push(new Uint8Array(lh.buffer),nm,data);
+    const ch=new DataView(new ArrayBuffer(46));
+    ch.setUint32(0,0x02014b50,true);ch.setUint16(4,20,true);ch.setUint16(6,20,true);
+    ch.setUint16(12,dT,true);ch.setUint16(14,dD,true);ch.setUint32(16,crc,true);
+    ch.setUint32(20,data.length,true);ch.setUint32(24,data.length,true);ch.setUint16(28,nm.length,true);
+    ch.setUint32(42,off,true);
+    central.push(new Uint8Array(ch.buffer),nm);
+    off+=30+nm.length+data.length;
+  }
+  let cs=0;for(const c of central)cs+=c.length;
+  const eo=new DataView(new ArrayBuffer(22));
+  eo.setUint32(0,0x06054b50,true);eo.setUint16(8,files.length,true);eo.setUint16(10,files.length,true);
+  eo.setUint32(12,cs,true);eo.setUint32(16,off,true);
+  const all=parts.concat(central,[new Uint8Array(eo.buffer)]);
+  let tot=0;for(const a of all)tot+=a.length;
+  const out=new Uint8Array(tot);let p=0;for(const a of all){out.set(a,p);p+=a.length;}
+  return out;
+}
+function xc(ref,s,v){
+  if(v===undefined||v===null||v==='')return'<c r="'+ref+'" s="'+s+'"/>';
+  if(typeof v==='number'&&isFinite(v))return'<c r="'+ref+'" s="'+s+'"><v>'+v+'</v></c>';
+  return'<c r="'+ref+'" s="'+s+'" t="inlineStr"><is><t xml:space="preserve">'+esc(v)+'</t></is></c>';
+}
+function sheetXml(rows,widths,head){
+  let x='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">';
+  if(widths){x+='<cols>';widths.forEach((w,i)=>{x+='<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>';});x+='</cols>';}
+  x+='<sheetData>';
+  rows.forEach((row,ri)=>{
+    if(!row)return;
+    x+='<row r="'+(ri+1)+'"'+(ri===0&&head?' ht="22" customHeight="1"':'')+'>';
+    row.forEach((v,ci)=>{if(v!==null&&v!==undefined&&v!=='')x+=xc(colLetter(ci+1)+(ri+1),ri===0&&head?1:0,v);});
+    x+='</row>';
+  });
+  return x+'</sheetData></worksheet>';
+}
+function buildXlsx(){
+  const b=S.bounds,nc=b.maxx-b.minx+1,nr=b.maxy-b.miny+1;
+  if(nc>16384||nr>1048576)throw new Error('网格超出 Excel 上限');
+  const huge=nc*nr>250000,placed=S.grid.size-1;
+  let s1='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+    +'<cols><col min="1" max="'+nc+'" width="10" customWidth="1"/><col min="'+(nc+2)+'" max="'+(nc+2)+'" width="6" customWidth="1"/></cols><sheetData>';
+  const yc=colLetter(nc+2);
+  for(let gy=0;gy<nr;gy++){
+    const y=b.maxy-gy,rn=gy+1;
+    s1+='<row r="'+rn+'" ht="24" customHeight="1">';
+    for(let gx=0;gx<nc;gx++){
+      const x=b.minx+gx,k=x+','+y,ref=colLetter(gx+1)+rn,g=S.grid.get(k);
+      if(g)s1+=xc(ref,g.center?2:S.conflicts.has(k)?3:1,fmtFrac(g.f));
+      else if(!huge)s1+=xc(ref,1,'');
+    }
+    s1+=xc(yc+rn,5,'y='+y)+'</row>';
+  }
+  const nrow=nr+2;
+  s1+='<row r="'+nrow+'">';
+  for(let gx=0;gx<nc;gx++)s1+=xc(colLetter(gx+1)+nrow,4,'x='+(b.minx+gx));
+  s1+=xc(yc+nrow,5,'y\\x')+'</row></sheetData></worksheet>';
+  const info=[
+    ['中心分数 r',fmtFrac(S.r)],['分数总数',S.results.length],['成功放入',placed],['碰撞跳过',S.results.length-placed],
+    ['网格范围','x∈['+b.minx+','+b.maxx+'], y∈['+b.miny+','+b.maxy+']'],
+    ['颜色','黄=中心 r；红=碰撞格'],huge?['注意','网格过大：仅写入占用格']:null,
+    [],['筛选参数','值'],
+    ['p/q 范围',fmtFrac(S.params.min)+' ~ '+fmtFrac(S.params.max)],
+    ['p 范围',S.params.pmin+' ~ '+S.params.pmax],['q 范围',S.params.qmin+' ~ '+S.params.qmax],
+    ['max_prime',S.params.mp],['保留重复',S.params.dup?'是':'否'],
+    ['距离限制',S.dist.on?('启用 ['+trimNum(S.dist.min,3)+', '+trimNum(S.dist.max,3)+']'):'未启用'],
+    ['权重公式 w(p)',S.wfn],['零向量→0',S.wzero?'是':'否'],['排序',S.sort],
+    [],['素数','v(p) x','v(p) y','w(p)','锁定']
+  ];
+  S.primes.forEach(p=>info.push([p,(S.vecs[p]||[0,0])[0],(S.vecs[p]||[0,0])[1],Number((S.w[p]||0).toFixed(6)),S.locks.has(p)?'是':'']));
+  info.push([],['跳过的分数','格点']);
+  S.meta.forEach((m,i)=>{if(!m.ok)info.push([fmtFrac(S.results[i].f),'('+m.x+','+m.y+')']);});
+  info.push([],['monzo 约定','f = Π p^e，分子正分母负；81/80 → [-4,4,-1⟩'],
+    ['D 定义','D(f) = Σ w(p)·|e_p|（加权 monzo 曼哈顿距离）'],
+    ['生成时间',new Date().toLocaleString('zh-CN')]);
+  const s2=sheetXml(info,[22,52,12,14,8],false);
+  const r3=[['排名','碰撞量','占用格','F','逆序','max|X|','max‖v‖₁','跨度','min Σw|α|','α'].concat(S.primes.map(p=>'v('+p+')'))];
+  S.sch.list.forEach((s,i)=>{
+    const rel=relOfSch(s);
+    r3.push([i+1,s.col,s.cells,s.F,s.inv,s.mx,s.l1,s.span,isFinite(rel)?Number(rel.toFixed(6)):'—',
+      s._alpha?'('+s._alpha.join(',')+')':''].concat(s.cols.map(c=>'('+c[0]+','+c[1]+')')));
+  });
+  const s3=sheetXml(r3,[7,9,9,7,7,9,11,8,16,24].concat(S.primes.map(()=>12)),true);
+  const r4=[['#','p','q','值','小数','音分','D','monzo','x','y','状态']];
+  S.results.forEach((it,i)=>{const m=S.meta[i];
+    r4.push([i+1,it.f.n,it.f.d,fmtFrac(it.f),fmtDec(it.f,8),fmtCents(it.f),Number(it.D.toFixed(6)),monzoStr(it.e),m.x,m.y,m.ok?'放入':'碰撞']);});
+  const s4=sheetXml(r4,[7,10,10,14,16,12,12,26,7,7,9],true);
+  const styles='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+    +'<fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><sz val="9"/><color rgb="FF808080"/><name val="Calibri"/></font></fonts>'
+    +'<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFE699"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFF7C80"/><bgColor indexed="64"/></patternFill></fill></fills>'
+    +'<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFBFBFBF"/></left><right style="thin"><color rgb="FFBFBFBF"/></right><top style="thin"><color rgb="FFBFBFBF"/></top><bottom style="thin"><color rgb="FFBFBFBF"/></bottom><diagonal/></border></borders>'
+    +'<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="6">'
+    +'<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+    +'<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+    +'<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+    +'<xf numFmtId="0" fontId="0" fillId="3" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+    +'<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center"/></xf>'
+    +'<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
+    +'</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  const names=['monzo grid','info','schemes','fractions'],N=4,ct=[],rl=[];
+  for(let i=1;i<=N;i++){
+    ct.push('<Override PartName="/xl/worksheets/sheet'+i+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>');
+    rl.push('<Relationship Id="rId'+i+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+i+'.xml"/>');
+  }
+  return zipStore([
+    {name:'[Content_Types].xml',str:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'+ct.join('')+'<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'},
+    {name:'_rels/.rels',str:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'},
+    {name:'xl/workbook.xml',str:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+names.map((n,i)=>'<sheet name="'+n+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join('')+'</sheets></workbook>'},
+    {name:'xl/_rels/workbook.xml.rels',str:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+rl.join('')+'<Relationship Id="rId5" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'},
+    {name:'xl/styles.xml',str:styles},
+    {name:'xl/worksheets/sheet1.xml',str:s1},
+    {name:'xl/worksheets/sheet2.xml',str:s2},
+    {name:'xl/worksheets/sheet3.xml',str:s3},
+    {name:'xl/worksheets/sheet4.xml',str:s4}
+  ]);
+}
+function doXlsx(){
+  if(!S.results.length){toast('info','先计算结果');return;}
+  const b=$('btn-xlsx');b.classList.add('busy');toast('info','正在生成 XLSX…');
+  setTimeout(()=>{
+    try{download(new Blob([buildXlsx()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'monzo_grid.xlsx');
+      toast('ok','已导出 XLSX · 4 工作表（格阵 / info / 方案 / 分数）');}
+    catch(e){toast('err','导出失败：'+e.message);}
+    b.classList.remove('busy');
+  },60);
+}
+function doCsv(){
+  if(!S.results.length)return;
+  let csv='\uFEFF序号,p,q,值,小数,音分,D,monzo,x,y,状态\n';
+  S.results.forEach((it,i)=>{const m=S.meta[i];
+    csv+=[i+1,it.f.n,it.f.d,fmtFrac(it.f),fmtDec(it.f,8),fmtCents(it.f),it.D.toFixed(6),'"'+monzoStr(it.e)+'"',m.x,m.y,m.ok?'放入':'碰撞'].join(',')+'\n';});
+  download(new Blob([csv],{type:'text/csv;charset=utf-8'}),'monzo_results.csv');
+  toast('ok','已导出 CSV（'+grp(S.results.length)+' 行）');
+}
+function doSchCsv(){
+  if(!S.sch.list.length){toast('info','先搜索方案');return;}
+  let csv='\uFEFF排名,碰撞量,占用格,F,逆序,max|X|,maxL1,跨度,min加权核关系,alpha,'+S.primes.map(p=>'v('+p+')').join(',')+'\n';
+  S.sch.list.forEach((s,i)=>{
+    const rel=relOfSch(s);
+    csv+=[i+1,s.col,s.cells,s.F,s.inv,s.mx,s.l1,s.span,isFinite(rel)?rel.toFixed(6):'',
+      s._alpha?'"('+s._alpha.join(',')+')"':''].concat(s.cols.map(c=>'"('+c[0]+','+c[1]+')"')).join(',')+'\n';
+  });
+  download(new Blob([csv],{type:'text/csv;charset=utf-8'}),'monzo_schemes.csv');
+  toast('ok','已导出方案 CSV（'+grp(S.sch.list.length)+' 行）');
+}
+function copyText(txt,msg){
+  const ok=()=>toast('ok',msg);
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(ok).catch(()=>fbCopy(txt,ok));
+  else fbCopy(txt,ok);
+}
+function fbCopy(txt,ok){
+  const ta=document.createElement('textarea');ta.value=txt;ta.style.cssText='position:fixed;opacity:0';
+  document.body.appendChild(ta);ta.select();
+  try{document.execCommand('copy');ok();}catch(e){toast('err','复制失败，请切到文本视图手动复制');}
+  ta.remove();
+}
+function doCopy(){
+  if(!S.displayIdx.length){toast('info','没有可复制的内容');return;}
+  copyText(S.displayIdx.map(i=>fmtPrimary(S.results[i])).join(SEPS[S.sep]),'已复制 '+grp(S.displayIdx.length)+' 项');
+}
+function doPng(){cv.toBlob(b=>{if(b){download(b,'monzo_grid.png');toast('ok','已导出当前视图 PNG');}},'image/png');}
+function doClear(){
+  if(!S.results.length)return;
+  stopSeq();
+  S.snapshot={results:S.results,meta:S.meta,grid:S.grid,conflicts:S.conflicts,bounds:S.bounds};
+  S.results=[];S.meta=[];S.grid=new Map([['0,0',{f:S.r,x:0,y:0,i:-1,center:true}]]);
+  S.conflicts=new Map();S.bounds={minx:0,maxx:0,miny:0,maxy:0};S.cleared=true;S.selKey=null;
+  updateDisp();renderAll();$('hdr-count').textContent='已清空';
+  toast('warn','已清空结果',{label:'撤销',fn:undoClear});
+}
+function undoClear(){
+  if(!S.cleared||!S.snapshot){toast('info','状态已更新，无法撤销');return;}
+  const s=S.snapshot;
+  S.results=s.results;S.meta=s.meta;S.grid=s.grid;S.conflicts=s.conflicts;S.bounds=s.bounds;
+  S.cleared=false;S.snapshot=null;S.appearT=performance.now();
+  updateDisp();renderAll();$('hdr-count').textContent=grp(S.results.length)+' 个结果';
+  toast('ok','已恢复 '+grp(S.results.length)+' 个结果');
+}
+/* ===================== 模式 / 预设 / 视图 ===================== */
+function setMode(m){
+  S.mode=m;
+  ['table','sch','text'].forEach(x=>$('seg-'+x).classList.toggle('on',m===x));
+  $('tbl-zone').style.display=m==='sch'?'none':'';
+  $('tbl-zone').classList.toggle('textmode',m==='text');
+  $('sch-zone').classList.toggle('on',m==='sch');
+  $('res-toolbar').style.display=m==='sch'?'none':'';
+  if(m==='text')renderText();if(m==='table')renderRows();if(m==='sch')renderSch();
+}
+function applyCfg(cfg,label){
+  const c=Object.assign({},DEFAULTS,cfg);
+  $('in-min').value=c.min;$('in-max').value=c.max;
+  $('in-pmin').value=c.pmin;$('in-pmax').value=c.pmax;
+  $('in-qmin').value=c.qmin;$('in-qmax').value=c.qmax;
+  $('in-mp').value=c.mp;$('in-r').value=c.r;$('in-rows').value=c.rows;
+  $('sw-dup').checked=c.dup;$('sw-frac').checked=c.frac;
+  $('in-wfn').value=c.wfn;$('sw-wzero').checked=c.wzero;S.wfn=c.wfn;S.wzero=c.wzero;
+  $('sw-dist').checked=c.dist;S.dist.on=c.dist;S.dist.min=c.dmin;S.dist.max=c.dmax;
+  S.rows=c.rows;S.primes=sieve(c.mp);S.params.mp=c.mp;S.wMan.clear();S.vecs={};
+  const vv=c.vecs||DEFAULTS.vecs;
+  Object.keys(vv).forEach(k=>S.vecs[+k]=vv[k].slice());
+  S.locks=new Set([2]);
+  buildRows();refreshWeights();renderWChips();
+  recompute({fit:true});
+  if(label)toast('ok',label);
+}
+function doReset(){
+  $('sel-sort').value=DEFAULTS.sort;S.sort=DEFAULTS.sort;
+  $('sel-sep').value=DEFAULTS.sep;S.sep=DEFAULTS.sep;
+  $('in-xmin').value=DEFAULTS.xmin;$('in-xmax').value=DEFAULTS.xmax;
+  $('in-ymin').value=DEFAULTS.ymin;$('in-ymax').value=DEFAULTS.ymax;
+  $('in-topk').value=DEFAULTS.topk;$('in-sample').value=DEFAULTS.sample;
+  $('rng-rad').value=2;rangeFill($('rng-rad'));$('rad-lab').textContent='2';
+  ['sw-lock2','sw-nonpar','sw-nozero','sw-rank2','sw-sym'].forEach(id=>$(id).checked=true);
+  S.crit=CRIT_DEF.map(c=>({...c}));renderCrit();
+  S.search='';$('in-search').value='';$('searchwrap').classList.remove('has');
+  applyCfg({},'已恢复默认参数与向量');
+}
+function renderWChips(){
+  const host=$('w-chips');host.innerHTML='';
+  WPRE.forEach(o=>{
+    const b=document.createElement('button');b.className='fchip';b.textContent=o.n;
+    b.onclick=()=>{
+      S.wfn=o.f;$('in-wfn').value=o.f;
+      S.wzero=!!o.z;$('sw-wzero').checked=S.wzero;
+      S.wMan.clear();refreshWeights();renderWChips();
+      recompute({full:false});relVer++;resortSch();
+      toast('info','权重 → '+o.n);
+    };
+    host.appendChild(b);
+  });
+  const cur=S.wfn.replace(/\s+/g,'');
+  Array.prototype.forEach.call(host.children,(b,i)=>{
+    b.classList.toggle('on',WPRE[i].f.replace(/\s+/g,'')===cur&&(!!WPRE[i].z)===S.wzero);
+  });
+}
+function loadViews(){try{const r=localStorage.getItem('mf.views');S.views=r?JSON.parse(r):[];}catch(e){S.views=[];}renderViews();}
+function persistViews(){try{localStorage.setItem('mf.views',JSON.stringify(S.views));}catch(e){}}
+function renderViews(){
+  const host=$('views');host.innerHTML='';
+  if(!S.views.length){host.innerHTML='<span style="font-size:10.5px;color:var(--faint)">尚无保存的视图（含向量与权重）</span>';return;}
+  S.views.forEach((v,i)=>{
+    const el=document.createElement('span');el.className='vchip';
+    el.innerHTML=ic('bookmark',12)+'<span>'+esc(v.name)+'</span><button>'+ic('x',11)+'</button>';
+    el.querySelector('span').onclick=()=>{
+      applyCfg(v.cfg,'已载入视图「'+v.name+'」');
+      if(v.vecs){S.vecs={};Object.keys(v.vecs).forEach(k=>S.vecs[+k]=v.vecs[k].slice());buildRows();refreshWeights();place();updateDisp();renderAll();}
+    };
+    el.querySelector('button').onclick=e=>{e.stopPropagation();S.views.splice(i,1);persistViews();renderViews();toast('warn','已删除视图「'+v.name+'」');};
+    host.appendChild(el);
+  });
+}
+/* ===================== 绑定 ===================== */
+const distSoon=debounce(()=>{applyDist();place();updateDisp();renderAll();drawHist();},110);
+const wSoon=debounce(()=>{readRows();recompute({full:false});relVer++;resortSch();},260);
+function bind(){
+  ['in-min','in-max','in-r'].forEach(id=>$(id).addEventListener('input',recomputeSoon));
+  ['in-pmin','in-pmax','in-qmin','in-qmax','in-mp'].forEach(id=>$(id).addEventListener('input',recomputeSoon));
+  document.addEventListener('click',e=>{
+    const b=e.target.closest?e.target.closest('.step button'):null;if(!b)return;
+    const inp=b.parentElement.querySelector('input'),d=+b.dataset.d;
+    let cur=parseFloat(inp.value);if(!Number.isFinite(cur))cur=0;
+    const dec=(inp.id==='in-dmin'||inp.id==='in-dmax')?Math.max(S.hist.step||1,.01):1;
+    inp.value=trimNum(cur+d*dec,4);
+    inp.dispatchEvent(new Event('input',{bubbles:true}));
+    inp.dispatchEvent(new Event('change',{bubbles:true}));
+  });
+  document.addEventListener('input',e=>{
+    const t=e.target;
+    if(!t.classList)return;
+    if(t.classList.contains('vx')||t.classList.contains('vy'))replaceSoon();
+    if(t.classList.contains('win')){
+      const row=t.closest('.prow'),p=+row.dataset.p;
+      S.wMan.add(p);t.classList.add('man');wSoon();
+    }
+  });
+  $('prime-rows').addEventListener('click',e=>{
+    const lb=e.target.closest('.lockb');
+    if(lb){
+      const p=+lb.closest('.prow').dataset.p;
+      if(S.locks.has(p))S.locks.delete(p);else S.locks.add(p);
+      buildRows();refreshWeights();searchInfo();
+    }
+  });
+  $('prime-rows').addEventListener('dblclick',e=>{
+    const win=e.target.closest('.win');if(!win)return;
+    const p=+win.closest('.prow').dataset.p;
+    S.wMan.add(p);
+    S.w[p]=(S.w[p]||0)===0?Math.max(1e-6,computeWFree(p)):0;
+    win.value=trimNum(S.w[p],4);win.classList.add('man');
+    recompute({full:false});relVer++;resortSch();
+    toast('info','v('+p+') 维度'+(S.w[p]===0?'已静音（w=0）':'已恢复'));
+  });
+  $('in-rows').addEventListener('input',debounce(()=>{
+    const v=parseInt($('in-rows').value,10);S.rows=Number.isFinite(v)?clamp(v,1,64):9;
+    buildRows();refreshWeights();
+  },200));
+  $('btn-def-vec').addEventListener('click',()=>{
+    S.primes.forEach(p=>S.vecs[p]=defVec(p).slice());
+    buildRows();refreshWeights();place();updateDisp();renderAll();
+    toast('ok','已恢复默认向量');
+  });
+  $('btn-rand-vec').addEventListener('click',()=>{
+    const rnd=()=>Math.floor(Math.random()*7)-3;
+    S.primes.forEach(p=>{S.vecs[p]=p===2?[0,0]:[rnd(),rnd()];});
+    if(S.primes.indexOf(3)>=0&&S.vecs[3][0]===0&&S.vecs[3][1]===0)S.vecs[3]=[-1,1];
+    buildRows();refreshWeights();place();updateDisp();renderAll();
+    toast('ok','已随机化向量（2 保持 (0,0)）');
+  });
+  $('btn-play-r').addEventListener('click',()=>{try{playRatio(parseFrac($('in-r').value),1.2);}catch(e){toast('err','中心 r 无效');}});
+  $('sw-dup').addEventListener('change',()=>recompute());
+  $('sw-frac').addEventListener('change',()=>{S.params.frac=$('sw-frac').checked;renderRows();renderText();updateSelChip();});
+  $('btn-reset').addEventListener('click',doReset);
+  $('sw-dist').addEventListener('change',()=>{S.dist.on=$('sw-dist').checked;recompute({full:false});});
+  $('in-dmin').addEventListener('change',()=>{const v=parseFloat($('in-dmin').value);if(Number.isFinite(v)){S.dist.min=Math.max(0,v);buildHist();recompute({full:false});}});
+  $('in-dmax').addEventListener('change',()=>{const v=parseFloat($('in-dmax').value);if(Number.isFinite(v)){S.dist.max=Math.max(S.dist.min,v);buildHist();recompute({full:false});}});
+  $('rng-dmin').addEventListener('input',e=>{rangeFill(e.target);S.dist.min=Math.min(+e.target.value,S.dist.max);$('dmin-lab').textContent=trimNum(S.dist.min,2);$('in-dmin').value=trimNum(S.dist.min,3);distSoon();});
+  $('rng-dmax').addEventListener('input',e=>{rangeFill(e.target);S.dist.max=Math.max(+e.target.value,S.dist.min);$('dmax-lab').textContent=trimNum(S.dist.max,2);$('in-dmax').value=trimNum(S.dist.max,3);distSoon();});
+  $('btn-dfull').addEventListener('click',()=>{S.dist.min=0;S.dist.max=S.hist.max;buildHist();recompute({full:false});});
+  $('btn-dpeak').addEventListener('click',()=>{
+    const h=S.hist;if(!h.bins.length)return;
+    let bi=0;h.bins.forEach((v,i)=>{if(v>h.bins[bi])bi=i;});
+    S.dist.min=bi*h.step;S.dist.max=(bi+1)*h.step;
+    buildHist();recompute({full:false});toast('info','已锁定峰值区间');
+  });
+  $('btn-dsel').addEventListener('click',()=>{
+    if(!S.selKey||!S.grid.has(S.selKey)){toast('info','先在格阵或结果里选一个');return;}
+    const g=S.grid.get(S.selKey),it=S.results[g.i];
+    if(!it){toast('info','中心格无 D 值');return;}
+    S.dist.min=Math.max(0,it.D-Math.max(S.hist.step,.5));S.dist.max=it.D+Math.max(S.hist.step,.5);
+    buildHist();recompute({full:false});toast('info','已对齐已选格的 D');
+  });
+  $('hist').addEventListener('click',e=>{
+    const r=$('hist').getBoundingClientRect(),h=S.hist;if(!h.nb)return;
+    const t=clamp((e.clientX-r.left-6)/(r.width-12),0,1);
+    const i=clamp(Math.floor(t*h.nb),0,h.nb-1);
+    S.dist.min=i*h.step;S.dist.max=(i+1)*h.step;
+    if(!$('sw-dist').checked){$('sw-dist').checked=true;S.dist.on=true;}
+    buildHist();recompute({full:false});
+  });
+  $('hist').addEventListener('dblclick',()=>{S.dist.min=0;S.dist.max=S.hist.max;buildHist();recompute({full:false});});
+  $('btn-wfn').addEventListener('click',()=>{
+    const f=$('in-wfn').value.trim();
+    try{evalW(f,3,2);S.wfn=f;$('in-wfn').classList.remove('invalid');S.wMan.clear();refreshWeights();renderWChips();recompute({full:false});relVer++;resortSch();toast('ok','已应用 w(p) = '+f);}
+    catch(e){toast('err','公式无效：'+e.message);$('in-wfn').classList.add('invalid');}
+  });
+  $('in-wfn').addEventListener('keydown',e=>{if(e.key==='Enter')$('btn-wfn').click();});
+  $('sw-wzero').addEventListener('change',()=>{S.wzero=$('sw-wzero').checked;refreshWeights();renderWChips();recompute({full:false});relVer++;resortSch();});
+  $('btn-wclear').addEventListener('click',()=>{S.wMan.clear();refreshWeights();renderWChips();recompute({full:false});toast('info','已清除逐维手改');});
+  $('btn-wnorm').addEventListener('click',()=>{
+    const w2=S.w[2]||0;
+    if(!(w2>0)){toast('warn','w(2) 为 0，无法归一化');return;}
+    S.primes.forEach(p=>{S.w[p]=(S.w[p]||0)/w2;S.wMan.add(p);});
+    buildRows();refreshWeights();recompute({full:false});relVer++;resortSch();
+    toast('info','已归一化 w(2)=1（等比缩放不改变 D 排序）');
+  });
+  ['in-xmin','in-xmax','in-ymin','in-ymax','in-topk','in-sample'].forEach(id=>$(id).addEventListener('input',debounce(searchInfo,180)));
+  ['sw-lock2','sw-nonpar','sw-nozero','sw-rank2','sw-sym'].forEach(id=>$(id).addEventListener('change',searchInfo));
+  $('rng-rad').addEventListener('input',e=>{
+    rangeFill(e.target);const R=+e.target.value;$('rad-lab').textContent=R;
+    $('in-xmin').value=-R;$('in-xmax').value=R;$('in-ymin').value=-R;$('in-ymax').value=R;
+    searchInfo();
+  });
+  $('btn-search').addEventListener('click',startSearch);
+  $('btn-scancel').addEventListener('click',()=>stopSearch(false));
+  $('btn-abort-top').addEventListener('click',()=>stopSearch(false));
+  $('btn-goto-sch').addEventListener('click',()=>setMode('sch'));
+  $('btn-crit-reset').addEventListener('click',()=>{S.crit=CRIT_DEF.map(c=>({...c}));renderCrit();resortSch();toast('ok','准则已恢复默认');});
+  $('btn-crit-col').addEventListener('click',()=>{
+    const ord=['col','inv','max','l1','rel','span'];
+    S.crit.sort((a,b)=>ord.indexOf(a.id)-ord.indexOf(b.id));renderCrit();resortSch();toast('info','已切换为「碰撞优先」');
+  });
+  $('btn-crit-compact').addEventListener('click',()=>{
+    const ord=['max','l1','span','col','inv','rel'];
+    S.crit.sort((a,b)=>ord.indexOf(a.id)-ord.indexOf(b.id));renderCrit();resortSch();toast('info','已切换为「紧凑优先」');
+  });
+  $('seg-table').addEventListener('click',()=>setMode('table'));
+  $('seg-sch').addEventListener('click',()=>setMode('sch'));
+  $('seg-text').addEventListener('click',()=>setMode('text'));
+  $('tg-schstar').addEventListener('click',()=>{S.sch.starOnly=!S.sch.starOnly;$('tg-schstar').classList.toggle('on',S.sch.starOnly);renderSch();});
+  $('in-schsearch').addEventListener('input',debounce(()=>{S.sch.q=$('in-schsearch').value;renderSch();},140));
+  $('btn-apply-best').addEventListener('click',()=>{if(S.sch.list.length)applyScheme(S.sch.list[0]);});
+  $('btn-schcsv').addEventListener('click',doSchCsv);
+  $('sch-list').addEventListener('click',e=>{
+    const card=e.target.closest('.scard');if(!card)return;
+    const s=S.sch.list.find(x=>x.key===card.dataset.key);if(!s)return;
+    if(e.target.closest('[data-act="star"]')){
+      if(S.sch.star.has(s.key))S.sch.star.delete(s.key);else{S.sch.star.add(s.key);toast('ok','已收藏方案');}
+      renderSch();if(S.sel===s)buildDrawer(s);return;
+    }
+    openSch(s);
+  });
+  $('drawer-apply').addEventListener('click',()=>{if(S.sel)applyScheme(S.sel);});
+  $('drawer-copy').addEventListener('click',()=>{
+    if(!S.sel)return;
+    copyText('X = '+S.sel.cols.map((c,i)=>S.primes[i]+':('+c[0]+','+c[1]+')').join(' ')+' | 碰撞='+S.sel.col+'/'+S.sel.F,'已复制该方案');
+  });
+  $('drawer-star').addEventListener('click',()=>{
+    if(!S.sel)return;
+    if(S.sch.star.has(S.sel.key))S.sch.star.delete(S.sel.key);else S.sch.star.add(S.sel.key);
+    buildDrawer(S.sel);renderSch();
+  });
+  $('drawer-x').addEventListener('click',()=>$('drawer').classList.remove('show'));
+  $('sel-sort').addEventListener('change',()=>{S.sort=$('sel-sort').value;recompute({full:false});});
+  $('sel-sep').addEventListener('change',()=>{S.sep=$('sel-sep').value;renderText();});
+  $('in-search').addEventListener('input',debounce(()=>{
+    S.search=$('in-search').value;$('searchwrap').classList.toggle('has',!!S.search);
+    stopSeq();updateDisp();renderRows(true);renderText();renderStats();seqLabel();
+  },130));
+  $('btn-search-clear').addEventListener('click',()=>{$('in-search').value='';S.search='';$('searchwrap').classList.remove('has');updateDisp();renderRows(true);renderText();renderStats();seqLabel();});
+  let sraf=false;
+  $('tbl-scroll').addEventListener('scroll',()=>{if(sraf)return;sraf=true;requestAnimationFrame(()=>{sraf=false;renderRows();});});
+  $('tbl-body').addEventListener('click',e=>{
+    const row=e.target.closest('.trow');if(!row)return;
+    const i=+row.dataset.i,it=S.results[i],m=S.meta[i];
+    S.selKey=m.k;playRatio(it.f);panTo(m.x,m.y);updateSelChip();renderRows();
+  });
+  $('tbl-body').addEventListener('mouseover',e=>{const r=e.target.closest('.trow');if(r)S.hoverKey=S.meta[+r.dataset.i].k;});
+  $('tbl-body').addEventListener('mouseleave',()=>{S.hoverKey=null;});
+  $('btn-copy').addEventListener('click',doCopy);
+  $('btn-csv').addEventListener('click',doCsv);
+  $('btn-xlsx').addEventListener('click',doXlsx);
+  $('btn-clear').addEventListener('click',doClear);
+  $('btn-png').addEventListener('click',doPng);
+  $('btn-zoom-in').addEventListener('click',()=>zoomAt(W/2,H/2,1.3));
+  $('btn-zoom-out').addEventListener('click',()=>zoomAt(W/2,H/2,1/1.3));
+  $('btn-fit').addEventListener('click',()=>fitView(false));
+  $('rng-cell').addEventListener('input',e=>{rangeFill(e.target);S.view.tCell=+e.target.value;});
+  $('sel-color').addEventListener('change',e=>{S.view.color=e.target.value;renderLegend();});
+  const tg=(id,k)=>$(id).addEventListener('click',()=>{S.view[k]=!S.view[k];$(id).classList.toggle('on',S.view[k]);});
+  tg('tg-labels','labels');tg('tg-grid','grid');tg('tg-axes','axes');tg('tg-fx','fx');
+  $('sel-x').addEventListener('click',()=>{S.selKey=null;updateSelChip();renderRows();});
+  $('btn-sound').addEventListener('click',()=>setMuted(!S.audio.muted));
+  $('rng-base').addEventListener('input',e=>{rangeFill(e.target);S.audio.base=+e.target.value;$('base-label').textContent=S.audio.base+' Hz';});
+  $('sel-wave').addEventListener('change',e=>{S.audio.wave=e.target.value;playRatio(S.r,.6);});
+  $('rng-vol').addEventListener('input',e=>{rangeFill(e.target);S.audio.vol=+e.target.value/100;$('vol-label').textContent=e.target.value+'%';if(master&&AC&&!S.audio.muted)master.gain.setTargetAtTime(S.audio.vol,AC.currentTime,.03);});
+  $('rng-step').addEventListener('input',e=>{rangeFill(e.target);S.audio.step=+e.target.value;$('step-label').textContent=S.audio.step+' ms';});
+  $('btn-seq').addEventListener('click',()=>S.seq.on?stopSeq():startSeq());
+  $('btn-save-view').addEventListener('click',()=>{
+    $('save-row').style.display='flex';
+    $('in-view-name').value=S.params.mp+'-限 · '+S.wfn;
+    $('in-view-name').focus();$('in-view-name').select();
+  });
+  $('btn-save-cancel').addEventListener('click',()=>{$('save-row').style.display='none';});
+  $('btn-save-ok').addEventListener('click',()=>{
+    const name=$('in-view-name').value.trim();
+    if(!name){toast('warn','请给视图起个名字');return;}
+    const vecs={};S.primes.forEach(p=>vecs[p]=(S.vecs[p]||[0,0]).slice());
+    S.views.push({name,vecs,cfg:{min:$('in-min').value,max:$('in-max').value,pmin:S.params.pmin,pmax:S.params.pmax,
+      qmin:S.params.qmin,qmax:S.params.qmax,mp:S.params.mp,r:$('in-r').value,rows:S.rows,
+      dup:S.params.dup,frac:S.params.frac,wfn:S.wfn,wzero:S.wzero,dist:S.dist.on,dmin:S.dist.min,dmax:S.dist.max}});
+    persistViews();renderViews();$('save-row').style.display='none';
+    toast('ok','已保存视图「'+name+'」');
+  });
+  $('in-view-name').addEventListener('keydown',e=>{if(e.key==='Enter')$('btn-save-ok').click();});
+  PRESETS.forEach(p=>{
+    const b=document.createElement('button');b.className='preset';
+    b.innerHTML=ic('spark',13)+p.name;
+    b.addEventListener('click',()=>applyCfg(p.cfg,'已应用预设「'+p.name+'」'));
+    $('presets').appendChild(b);
+  });
+  const closeHelp=()=>$('help-modal').classList.remove('show');
+  $('btn-help').addEventListener('click',()=>$('help-modal').classList.add('show'));
+  $('help-x').addEventListener('click',closeHelp);
+  $('help-scrim').addEventListener('click',closeHelp);
+  document.addEventListener('keydown',e=>{
+    const typing=/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
+    if(e.key==='Escape'){
+      if($('help-modal').classList.contains('show')){closeHelp();return;}
+      if(S.sch.running){stopSearch(false);return;}
+      hideTip();$('drawer').classList.remove('show');
+      if(!typing){S.selKey=null;updateSelChip();renderRows();}
+      return;
+    }
+    if(typing)return;
+    if(e.code==='Space'){e.preventDefault();S.seq.on?stopSeq():startSeq();}
+    else if(e.key==='f'||e.key==='F')fitView(false);
+    else if(e.key==='m'||e.key==='M')setMuted(!S.audio.muted);
+    else if(e.key==='n'||e.key==='N'){$('sw-dist').checked=!$('sw-dist').checked;S.dist.on=$('sw-dist').checked;recompute({full:false});}
+    else if(e.key==='s'||e.key==='S')startSearch();
+    else if(e.key==='1')setMode('table');else if(e.key==='2')setMode('sch');else if(e.key==='3')setMode('text');
+    else if(e.key==='+'||e.key==='=')zoomAt(W/2,H/2,1.25);
+    else if(e.key==='-'||e.key==='_')zoomAt(W/2,H/2,.8);
+  });
+  document.addEventListener('pointerdown',()=>{if(AC&&AC.state==='suspended')AC.resume();},{passive:true});
+}
+/* ===================== 启动 ===================== */
+function injectIcons(){
+  $('btn-help').innerHTML=ic('help',16);
+  $('err-icon').innerHTML=ic('alert',15);
+  $('btn-reset').innerHTML=ic('reset',15);
+  $('btn-def-vec').innerHTML=ic('reset',15);
+  $('btn-rand-vec').innerHTML=ic('dice',15);
+  $('btn-play-r').innerHTML=ic('play',12);
+  $('btn-search').querySelector('.ic').innerHTML=ic('matrix',15);
+  $('btn-scancel').querySelector('.ic').innerHTML=ic('stop',14);
+  $('btn-abort-top').querySelector('.ic').innerHTML=ic('stop',14);
+  $('btn-goto-sch').querySelector('.ic').innerHTML=ic('matrix',13);
+  $('btn-crit-reset').innerHTML=ic('reset',15);
+  $('btn-zoom-in').innerHTML=ic('plus',15);
+  $('btn-zoom-out').innerHTML=ic('minus',15);
+  $('btn-fit').querySelector('.ic').innerHTML=ic('fit',14);
+  $('btn-png').querySelector('.ic').innerHTML=ic('img',14);
+  $('btn-copy').querySelector('.ic').innerHTML=ic('copy',14);
+  $('btn-csv').querySelector('.ic').innerHTML=ic('dl',14);
+  $('btn-xlsx').querySelector('.ic').innerHTML=ic('dl',14);
+  $('btn-clear').innerHTML=ic('trash',15);
+  $('btn-apply-best').querySelector('.ic').innerHTML=ic('check',13);
+  $('btn-schcsv').querySelector('.ic').innerHTML=ic('dl',13);
+  $('btn-save-view').querySelector('.ic').innerHTML=ic('bookmark',13);
+  $('seg-table').querySelector('.ic').innerHTML=ic('table',13);
+  $('seg-sch').querySelector('.ic').innerHTML=ic('matrix',13);
+  $('seg-text').querySelector('.ic').innerHTML=ic('text',13);
+  $('searchwrap').querySelector('.ic').innerHTML=ic('search',13);
+  $('btn-search-clear').innerHTML=ic('x',12);
+  $('sel-x').innerHTML=ic('x',11);
+  $('help-x').innerHTML=ic('x',16);$('drawer-x').innerHTML=ic('x',15);
+  $('drawer-apply').querySelector('.ic').innerHTML=ic('check',14);
+  $('drawer-copy').querySelector('.ic').innerHTML=ic('copy',14);
+  const pts={'pt-filter':['sliders','var(--cyan)'],'pt-dist':['ruler','var(--cyan)'],'pt-vec':['vec','var(--magenta)'],
+    'pt-search':['matrix','var(--amber)'],'pt-crit':['sigma','var(--violet)'],'pt-sound':['music','var(--amber)'],
+    'pt-preset':['spark','var(--green)'],'pt-lat':['grid','var(--violet)'],'pt-res':['table','var(--blue)']};
+  for(const id in pts)$(id).insertAdjacentHTML('afterbegin','<span style="color:'+pts[id][1]+';display:flex">'+ic(pts[id][0],15)+'</span>');
+  const hicons=['matrix','sigma','weight','grid','info','spark'];
+  document.querySelectorAll('#help-modal h4 .ic').forEach((el,i)=>el.innerHTML=ic(hicons[i]||'info',14));
+}
+function seedUI(){
+  $('in-min').value=DEFAULTS.min;$('in-max').value=DEFAULTS.max;
+  $('in-pmin').value=DEFAULTS.pmin;$('in-pmax').value=DEFAULTS.pmax;
+  $('in-qmin').value=DEFAULTS.qmin;$('in-qmax').value=DEFAULTS.qmax;
+  $('in-mp').value=DEFAULTS.mp;$('in-r').value=DEFAULTS.r;$('in-rows').value=DEFAULTS.rows;
+  $('sel-sort').value=DEFAULTS.sort;$('sel-sep').value=DEFAULTS.sep;
+  $('sw-dup').checked=DEFAULTS.dup;$('sw-frac').checked=DEFAULTS.frac;
+  $('in-wfn').value=DEFAULTS.wfn;$('sw-wzero').checked=DEFAULTS.wzero;$('sw-dist').checked=DEFAULTS.dist;
+  $('in-dmin').value=DEFAULTS.dmin;$('in-dmax').value=DEFAULTS.dmax;
+  $('in-xmin').value=DEFAULTS.xmin;$('in-xmax').value=DEFAULTS.xmax;
+  $('in-ymin').value=DEFAULTS.ymin;$('in-ymax').value=DEFAULTS.ymax;
+  $('in-topk').value=DEFAULTS.topk;$('in-sample').value=DEFAULTS.sample;
+  S.rows=DEFAULTS.rows;S.wfn=DEFAULTS.wfn;S.wzero=DEFAULTS.wzero;
+  S.dist={on:DEFAULTS.dist,min:DEFAULTS.dmin,max:DEFAULTS.dmax};
+  S.sort=DEFAULTS.sort;S.sep=DEFAULTS.sep;S.params.mp=DEFAULTS.mp;
+  S.primes=sieve(DEFAULTS.mp);
+  Object.keys(DEFAULTS.vecs).forEach(k=>S.vecs[+k]=DEFAULTS.vecs[k].slice());
+}
+function init(){
+  try{
+    injectIcons();seedUI();setMuted(false);renderCrit();renderWChips();
+    ['rng-cell','rng-base','rng-vol','rng-step','rng-rad','rng-dmin','rng-dmax'].forEach(id=>rangeFill($(id)));
+    bind();resizeCanvas();loadViews();
+    buildRows();refreshWeights();
+    setMode('table');
+    recompute();
+    seqLabel();renderSch();drawHist();
+    requestAnimationFrame(tick);
+  }catch(e){
+    fatal('初始化失败：'+e.message);
+    requestAnimationFrame(tick);
+  }
+}
+init();
+</script>
+</body>
+</html>
