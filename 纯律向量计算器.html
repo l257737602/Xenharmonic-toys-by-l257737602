@@ -265,9 +265,14 @@ main.expanded .latpanel{flex:1}
 .preset{display:inline-flex;align-items:center;gap:6px;font:500 12px var(--sans);color:var(--dim);border:1px solid var(--line2);background:rgba(20,27,51,.6);padding:7px 12px;border-radius:999px;cursor:pointer;transition:.15s}
 .preset:hover{color:var(--amber);border-color:rgba(255,176,32,.55);background:rgba(255,176,32,.07);transform:translateY(-1px)}
 .vchip{display:inline-flex;align-items:center;gap:5px;font:500 11.5px var(--sans);color:var(--violet);border:1px solid rgba(143,123,255,.45);background:rgba(143,123,255,.09);padding:5px 6px 5px 11px;border-radius:999px;cursor:pointer;transition:.15s}
+.vchip{max-width:100%}
+.vchip>span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .vchip:hover{background:rgba(143,123,255,.18)}
 .vchip button{background:transparent;border:0;color:inherit;opacity:.6;cursor:pointer;display:flex;padding:2px;border-radius:50%}
 .vchip button:hover{opacity:1;color:var(--red)}
+.vchip .export-view:hover{color:var(--cyan)}
+.preset-tools{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 6px;border-top:1px solid var(--line);padding-top:11px}
+.preset-tools .btn{flex:1;justify-content:center;white-space:nowrap}
 .errban{display:none;align-items:flex-start;gap:8px;background:rgba(255,77,97,.1);border:1px solid rgba(255,77,97,.45);color:#ffb3bc;font-size:12px;border-radius:12px;padding:9px 12px;animation:rise .3s both}
 .errban.show{display:flex}
 .prog{margin-top:10px;display:none}
@@ -776,7 +781,7 @@ kbd{display:inline-block;border:1px solid var(--line2);border-bottom-width:2px;b
         </div>
 
         <div class="sub inv">
-          <div class="sh"><span class="n">准则①</span>逆序对计数口径<span class="sp"></span><span id="inv-read" style="font:600 10px var(--mono);color:var(--amber)">&gt; 严格</span></div>
+          <div class="sh"><span class="n">逆序</span>计数口径<span class="sp"></span><span id="inv-read" style="font:600 10px var(--mono);color:var(--amber)">&gt; 严格</span></div>
           <div class="seg" id="seg-inv">
             <button data-ge="0" class="on">‖vᵢ‖² &gt; ‖vⱼ‖²</button>
             <button data-ge="1">‖vᵢ‖² ≥ ‖vⱼ‖²</button>
@@ -784,12 +789,12 @@ kbd{display:inline-block;border:1px solid var(--line2);border-bottom-width:2px;b
           <p style="font-size:11.5px;color:var(--faint);margin-top:8px;line-height:1.65">
             <b style="color:var(--amber)">&gt; 严格</b>：只数「前面的素数向量更长」的对，长度相等不计。<br>
             <b style="color:var(--magenta)">≥ 含相等</b>：等长对也计入，于是同长度不再免费，偏好各列长度互异的方案。<br>
-            两种口径的榜单在搜索时<b style="color:var(--dim)">同时保留</b>，切换即时换榜、无需重搜（<kbd style="font-size:9px;padding:0 4px">G</kbd>）。
+            启用逆序对时<b style="color:var(--dim)">同时保留两榜</b>，切换即时换榜、无需重搜（<kbd style="font-size:9px;padding:0 4px">G</kbd>）。
           </p>
           <div id="inv-delta" style="font:400 10px var(--mono);color:var(--faint);margin-top:7px"></div>
         </div>
 
-        <p style="font-size:11.5px;color:var(--faint);margin-top:9px;line-height:1.6">拖动 ⠿ 排序，点按 ⠿ 上移。点箭头切换 ↑/↓。变更后仅重排已保留的方案，重新搜索可更新全局排名。</p>
+        <p style="font-size:11.5px;color:var(--faint);margin-top:9px;line-height:1.6">拖动 ⠿ 排序，点箭头切换 ↑/↓。OFF 的指标不计算，导出时对应列留空。重新启用只补算已保留的方案，更新全局排名请重新搜索。</p>
       </div>
     </section>
 
@@ -816,6 +821,13 @@ kbd{display:inline-block;border:1px solid var(--line2);border-bottom-width:2px;b
       </div>
       <div class="pb">
         <div class="presets" id="presets"></div>
+        <div class="preset-tools">
+          <button class="btn sm" id="preset-import" title="将 JSON 预设添加到已保存的视图">导入预设</button>
+          <button class="btn sm" id="preset-export" title="将当前参数导出为 JSON">导出当前</button>
+          <button class="btn sm" id="preset-export-all" title="将全部已保存视图导出为一个 JSON 文件">导出已保存</button>
+          <input id="preset-files" type="file" accept=".json,application/json" multiple hidden>
+        </div>
+        <div class="histnote">JSON 预设包含向量、权重、筛选条件与排序准则。导入后点名称载入，同名预设自动编号。</div>
         <div id="save-row" style="display:none;gap:7px;margin-top:10px">
           <input class="tin" id="in-view-name" placeholder="视图名称…" style="flex:1;height:31px">
           <button class="btn sm" id="btn-save-ok">保存</button>
@@ -917,7 +929,7 @@ kbd{display:inline-block;border:1px solid var(--line2);border-bottom-width:2px;b
         <div class="sch-bar">
           <span class="stat"><i style="background:var(--amber)"></i><span id="sch-n">0</span> 个方案</span>
           <span class="stat" id="sch-mode"><i style="background:var(--amber)"></i>&gt; 严格</span>
-          <span class="stat"><i style="background:var(--green)"></i>最佳碰撞 <span id="sch-best">—</span></span>
+          <span class="stat" id="sch-best-wrap"><i style="background:var(--green)"></i>首名碰撞 <span id="sch-best">—</span></span>
           <button class="chipbtn star" id="tg-schstar"><span class="dot"></span>仅收藏</button>
           <div class="searchwrap" style="max-width:190px">
             <span class="ic" style="position:absolute;left:9px;top:50%;transform:translateY(-50%)"></span>
@@ -960,7 +972,7 @@ kbd{display:inline-block;border:1px solid var(--line2);border-bottom-width:2px;b
     <p>第一次点入参数框即可直接改写，再点一次可移动光标。带加减按钮的输入框支持 <kbd>↑</kbd> <kbd>↓</kbd> 调整，按住 <kbd>Shift</kbd> 可一次调整 10 步。</p>
     <p>要永久修改内置参数，在 VS Code 中打开本文件，编辑开头的 <code>const DEFAULTS</code>，保存后刷新页面。点「重置」可回到本次打开时读入的配置。</p>
     <p>在「筛选」输入比值范围或单个音程，点格子和分数行都可试听。分数、冒号比和小数均可用。纯律比值必须为正，分子下限 0 表示从 1 开始。原点由 r 单独预留，所以落在原点的候选（包括 r 自身）也计入碰撞。</p>
-    <p>「向量」可改各素数的坐标和权重，「距离」按 D 筛选，「方案」比较不同布局，「更多」调整声音和保存视图。分数表中的状态和文字过滤仅影响列表、复制、播放与分数 CSV。XLSX 导出完整格阵与全部计算结果。</p>
+    <p>「向量」可改各素数的坐标和权重，「距离」按 D 筛选，「方案」比较不同布局，「更多」可调整声音、保存视图和导入导出 JSON 预设。导入不会更改当前参数，点击已保存的名称即可载入。分数表中的状态和文字过滤仅影响列表、复制、播放与分数 CSV。XLSX 导出完整格阵与全部计算结果。</p>
     <p>分子和分母最大为 10,000,000，素因数上限为 1,024，向量分量为 −99 至 99 的整数。每侧最多支持 750,000 个光滑数，结果最多为 150,000 条，且条数乘维度不超过 4,000,000。超出时保留上次有效结果，缩小范围即可重新计算。</p>
     <h4><span class="ic"></span>方案搜索：X 是什么</h4>
     <div class="mathblk">
@@ -975,7 +987,7 @@ kbd{display:inline-block;border:1px solid var(--line2);border-bottom-width:2px;b
       <b class="ge">≥ 含相等</b>　#{ (i,j) | i&lt;j, ‖v(pᵢ)‖² <b class="ge">≥</b> ‖v(pⱼ)‖² }
     </div>
     <p>素数按升序排列，理想布局是「小素数配短向量」。严格口径只惩罚真正的逆序；<b>≥ 口径把长度相等的对也计入</b>，因此同长度不再免费——它偏好各列长度互异的方案。例如，若 v(5)=(1,2)、v(7)=(2,−1) 的 ‖v‖² 都是 5，严格口径下这一对不计，≥ 口径下计 1。</p>
-    <p>差值恰等于「等长对数」：<code>inv(≥) = inv(&gt;) + ties</code>。搜索时程序<b>同时维护两套前 K 名榜单</b>，所以拨动开关是换榜而非重搜，瞬时完成；方案卡上两个数字并列显示（当前口径高亮），详情里列出全部等长对。快捷键 <kbd>G</kbd>。</p>
+    <p>差值恰等于「等长对数」：<code>inv(≥) = inv(&gt;) + ties</code>。搜索时启用该准则时，程序<b>同时维护两套前 K 名榜单</b>，所以拨动开关是换榜而非重搜，瞬时完成；方案卡上两个数字并列显示（当前口径高亮），详情里列出全部等长对。快捷键 <kbd>G</kbd>。</p>
     <h4><span class="ic"></span>排序准则</h4>
     <ol>
       <li>素数长度逆序对（口径见上）↑</li>
@@ -1195,7 +1207,7 @@ const S={
   base:[],results:[],meta:[],grid:new Map(),conflicts:new Map(),bounds:{minx:0,maxx:0,miny:0,maxy:0},
   cRange:[0,1200],dRange:[0,16],status:'all',displayIdx:[],search:'',
   crit:[],
-  sch:{list:[],pools:null,running:false,gen:null,raf:0,t0:0,elapsed:0,total:0,done:0,pruned:0,
+  sch:{list:[],pools:null,running:false,gen:null,raf:0,t0:0,elapsed:0,total:0,done:0,pruned:0,projections:0,
     rootsDone:0,rootsTotal:1,star:new Set(),starOnly:false,q:'',activeKey:null,lastRender:0,
     invDelta:null},
   sel:null,selKey:null,cleared:false,snapshot:null,appearT:0,fitted:false,mode:'table',
@@ -1408,14 +1420,19 @@ function applyDist(){
   S.results.sort(SORTS[S.sort]||SORTS['q 升序']);
   const sf=$('si-f');if(sf)sf.textContent=grp(S.results.length);
 }
+function weightedDistance(e){
+  let D=0;
+  for(let i=0;i<e.length;i++)if(e[i])D+=S.w[S.primes[i]]*Math.abs(e[i]);
+  return D;
+}
 function project(e){
-  let x=0,y=0,D=0;
+  let x=0,y=0;
   for(let j=0;j<e.length;j++){
     if(!e[j])continue;
-    const p=S.primes[j],v=S.vecs[p];
-    x+=e[j]*v[0];y+=e[j]*v[1];D+=S.w[p]*Math.abs(e[j]);
+    const v=S.vecs[S.primes[j]];
+    x+=e[j]*v[0];y+=e[j]*v[1];
   }
-  return {x,y,D};
+  return {x,y};
 }
 function place(){
   const grid=new Map(),conf=new Map(),meta=[];
@@ -1450,7 +1467,7 @@ function recompute(opts={}){
     const changed=prevBase!==S.base||S.weightKey!==weights;
     if(changed){
       S.weightKey=weights;relVer++;
-      for(const it of S.base)it.D=project(it.e).D;
+      for(const it of S.base)it.D=weightedDistance(it.e);
     }
     const sig=JSON.stringify([S.baseKey,weights,S.dist.on?[S.dist.min,S.dist.max]:null]);
     if(sig!==S.searchKey){discardSearch();S.searchKey=sig;}
@@ -1458,8 +1475,13 @@ function recompute(opts={}){
     if(S.lockKey!==lockKey)markSchStale();
     S.lockKey=lockKey;
     if(S.sch.activeKey&&S.primes.map(p=>S.vecs[p].join(',')).join('|')!==S.sch.activeKey)S.sch.activeKey=null;
-    if(changed||opts.hist)buildHist();
-    applyDist();place();
+    if(changed||!S.base.length)buildHist();
+    else if(opts.hist)syncDistanceInputs();
+    // 修改坐标或中心分数时，筛选和分数排序未变，保留结果数组及其投影缓存。
+    if(changed||S.cleared||S.filteredKey!==sig||S.filteredSort!==S.sort){
+      applyDist();S.filteredKey=sig;S.filteredSort=S.sort;
+    }
+    place();
     S.cleared=false;S.snapshot=null;
     updateDisp();renderAll();drawHist();
     if(!S.fitted||opts.fit||(S.view.autoFit&&opts.fit!==false))fitView(true);
@@ -1551,6 +1573,10 @@ function buildHist(){
   const bins=new Array(nb).fill(0);
   for(const x of S.base){let k=Math.floor(x.D/step);if(k>=nb)k=nb-1;if(k<0)k=0;bins[k]++;}
   S.hist={bins,max:hi,step,nb};
+  syncDistanceInputs();
+}
+function syncDistanceInputs(){
+  const hi=S.hist.max;
   const r1=$('rng-dmin'),r2=$('rng-dmax');
   r1.max=r2.max=hi;r1.step=r2.step='any';
   r1.value=clamp(S.dist.min,0,hi);r2.value=clamp(S.dist.max,0,hi);
@@ -1903,8 +1929,13 @@ function scrollToPos(pos){
   sc.scrollTop=clamp(pos*ROW_H-sc.clientHeight/2+34,0,Math.max(0,S.displayIdx.length*ROW_H-sc.clientHeight+34));
 }
 /* ===================== 方案搜索 ===================== */
+function activeMetrics(){
+  return Object.fromEntries(S.crit.map(c=>[c.id,c.on]));
+}
 function critSub(c){return c.id==='inv'?invSub(S.invGe):c.sub;}
 function renderCrit(){
+  searchInfo();
+  if(!S.sch.pools)updateInvDelta();
   const host=$('crit-rows');host.innerHTML='';
   S.crit.forEach((c,i)=>{
     const row=document.createElement('div');
@@ -1997,9 +2028,11 @@ function schVal(s,id,ge){
   return relOfSch(s);
 }
 function cmpSchG(a,b,ge){
-  for(let i=0;i<S.crit.length;i++){
+  // 对称方案的核相同，比较时只求一次。详情和导出仍按各自的列计算关系系数。
+  const A=a._rep||a,B=b._rep||b;
+  if(A!==B)for(let i=0;i<S.crit.length;i++){
     const c=S.crit[i];if(!c.on)continue;
-    const x=schVal(a,c.id,ge),y=schVal(b,c.id,ge);
+    const x=schVal(A,c.id,ge),y=schVal(B,c.id,ge);
     if(x!==y)return(x<y?-1:1)*c.dir;
   }
   return a.key<b.key?-1:a.key>b.key?1:0;
@@ -2008,6 +2041,7 @@ const cmpSch=(a,b)=>cmpSchG(a,b,S.invGe);
 function discardSearch(){
   stopSearch(true);
   S.sel=null;S.sch.list=[];S.sch.pools=null;S.sch.activeKey=null;S.sch.done=0;
+  S.sch.fractions=null;S.sch.metrics=null;
   $('drawer').classList.remove('show');
   $('sprog').classList.remove('show');
   $('btn-search').classList.remove('stale');
@@ -2020,17 +2054,28 @@ function markSchStale(){
   $('btn-search').classList.add('stale');
   $('sch-note').textContent='搜索条件已变化，当前仅重排已保留的方案。请重新搜索以更新排名。';
 }
+const SEARCH_FIELDS=['xmin','xmax','ymin','ymax','topk','sample'];
 function readSearchParams(){
-  const x=['xmin','xmax','ymin','ymax','topk','sample'].map(k=>normalizeNumber($('in-'+k).value));
+  const x=SEARCH_FIELDS.map(k=>normalizeNumber($('in-'+k).value));
   if(x.some(v=>!/^[-+]?\d+$/.test(v)||!Number.isSafeInteger(+v)))throw new Error('搜索范围、保留数和采样上限均须为整数');
   const [xmin,xmax,ymin,ymax,topk,sample]=x.map(Number);
-  if(xmin>xmax||ymin>ymax)throw new Error('搜索最小值不得大于最大值');
-  if(Math.max(...x.slice(0,4).map(Math.abs))>99)throw new Error('搜索分量范围为 −99 至 99');
-  if(topk<1||topk>10000)throw new Error('保留数 K 范围为 1 至 10,000');
-  if(sample<0)throw new Error('采样上限须为非负整数');
+  checkSearchBounds({xmin,xmax,ymin,ymax,topk,sample});
   return{xmin,xmax,ymin,ymax,topk,sample,
     lock2:$('sw-lock2').checked,nonpar:$('sw-nonpar').checked,nozero:$('sw-nozero').checked,
     rank2:$('sw-rank2').checked,sym:$('sw-sym').checked};
+}
+function checkSearchBounds({xmin,xmax,ymin,ymax,topk,sample}){
+  if(![xmin,xmax,ymin,ymax,topk,sample].every(Number.isSafeInteger))throw new Error('搜索参数必须是整数');
+  if(xmin>xmax||ymin>ymax)throw new Error('搜索最小值不得大于最大值');
+  if(Math.max(...[xmin,xmax,ymin,ymax].map(Math.abs))>99)throw new Error('搜索分量范围为 −99 至 99');
+  if(topk<1||topk>10000)throw new Error('保留数 K 范围为 1 至 10,000');
+  if(sample<0)throw new Error('采样上限须为非负整数');
+}
+// 正方形搜索域内，若锁定列全为零，整体旋转和翻转不改变任何评分。
+// 采样必须保留原随机序列，不能用一组对称方案代替抽中的单个方案。
+function canShareProjections(p,total){
+  return !(p.sample>0&&p.sample<total)&&p.xmax===-p.xmin&&p.ymax===-p.ymin&&p.xmax===p.ymax
+    &&S.primes.every(q=>!S.locks.has(q)||(q===2&&p.lock2)||!S.vecs[q]?.some(Boolean));
 }
 function searchInfo(){
   let p;
@@ -2044,14 +2089,109 @@ function searchInfo(){
   const hasZero=p.xmin<=0&&p.xmax>=0&&p.ymin<=0&&p.ymax>=0;
   const opts=(p.xmax-p.xmin+1)*(p.ymax-p.ymin+1)-(p.nozero&&hasZero?1:0);
   const total=Math.pow(Math.max(0,opts),free.length);
-  const work=total*S.results.length;
+  const share=free.length>0&&canShareProjections(p,total);
+  // 满秩矩阵的八个对称像互异。组合上界仍按用户选择的原始枚举域显示。
+  const limit=p.sample>0&&p.sample<total?p.sample:share&&p.rank2?Math.floor(total/8):total;
+  const on=activeMetrics(),geometry=on.col||on.span;
+  const work=geometry&&S.results.length?limit*S.results.length:0;
   $('search-info').innerHTML='自由列 <b>'+free.length+'</b> / N='+S.primes.length+'　每列取值 <b>'+opts+'</b><br>'
     +'组合上界 <em>'+(total>1e12?total.toExponential(2):grp(total))+'</em>　当前分数 F=<b>'+grp(S.results.length)+'</b>'
-    +(work>8e7?'<br><span class="warn">工作量约 '+work.toExponential(1)+' 次：建议减小半径、锁定更多素数或设采样上限</span>':'')
-    +'<br>逆序口径 <span class="'+(S.invGe?'ge':'')+'">'+(S.invGe?'≥ 含相等':'&gt; 严格')+'</span> · 两套榜单同时保留';
+    +(S.dist.on&&!S.cleared?'<br>距离筛选已排除 '+grp(S.base.length-S.results.length)+' 个分数':'')
+    +(!geometry?'<br>碰撞与跨度均关闭，跳过分数投影':share?'<br>旋转和镜像共用投影结果':'')
+    +(work>8e7?'<br><span class="warn">分数投影次数上界 '+work.toExponential(2)+'，可减小半径、锁定更多素数或设采样上限</span>':'')
+    +(on.inv?'<br>逆序口径 <span class="'+(S.invGe?'ge':'')+'">'+(S.invGe?'≥ 含相等':'&gt; 严格')+'</span> · 两套榜单同时保留':'<br>逆序对已关闭，仅维护一份榜单');
+}
+// 去掉锁定的零列后，相同的指数行总在同一格，相反的行总在关于原点对称的两格。
+// 先排成对的行，再排单行。只压缩落格计算，碰撞量仍按完整的 F 计算。
+const rowCache=new WeakMap();
+function* projectionRows(fractions,indices){
+  const key=indices.join(','),cached=rowCache.get(fractions);
+  if(cached?.key===key)return cached;
+  if(S.sch.total<=32)return {rows:fractions.map(it=>it.e),pairs:0};
+  const unique=new Map(),rows=[];
+  let scanned=0;
+  for(const {e} of fractions){
+    if(++scanned%8192===0)yield;
+    let sign=0,key='';
+    for(const i of indices){
+      const v=e[i];
+      if(!sign&&v)sign=v<0?-1:1;
+      // 指数范围为 −23 到 23，每维编码为一个字符，首个非零指数统一取正。
+      key+=String.fromCharCode(64+sign*v);
+    }
+    if(!sign)continue; // 恒在中心
+    const prev=unique.get(key);
+    if(prev===undefined)unique.set(key,{e,sign});
+    else if(prev&&prev.sign!==sign){
+      rows.push(e);
+      unique.set(key,null); // 其余重复项无需再投影
+    }
+  }
+  const pairs=rows.length;
+  for(const item of unique.values())if(item)rows.push(item.e);
+  const result={key,rows,pairs};
+  rowCache.set(fractions,result);
+  return result;
+}
+function countCells(stamp,gen,center,base,last,offset,pairs){
+  stamp[center]=gen;
+  let count=0;
+  // 成对的行先处理，此时两格一定同时为空或同时被占用。
+  for(let f=0;f<pairs;f++){
+    const k=base[f]+last[f]*offset;
+    // 所有标记都在 [0,gen] 内，差值的符号位就是「本轮尚未占用」。
+    count+=2*((stamp[k]-gen)>>>31);
+    stamp[k]=stamp[2*center-k]=gen;
+  }
+  for(let f=pairs;f<base.length;f++){
+    const k=base[f]+last[f]*offset;
+    count+=(stamp[k]-gen)>>>31;
+    stamp[k]=gen;
+  }
+  return count;
+}
+function columnScores(cols,on,out){
+  if(on.max){
+    let max=0;
+    for(const [x,y] of cols)max=Math.max(max,Math.abs(x),Math.abs(y));
+    out.mx=max;
+  }
+  if(on.l1){
+    let max=0;
+    for(const [x,y] of cols)max=Math.max(max,Math.abs(x)+Math.abs(y));
+    out.l1=max;
+  }
+  if(on.inv){
+    const sq=cols.map(([x,y])=>x*x+y*y);
+    let inv=0,ties=0;
+    for(let i=0;i<sq.length;i++)for(let j=i+1;j<sq.length;j++){
+      if(sq[i]>sq[j])inv++;
+      else if(sq[i]===sq[j])ties++;
+    }
+    out.inv=inv;out.ties=ties;out.invGe=inv+ties;
+  }
+}
+// 只求跨度时，同一前缀下按末列指数分组。|x|+|y| = max(|x+y|, |x−y|)，
+// 每组保留两个方向的极值，即可用常数次运算求出平移后的最大距离。
+function spanExtremes(base,last,side,bound){
+  const groups=new Map();
+  for(let f=0;f<base.length;f++){
+    const row=Math.floor(base[f]/side),x=row-bound,y=base[f]-row*side-bound;
+    const a=x+y,b=x-y,e=last[f],g=groups.get(e);
+    if(!g)groups.set(e,{e,minA:a,maxA:a,minB:b,maxB:b});
+    else{
+      g.minA=Math.min(g.minA,a);g.maxA=Math.max(g.maxA,a);
+      g.minB=Math.min(g.minB,b);g.maxB=Math.max(g.maxB,b);
+    }
+  }
+  return [...groups.values()];
 }
 function* schGen(p){
-  const primes=S.primes,N=primes.length,F=S.results.length;
+  // 搜索只读本次距离筛选后的集合。原始候选仅供距离直方图和重新筛选使用。
+  const fractions=S.results,primes=S.primes,N=primes.length,F=fractions.length;
+  const on=activeMetrics(),geometry=on.col||on.span;
+  S.sch.fractions=fractions;
+  S.sch.metrics=on;
   const lockIdx=[],freeIdx=[];
   primes.forEach((q,i)=>{if(S.locks.has(q)||(p.lock2&&q===2))lockIdx.push(i);else freeIdx.push(i);});
   const nF=freeIdx.length;
@@ -2067,42 +2207,13 @@ function* schGen(p){
   const total=Math.pow(nO,nF);
   S.sch.sampled=p.sample>0&&p.sample<total;
   S.sch.total=p.sample>0?Math.min(p.sample,total):total;
-  S.sch.done=0;S.sch.pruned=0;S.sch.rootsDone=0;S.sch.rootsTotal=Math.max(1,nO);
-  const pools={strict:[],ge:[]};
+  S.sch.done=0;S.sch.pruned=0;S.sch.projections=0;S.sch.rootsDone=0;S.sch.rootsTotal=Math.max(1,nO);
+  const strict=[],pools={strict,ge:on.inv?[]:strict};
   S.sch.pools=pools;
   S.sch.list=pools[S.invGe?'ge':'strict'];
   if(nF&&!nO)return [];
-  const ef=new Int32Array(F*nF),bx=new Int32Array(F),by=new Int32Array(F);
-  let absSum=0,baseMax=0;
-  for(let f=0;f<F;f++){
-    const e=S.results[f].e;let px=0,py=0,s=0;
-    for(let k=0;k<lockIdx.length;k++){const i=lockIdx[k];px+=e[i]*cols[i][0];py+=e[i]*cols[i][1];}
-    bx[f]=px;by[f]=py;baseMax=Math.max(baseMax,Math.abs(px),Math.abs(py));
-    for(let j=0;j<nF;j++){const v=e[freeIdx[j]];ef[f*nF+j]=v;s+=Math.abs(v);}
-    if(s>absSum)absSum=s;
-  }
-  const optMax=Math.max(Math.abs(p.xmin),Math.abs(p.xmax),Math.abs(p.ymin),Math.abs(p.ymax));
-  const bound=baseMax+absSum*optMax,side=2*bound+1;
-  const useGrid=side<=1200;
-  const stamp=useGrid?new Int32Array(side*side):null;
-  const centerKey=bound*side+bound;
-  let gen=0;
-  const px=new Int32Array(F),py=new Int32Array(F);
-  px.set(bx);py.set(by);
-  const K=p.topk;
-  const ins=(arr,s,ge)=>{
-    const cmp=(a,b)=>cmpSchG(a,b,ge);
-    if(arr.length===K&&cmp(s,arr[K-1])>=0)return;
-    let lo=0,hi=arr.length;
-    while(lo<hi){
-      const m=(lo+hi)>>>1;
-      if(cmp(s,arr[m])<0)hi=m;else lo=m+1;
-    }
-    arr.splice(lo,0,s);
-    if(arr.length>K)arr.pop();
-  };
-  const keep=s=>{ins(pools.strict,s,false);ins(pools.ge,s,true);};
-  const fixed=lockIdx.map(i=>cols[i]).filter(c=>c[0]||c[1]);
+  const fixedIdx=lockIdx.filter(i=>cols[i][0]||cols[i][1]);
+  const fixed=fixedIdx.map(i=>cols[i]);
   const chosen=fixed.slice();
   const parallel=(a,b)=>a[0]*b[1]===a[1]*b[0];
   if(p.nonpar&&fixed.some((a,i)=>fixed.slice(i+1).some(b=>parallel(a,b))))return [];
@@ -2115,81 +2226,242 @@ function* schGen(p){
     }
     if(dirs.size<nF)return [];
   }
+  const projections=geometry?yield* projectionRows(fractions,freeIdx.concat(fixedIdx)):{rows:[],pairs:0};
+  const {rows,pairs}=projections;
+  const M=rows.length;
+  // 指数按列连续存放，逐层复用上一级的格点位置。
+  const ef=freeIdx.map(()=>new Int8Array(M));
+  const bx=new Int32Array(M),by=new Int32Array(M);
+  const optMax=Math.max(Math.abs(p.xmin),Math.abs(p.xmax),Math.abs(p.ymin),Math.abs(p.ymax));
+  let bound=0;
+  for(let f=0;f<M;f++){
+    if(f&&f%8192===0)yield;
+    const e=rows[f];let px=0,py=0,s=0;
+    for(const i of fixedIdx){px+=e[i]*cols[i][0];py+=e[i]*cols[i][1];}
+    bx[f]=px;by[f]=py;
+    for(let j=0;j<nF;j++){const v=e[freeIdx[j]];ef[j][f]=v;s+=Math.abs(v);}
+    bound=Math.max(bound,Math.abs(px)+s*optMax,Math.abs(py)+s*optMax);
+  }
+  // 用 x*side+y 线性编码，原点平移到 centerKey。即使所有指数都取极值也在 Int32 内。
+  const side=2*bound+1,centerKey=bound*side+bound;
+  for(let f=0;f<M;f++)bx[f]=centerKey+bx[f]*side+by[f];
+  const useGrid=on.col&&side<=1200;
+  const stamp=useGrid?new Int32Array(side*side):null;
+  let gen=0;
+  const prefix=[bx];
+  for(let j=1;j<nF;j++)prefix.push(j===1?by:new Int32Array(M));
+  const last=ef[nF-1]||new Int8Array(M);
+  const extend=(j,offset)=>{
+    const base=prefix[j],next=prefix[j+1],e=ef[j];
+    for(let f=0;f<M;f++)next[f]=base[f]+e[f]*offset;
+  };
+  const criteria=S.crit.filter(c=>c.on);
+  const first=criteria[0];
+  const K=p.topk;
+  S.sch.topk=K;
+  const ins=(arr,s,ge)=>{
+    if(arr.length===K&&cmpSchG(s,arr[K-1],ge)>=0)return;
+    let lo=0,hi=arr.length;
+    while(lo<hi){
+      const m=(lo+hi)>>>1;
+      if(cmpSchG(s,arr[m],ge)<0)hi=m;else lo=m+1;
+    }
+    arr.splice(lo,0,s);
+    if(arr.length>K)arr.pop();
+  };
+  const keep=s=>{ins(pools.strict,s,false);if(on.inv)ins(pools.ge,s,true);};
   // 仅当整个搜索域在 X → −X 下封闭时才可去掉镜像。
   const symmetric=p.sym&&!fixed.length&&p.xmin===-p.xmax&&p.ymin===-p.ymax;
+  const share=nF>0&&canShareProjections(p,total);
+  const roots=share?opts.filter(([x,y])=>x>=y&&y>=0):opts;
+  S.sch.rootsTotal=Math.max(1,roots.length);
+  // 前四项是旋转，后四项是翻转后再旋转。
+  const images=[
+    (x,y)=>[x,y],(x,y)=>[-y,x],(x,y)=>[-x,-y],(x,y)=>[y,-x],
+    (x,y)=>[x,-y],(x,y)=>[y,x],(x,y)=>[-x,y],(x,y)=>[-y,-x]
+  ];
+  const negative=([x,y])=>x<0||(!x&&y<0);
+  // 准则全关时只按矩阵字符串打破平局，未入榜的方案不必生成二维数组。
+  const keyOnly=criteria.length===0;
+  const keyParts=keyOnly?new Map():null;
+  const imageKey=(c,i)=>{
+    let keys=keyParts.get(c);
+    if(!keys){keys=[];keyParts.set(c,keys);}
+    return keys[i]??=images[i](c[0],c[1]).join(',');
+  };
+  // 首个非零列只枚举 x≥y≥0。若它在轴或对角线上，仍有一次翻转保持该列不变，
+  // 直到出现首个不平行的列才选定翻转方向。返回不同对称像数，0 表示已被覆盖。
+  const imageCount=(copies,c)=>{
+    const [x,y]=c;
+    if(copies===1){
+      if(x<y||y<0)return 0;
+      return !x&&!y?1:(x===y||!y?4:8);
+    }
+    if(copies===4){
+      const d=chosen[0][1]?x-y:y;
+      return d<0?0:d===0?4:8;
+    }
+    return copies;
+  };
   let checks=0,lastYield=performance.now();
   const shouldYield=()=>{
     if(++checks%8!==0||performance.now()-lastYield<5)return false;
     lastYield=performance.now();return true;
   };
-  const leaf=()=>{
-    S.sch.done++;
-    let distinct=0,span=0;
-    if(useGrid){
-      gen++;
-      for(let f=0;f<F;f++){
-        const X=px[f],Y=py[f],l1=Math.abs(X)+Math.abs(Y);
-        if(l1>span)span=l1;
-        const k=(X+bound)*side+(Y+bound);
-        if(stamp[k]!==gen){stamp[k]=gen;if(k!==centerKey)distinct++;}
-      }
-    }else{
-      const set=new Set();
-      for(let f=0;f<F;f++){
-        const X=px[f],Y=py[f],l1=Math.abs(X)+Math.abs(Y);
-        if(l1>span)span=l1;
-        const k=(X+bound)*side+Y+bound;if(!set.has(k)){set.add(k);if(X||Y)distinct++;}
-      }
+  const columnFirst=first&&['inv','max','l1'].includes(first.id);
+  // 依次检查已经算出的高优先级准则。遇到未计算项或同分时不能淘汰。
+  const loses=(s,tail,ge)=>{
+    for(const c of criteria){
+      if(c.id==='rel')return false;
+      const v=schVal(s,c.id,ge);
+      if(v===undefined)return false;
+      const diff=v-schVal(tail,c.id,ge);
+      if(diff)return diff*c.dir>0;
     }
-    let inv=0,ties=0,mx=0,l1=0;
-    const sq=new Array(N);
-    for(let i=0;i<N;i++){
-      const c=cols[i];sq[i]=c[0]*c[0]+c[1]*c[1];
-      const a=Math.max(Math.abs(c[0]),Math.abs(c[1]));if(a>mx)mx=a;
-      const b=Math.abs(c[0])+Math.abs(c[1]);if(b>l1)l1=b;
-    }
-    for(let i=0;i<N;i++)for(let j=i+1;j<N;j++){
-      if(sq[i]>sq[j])inv++;
-      else if(sq[i]===sq[j])ties++;
-    }
-    keep({cols:cols.map(c=>[c[0],c[1]]),inv,ties,invGe:inv+ties,mx,l1,
-      col:F-distinct,cells:distinct,span,F,
-      key:cols.map(c=>c[0]+','+c[1]).join('|')});
+    return false;
   };
-  const okAdd=(j,c)=>{
-    if(symmetric&&!chosen.length){if(!(c[0]>0||(c[0]===0&&c[1]>0)||(c[0]===0&&c[1]===0&&!p.nozero)))return false;}
+  const eliminated=s=>strict.length===K&&loses(s,strict[K-1],false)
+    &&(!on.inv||loses(s,pools.ge[K-1],true));
+  const groupSpan=on.span&&!on.col&&!S.sch.sampled&&nF>0&&nO>1;
+  // 碰撞优先时，可先用可达格点数的上界排除不可能进入任一榜的方案。
+  // 同一个单轴系数向量的半径可复用。只在轴组合数有限、分数较多时建表。
+  const width=2*optMax+1;
+  const useBounds=first?.id==='col'&&first.dir===1&&!fixed.length&&!S.sch.sampled
+    &&M>=128&&nF>=2&&Math.pow(width,nF)<=20000;
+  if(useBounds&&projections.width!==width){
+    projections.width=width;projections.radii=new Map();
+  }
+  const radii=projections.radii;
+  const radius=axis=>{
+    let key=0;
+    for(const i of freeIdx)key=key*width+cols[i][axis];
+    key=Math.abs(key); // 整轴取负不改变绝对值
+    const cached=radii.get(key);
+    if(cached!==undefined)return cached;
+    const v=freeIdx.map(i=>cols[i][axis]);
+    let r=0;
+    for(let f=0;f<M;f++){
+      let z=0;
+      for(let j=0;j<nF;j++)z+=v[j]*ef[j][f];
+      r=Math.max(r,Math.abs(z));
+    }
+    radii.set(key,r);return r;
+  };
+  const cannotFit=()=>{
+    if(strict.length<K)return false;
+    const need=F-Math.max(strict[K-1].col,pools.ge[K-1].col);
+    const a=radius(0),b=radius(1);
+    if((2*a+1)*(2*b+1)-1<need)return true;
+    // g 为 x 分量的最大公约数，d 为所有二阶子式的最大公约数。
+    // 横坐标只能取 g 的倍数，同一竖线上的间距必为 d/g 的倍数。
+    let g=0,d=0;
+    for(let i=0;i<chosen.length&&d!==1;i++){
+      const [x,y]=chosen[i];
+      if(x)g=gcd(g,x);
+      for(let j=0;j<i&&d!==1;j++){
+        const det=x*chosen[j][1]-y*chosen[j][0];
+        if(det)d=gcd(d,det);
+      }
+    }
+    return d>1&&(2*Math.floor(a/g)+1)*(Math.floor(2*b*g/d)+1)-1<need;
+  };
+  const leaf=(base,offset,copies,groups)=>{
+    S.sch.done+=symmetric&&copies>1?copies/2:copies;
+    if(useBounds&&cannotFit())return;
+    const score={};
+    if(columnFirst){
+      columnScores(cols,on,score);
+      if(eliminated(score))return;
+    }
+    if(geometry)S.sch.projections++;
+    if(on.col){
+      let distinct=0;
+      if(useGrid){
+        if(++gen>2147483647){stamp.fill(0);gen=1;}
+        distinct=countCells(stamp,gen,centerKey,base,last,offset,pairs);
+      }else{
+        const set=new Set([centerKey]);
+        for(let f=0;f<M;f++){
+          const k=base[f]+last[f]*offset;
+          set.add(k);
+          if(f<pairs)set.add(2*centerKey-k);
+        }
+        distinct=set.size-1;
+      }
+      score.cells=distinct;score.col=F-distinct;
+      if(first.id==='col'){
+        if(strict.length===K&&(score.col-strict[K-1].col)*first.dir>0
+          &&(!on.inv||(score.col-pools.ge[K-1].col)*first.dir>0))return;
+      }else if(columnFirst&&eliminated(score))return;
+    }
+    if(on.span){
+      let span=0;
+      if(groups){
+        const [x,y]=cols[freeIdx[nF-1]];
+        for(const g of groups){
+          const a=g.e*(x+y),b=g.e*(x-y);
+          span=Math.max(span,g.maxA+a,-g.minA-a,g.maxB+b,-g.minB-b);
+        }
+      }else{
+        for(let f=0;f<M;f++){
+          const k=base[f]+last[f]*offset,row=Math.floor(k/side);
+          span=Math.max(span,Math.abs(row-bound)+Math.abs(k-row*side-bound));
+        }
+      }
+      score.span=span;
+      if(first.id==='span'&&eliminated(score))return;
+    }
+    if(!columnFirst)columnScores(cols,on,score);
+    let rep=null;
+    for(let i=0;i<copies;i++){
+      const transform=images[i];
+      if(symmetric&&copies>1&&negative(transform(...chosen[0])))continue;
+      let key;
+      if(keyOnly){
+        key=cols.map(c=>imageKey(c,i)).join('|');
+        if(strict.length===K&&key>=strict[K-1].key)continue;
+      }
+      const matrix=cols.map(([x,y])=>transform(x,y));
+      key??=matrix.map(c=>c[0]+','+c[1]).join('|');
+      const scheme={cols:matrix,...score,F,key,_rep:rep};
+      rep??=scheme;
+      keep(scheme);
+    }
+  };
+  const okAdd=c=>{
+    if(symmetric&&!chosen.length&&negative(c))return false;
     if(p.nonpar&&(c[0]||c[1])){
       for(let i=0;i<chosen.length;i++)if(chosen[i][0]*c[1]-chosen[i][1]*c[0]===0)return false;
     }
     return true;
   };
-  const rank2OK=()=>{
-    for(let a=0;a<chosen.length;a++)for(let b=a+1;b<chosen.length;b++)
-      if(chosen[a][0]*chosen[b][1]-chosen[a][1]*chosen[b][0]!==0)return true;
-    return false;
-  };
-  function* dfs(j){
-    if(j===nF){
-      if(p.rank2&&!rank2OK()){S.sch.pruned++;return;}
-      leaf();return;
-    }
-    const fi=freeIdx[j];
-    for(let o=0;o<nO;o++){
+  // 非零列两两不平行时，有两列就一定满秩。否则只需与首个非零列比较。
+  const rank2OK=()=>chosen.length>=2&&(p.nonpar||chosen.some(c=>!parallel(chosen[0],c)));
+  function* dfs(j,copies){
+    const fi=freeIdx[j],choices=j===0?roots:opts;
+    const groups=groupSpan&&j===nF-1?spanExtremes(prefix[j],last,side,bound):null;
+    for(let o=0;o<choices.length;o++){
+      if(j===0)S.sch.rootsDone=o;
+      if(j===1)S.sch.rootsDone=Math.floor(S.sch.rootsDone)+o/nO;
       if(shouldYield())yield;
-      const c=opts[o];
-      if(!okAdd(j,c)){S.sch.pruned++;if(j===0)S.sch.rootsDone=o+1;continue;}
+      const c=choices[o],count=share?imageCount(copies,c):1;
+      if(!count||!okAdd(c)){S.sch.pruned++;continue;}
       cols[fi]=c;
       const nz=(c[0]||c[1])?1:0;
       if(nz)chosen.push(c);
-      for(let f=0;f<F;f++){const e=ef[f*nF+j];if(e){px[f]+=e*c[0];py[f]+=e*c[1];}}
-      yield* dfs(j+1);
-      for(let f=0;f<F;f++){const e=ef[f*nF+j];if(e){px[f]-=e*c[0];py[f]-=e*c[1];}}
+      const offset=c[0]*side+c[1];
+      if(j+1<nF){
+        if(geometry)extend(j,offset);
+        yield* dfs(j+1,count);
+      }else if(p.rank2&&!rank2OK())S.sch.pruned++;
+      else leaf(prefix[j],offset,count,groups);
       if(nz)chosen.pop();
-      if(j===0)S.sch.rootsDone=o+1;
-
     }
   }
-  if(p.sample>0&&p.sample<total){
+  if(!nF){
+    if(p.rank2&&!rank2OK())S.sch.pruned++;
+    else leaf(bx,0,1);
+  }else if(S.sch.sampled){
     let x=123456789;const rnd=()=>{x^=x<<13;x>>>=0;x^=x>>17;x^=x<<5;x>>>=0;return x/4294967296;};
     const seen=new Set();let guard=0;
     while(S.sch.done<p.sample&&guard++<p.sample*30){
@@ -2199,27 +2471,25 @@ function* schGen(p){
       chosen.length=fixed.length;
       let ok=true;
       for(let j=0;j<nF;j++){
-        if(!okAdd(j,pick[j])){ok=false;break;}
+        if(!okAdd(pick[j])){ok=false;break;}
         if(pick[j][0]||pick[j][1])chosen.push(pick[j]);
       }
       if(!ok){S.sch.pruned++;continue;}
       const key=pick.map(c=>c[0]+','+c[1]).join('|');
       if(seen.has(key))continue;seen.add(key);
       for(let j=0;j<nF;j++)cols[freeIdx[j]]=pick[j];
-      for(let f=0;f<F;f++){
-        let X=bx[f],Y=by[f];
-        for(let j=0;j<nF;j++){const e=ef[f*nF+j];if(e){X+=e*pick[j][0];Y+=e*pick[j][1];}}
-        px[f]=X;py[f]=Y;
-      }
       if(p.rank2&&!rank2OK()){S.sch.pruned++;continue;}
-      leaf();
+      if(geometry)for(let j=0;j<nF-1;j++)extend(j,pick[j][0]*side+pick[j][1]);
+      const c=pick[nF-1];
+      leaf(prefix[nF-1],c[0]*side+c[1],1);
       S.sch.rootsDone=Math.min(S.sch.rootsTotal,Math.round(S.sch.done/p.sample*S.sch.rootsTotal));
 
     }
     S.sch.partial=S.sch.done<p.sample;
   }else{
-    yield* dfs(0);
+    yield* dfs(0,1);
   }
+  S.sch.rootsDone=S.sch.rootsTotal;
   S.sch.list=pools[S.invGe?'ge':'strict'];
   return S.sch.list;
 }
@@ -2234,7 +2504,7 @@ function startSearch(){
   S.sch.q='';$('in-schsearch').value='';
   $('sch-list').scrollTop=0;
   S.sch.list=[];S.sch.pools=null;S.sch.topk=p.topk;S.sch.activeKey=null;S.sch.invDelta=null;
-  S.sch.done=0;S.sch.pruned=0;S.sch.rootsDone=0;S.sch.lastRender=0;
+  S.sch.done=0;S.sch.pruned=0;S.sch.projections=0;S.sch.rootsDone=0;S.sch.lastRender=0;
   try{S.sch.gen=schGen(p);}catch(e){fatal('搜索初始化失败：'+e.message);return;}
   S.sch.running=true;S.sch.t0=performance.now();S.sch.elapsed=0;
   $('btn-scancel').style.display='';$('btn-abort-top').style.display='';
@@ -2247,6 +2517,13 @@ function startSearch(){
   $('sprog').scrollIntoView({block:'nearest'});
   S.sch.raf=requestAnimationFrame(stepSearch);
 }
+function searchCounts(){
+  const {done,projections,pruned}=S.sch;
+  return '评估 '+grp(done)+' 个方案'+(projections<done?' · 投影 '+grp(projections)+' 组':'')+' · 剪枝 '+grp(pruned);
+}
+function retainedCount(n){
+  return (S.sch.metrics?.inv?' · 双榜各留 ':' · 保留 ')+grp(n);
+}
 function paintSearch(){
   S.sch.elapsed=performance.now()-S.sch.t0;
   const pct=clamp(S.sch.rootsDone/S.sch.rootsTotal*100,0,100);
@@ -2257,7 +2534,7 @@ function paintSearch(){
   $('sp-rate').textContent=rate>0?grp(Math.round(rate)):'—';
   $('sp-eta').textContent=(pct>1&&pct<100)?fmtTime(S.sch.elapsed*(100-pct)/pct):'—';
   const pool=S.sch.pools?S.sch.pools[S.invGe?'ge':'strict']:[];
-  $('sp-txt').textContent='已评估 '+grp(S.sch.done)+' 个方案 · 剪枝 '+grp(S.sch.pruned)+' · 双榜各留 '+grp(pool.length);
+  $('sp-txt').textContent='已'+searchCounts()+retainedCount(pool.length);
   const now=performance.now();
   if(now-S.sch.lastRender>420){S.sch.lastRender=now;renderSch();}
 }
@@ -2310,20 +2587,59 @@ function finishSearch(list){
   $('sp-rate').textContent=S.sch.elapsed>0?grp(Math.round(S.sch.done*1000/S.sch.elapsed)):'—';
   if(S.sch.sampled)$('sch-note').textContent='采样排名，共评估 '+grp(S.sch.done)+' 个有效方案。';
   if(S.sch.partial)$('sch-note').textContent='采样达到尝试次数上限，仅显示已评估的有效方案。';
-  $('sp-txt').textContent='完成 · 评估 '+grp(S.sch.done)+' 个 · 剪枝 '+grp(S.sch.pruned)+' · 双榜各留 '+grp(S.sch.list.length);
-  resortSch();updateInvDelta();
+  $('sp-txt').textContent='完成 · '+searchCounts()+retainedCount(S.sch.list.length);
+  // 搜索过程中已按顺序插入，无需重复排序。
+  renderSch();updateButtons();updateInvDelta();
+  if($('drawer').classList.contains('show')&&S.sel)buildDrawer(S.sel);
   if(narrow.matches&&S.sch.list.length)showControls(false);
   if(!S.sch.list.length)toast('warn',S.sch.partial?'采样未找到有效方案，请调整搜索范围':'没有满足约束的方案，请放宽约束或扩大范围');
   else{
     const b=S.sch.list[0];
-    toast('ok','搜出 '+grp(S.sch.list.length)+' 个方案 · 最佳碰撞 '+b.col+' / F='+b.F+' · 用时 '+fmtTime(S.sch.elapsed));
+    toast('ok','搜出 '+grp(S.sch.list.length)+' 个方案'+(S.sch.metrics.col?' · 首名碰撞 '+b.col+' / F='+b.F:'')+' · 用时 '+fmtTime(S.sch.elapsed));
+  }
+}
+// 重新打开某项准则时，只给留在榜上的方案补齐缺项，同组对称方案共用结果。
+function fillRetainedScores(s,on){
+  const a=s._rep||s;
+  const col=on.col&&a.col===undefined,span=on.span&&a.span===undefined;
+  if(col||span){
+    const set=col?new Set([0]):null;
+    let max=0;
+    for(const {e} of S.sch.fractions){
+      let x=0,y=0;
+      for(let i=0;i<e.length;i++)if(e[i]){
+        x+=e[i]*a.cols[i][0];y+=e[i]*a.cols[i][1];
+      }
+      // 两轴绝对值至多 46×99，步长 10000 可以区分所有坐标。
+      if(col)set.add(10000*x+y);
+      if(span)max=Math.max(max,Math.abs(x)+Math.abs(y));
+    }
+    if(col){a.cells=set.size-1;a.col=a.F-a.cells;}
+    if(span)a.span=max;
+  }
+  columnScores(a.cols,{max:on.max&&a.mx===undefined,l1:on.l1&&a.l1===undefined,inv:on.inv&&a.inv===undefined},a);
+  if(s!==a){
+    if(on.col){s.col=a.col;s.cells=a.cells;}
+    if(on.span)s.span=a.span;
+    if(on.inv){s.inv=a.inv;s.invGe=a.invGe;s.ties=a.ties;}
+    if(on.max)s.mx=a.mx;
+    if(on.l1)s.l1=a.l1;
   }
 }
 function resortSch(){
-  if(S.sch.pools){
-    S.sch.pools.strict.sort((a,b)=>cmpSchG(a,b,false));
-    S.sch.pools.ge.sort((a,b)=>cmpSchG(a,b,true));
-    S.sch.list=S.invGe?S.sch.pools.ge:S.sch.pools.strict;
+  const pools=S.sch.pools,on=activeMetrics();
+  if(pools){
+    // 保留原双榜的并集，来回开关逆序对时不丢掉另一榜独有的方案。
+    const retained=pools.retained??=[...new Set([...pools.strict,...pools.ge])];
+    if(S.crit.some(c=>c.on&&!S.sch.metrics[c.id])){
+      for(const s of retained)fillRetainedScores(s,on);
+      if(S.sel&&!retained.includes(S.sel))fillRetainedScores(S.sel,on);
+    }
+    S.sch.metrics=on;
+    const rank=ge=>retained.slice().sort((a,b)=>cmpSchG(a,b,ge)).slice(0,S.sch.topk);
+    pools.strict=rank(false);
+    pools.ge=on.inv?rank(true):pools.strict;
+    S.sch.list=S.invGe?pools.ge:pools.strict;
   }else S.sch.list.sort(cmpSch);
   renderSch();updateButtons();updateInvDelta();
   if($('drawer').classList.contains('show')&&S.sel)buildDrawer(S.sel);
@@ -2344,6 +2660,7 @@ function updateInvUI(){
 }
 function updateInvDelta(){
   const host=$('inv-delta');
+  if(!activeMetrics().inv){host.textContent='逆序对已关闭，两种口径共用一份榜单。';return;}
   if(!S.sch.pools||!S.sch.pools.strict.length){host.textContent='搜索后可在此看到两种口径的榜单差异。';return;}
   const A=S.sch.pools.strict,B=S.sch.pools.ge,n=Math.min(10,A.length,B.length);
   const ka=A.slice(0,10).map(s=>s.key),kb=B.slice(0,10).map(s=>s.key);
@@ -2360,7 +2677,7 @@ function setInvGe(ge,silent){
   const before=schDisp().slice(0,10).map(s=>s.key);
   const beforeTop=S.sch.list.length?S.sch.list[0].key:null;
   S.invGe=ge;
-  updateInvUI();renderCrit();searchInfo();
+  updateInvUI();renderCrit();
   if(S.sch.pools)S.sch.list=ge?S.sch.pools.ge:S.sch.pools.strict;
   renderSch();updateButtons();updateInvDelta();
   if($('drawer').classList.contains('show')&&S.sel)buildDrawer(S.sel);
@@ -2376,9 +2693,11 @@ function setInvGe(ge,silent){
 }
 function renderSch(){
   if(S.mode!=='sch')return;
-  const list=schDisp(),host=$('sch-list'),em=$('sch-empty');
+  const list=schDisp(),host=$('sch-list'),em=$('sch-empty'),on=activeMetrics();
+  $('sch-best-wrap').style.display=on.col?'':'none';
+  $('sch-mode').style.display=on.inv?'':'none';
   $('sch-n').textContent=grp(S.sch.list.length);
-  $('sch-best').textContent=S.sch.list.length?(S.sch.list[0].col+' / '+S.sch.list[0].F):'—';
+  $('sch-best').textContent=on.col&&S.sch.list.length?(S.sch.list[0].col+' / '+S.sch.list[0].F):'—';
   if(!list.length){
     host.innerHTML='';host.style.display='none';em.classList.add('show');
     $('btn-open-search').hidden=S.sch.running||!!S.sch.list.length;
@@ -2390,7 +2709,7 @@ function renderSch(){
   let h='';
   list.slice(0,S.sch.running?15:Math.max(40,S.sch.shown||0)).forEach((s,i)=>{
     const st=S.sch.star.has(s.key);
-    const act=ge?s.invGe:s.inv,alt=ge?s.inv:s.invGe;
+    const act=on.inv?(ge?s.invGe:s.inv):null,alt=on.inv?(ge?s.inv:s.invGe):null;
     h+='<div tabindex="0" role="button" class="scard'+(S.sch.activeKey===s.key?' active':'')+'" data-key="'+esc(s.key)+'">'
       +'<div class="sh"><span class="rk">'+(i+1)+'</span><span class="cols">';
     s.cols.forEach((c,j)=>{
@@ -2398,12 +2717,14 @@ function renderSch(){
       h+='<span class="cc" style="color:'+col+';border-color:'+col+'55;background:'+col+'12">'+p+':('+c[0]+','+c[1]+')</span>';
     });
     h+='</span><button class="starb'+(st?' on':'')+'" data-act="star" aria-label="收藏此方案">'+ic('star',13)+'</button></div>'
-      +'<div class="mt"><span>碰撞 <b class="'+(s.col===0?'good':'bad')+'">'+s.col+'</b>/'+s.F+'</span>'
-      +'<span>占用 <b>'+s.cells+'</b></span>'
-      +'<span title="当前口径 / 另一口径">逆序 <b class="hot">'+act+'</b><i>/'+alt+'</i>'+(s.ties?'<i> (等长 '+s.ties+')</i>':'')+'</span>'
-      +'<span>max|X| <b>'+s.mx+'</b></span><span>max‖v‖₁ <b>'+s.l1+'</b></span>'
-      +'<span>跨度 <b>'+s.span+'</b></span>'
-      +'<span>核 <b style="color:var(--lime)">'+relTxtSch(s)+'</b></span></div></div>';
+      +'<div class="mt">'
+      +(on.col?'<span>碰撞 <b class="'+(s.col===0?'good':'bad')+'">'+s.col+'</b>/'+s.F+'</span><span>占用 <b>'+s.cells+'</b></span>':'')
+      +(on.inv?'<span title="当前口径 / 另一口径">逆序 <b class="hot">'+act+'</b><i>/'+alt+'</i>'+(s.ties?'<i> (等长 '+s.ties+')</i>':'')+'</span>':'')
+      +(on.max?'<span>max|X| <b>'+s.mx+'</b></span>':'')
+      +(on.l1?'<span>max‖v‖₁ <b>'+s.l1+'</b></span>':'')
+      +(on.span?'<span>跨度 <b>'+s.span+'</b></span>':'')
+      +(on.rel?'<span>核 <b style="color:var(--lime)">'+relTxtSch(s)+'</b></span>':'')
+      +'</div></div>';
   });
   const shown=Math.max(40,S.sch.shown||0);
   if(!S.sch.running&&list.length>shown)h+='<button class="btn" data-more>加载更多方案（已显示 '+shown+' / '+grp(list.length)+'）</button>';
@@ -2429,46 +2750,50 @@ function openSch(s){S.sel=s;buildDrawer(s);$('drawer').classList.add('show');ren
 function buildDrawer(s){
   const rank=S.sch.list.indexOf(s);
   $('drawer-t').innerHTML='方案 <em>#'+(rank>=0?rank+1:'—')+'</em>';
-  const rel=relOfSch(s);
-  const sq=s.cols.map(c=>c[0]*c[0]+c[1]*c[1]);
+  const on=activeMetrics(),rel=on.rel?relOfSch(s):null;
+  const sq=on.inv?s.cols.map(c=>c[0]*c[0]+c[1]*c[1]):null;
   const tiePairs=[];
-  for(let i=0;i<sq.length;i++)for(let j=i+1;j<sq.length;j++)if(sq[i]===sq[j])tiePairs.push([i,j,sq[i]]);
-  let h='<div class="dsec">'+ic('matrix',13)+'X 矩阵（2×'+s.cols.length+'）</div><table class="dtbl"><tr><th>p</th><th>x</th><th>y</th><th>‖v‖²</th><th>‖v‖₁</th><th>w(p)</th></tr>';
+  if(on.inv)for(let i=0;i<sq.length;i++)for(let j=i+1;j<sq.length;j++)if(sq[i]===sq[j])tiePairs.push([i,j,sq[i]]);
+  let h='<div class="dsec">'+ic('matrix',13)+'X 矩阵（2×'+s.cols.length+'）</div><table class="dtbl"><tr><th>p</th><th>x</th><th>y</th>'+(on.inv?'<th>‖v‖²</th>':'')+(on.l1?'<th>‖v‖₁</th>':'')+'<th>w(p)</th></tr>';
   s.cols.forEach((c,i)=>{
     const p=S.primes[i],col=primeColor(p);
-    const isTie=tiePairs.some(t=>t[0]===i||t[1]===i);
+    const isTie=on.inv&&tiePairs.some(t=>t[0]===i||t[1]===i);
     h+='<tr'+(isTie?' class="tie"':'')+'><td style="color:'+col+';font-weight:700">'+p+'</td><td style="color:var(--ink)">'+c[0]+'</td><td style="color:var(--ink)">'+c[1]+'</td>'
-      +'<td style="color:'+(isTie?'var(--magenta)':'var(--dim)')+'">'+sq[i]+'</td><td>'+(Math.abs(c[0])+Math.abs(c[1]))+'</td><td style="color:var(--lime)">'+trimNum(S.w[p]||0,3)+'</td></tr>';
+      +(on.inv?'<td style="color:'+(isTie?'var(--magenta)':'var(--dim)')+'">'+sq[i]+'</td>':'')
+      +(on.l1?'<td>'+(Math.abs(c[0])+Math.abs(c[1]))+'</td>':'')
+      +'<td style="color:var(--lime)">'+trimNum(S.w[p]||0,3)+'</td></tr>';
   });
   h+='</table>';
-  h+='<div class="dsec">'+ic('swap',13)+'逆序对：两种口径</div><div class="dkv">'
-    +'<span>&gt; 严格　#{i&lt;j, ‖vᵢ‖²&gt;‖vⱼ‖²}</span><b style="color:'+(S.invGe?'var(--faint)':'var(--amber)')+'">'+s.inv+(S.invGe?'':' ◀ 当前')+'</b>'
-    +'<span>等长对数 ties</span><b style="color:var(--magenta)">'+s.ties+'</b>'
-    +'<span>≥ 含相等　inv + ties</span><b style="color:'+(S.invGe?'var(--magenta)':'var(--faint)')+'">'+s.invGe+(S.invGe?' ◀ 当前':'')+'</b></div>';
-  if(tiePairs.length){
-    h+='<div class="tiebox">等长对（≥ 口径下额外计入）：<br>'
-      +tiePairs.map(t=>'v('+S.primes[t[0]]+') ≡ v('+S.primes[t[1]]+')　‖v‖²='+t[2]).join('<br>')+'</div>';
-  }else h+='<div class="dnote">各列长度互异，两种口径结果相同。</div>';
+  if(on.inv){
+    h+='<div class="dsec">'+ic('swap',13)+'逆序对：两种口径</div><div class="dkv">'
+      +'<span>&gt; 严格　#{i&lt;j, ‖vᵢ‖²&gt;‖vⱼ‖²}</span><b style="color:'+(S.invGe?'var(--faint)':'var(--amber)')+'">'+s.inv+(S.invGe?'':' ◀ 当前')+'</b>'
+      +'<span>等长对数 ties</span><b style="color:var(--magenta)">'+s.ties+'</b>'
+      +'<span>≥ 含相等　inv + ties</span><b style="color:'+(S.invGe?'var(--magenta)':'var(--faint)')+'">'+s.invGe+(S.invGe?' ◀ 当前':'')+'</b></div>';
+    if(tiePairs.length){
+      h+='<div class="tiebox">等长对（≥ 口径下额外计入）：<br>'
+        +tiePairs.map(t=>'v('+S.primes[t[0]]+') ≡ v('+S.primes[t[1]]+')　‖v‖²='+t[2]).join('<br>')+'</div>';
+    }else h+='<div class="dnote">各列长度互异，两种口径结果相同。</div>';
+  }
   h+='<div class="dsec">'+ic('sigma',13)+'准则取值</div><div class="dkv">';
   S.crit.forEach((c,i)=>{
-    const value=c.id==='rel'?relTxtSch(s):trimNum(schVal(s,c.id,S.invGe),4);
+    const value=!c.on?'—':c.id==='rel'?relTxtSch(s):trimNum(schVal(s,c.id,S.invGe),4);
     h+='<span style="color:'+(c.on?'var(--dim)':'var(--faint)')+'">'+(i+1)+'. '+esc(c.label)+(c.id==='inv'?(S.invGe?' ≥':' >'):'')+' '+(c.dir>0?'↑':'↓')+(c.on?'':'（停用）')+'</span><b>'+value+'</b>';
   });
   h+='</div>';
   h+='<div class="dsec">'+ic('ruler',13)+'落格统计</div><div class="dkv">'
     +'<span>分数总数 F</span><b>'+s.F+'</b>'
-    +'<span>占用格数（不含中心）</span><b style="color:var(--green)">'+s.cells+'</b>'
-    +'<span>碰撞量</span><b style="color:'+(s.col?'var(--red)':'var(--green)')+'">'+s.col+'</b>'
-    +'<span>覆盖率</span><b>'+trimNum(s.F?s.cells/s.F*100:0,1)+'%</b>'
-    +'<span>格阵跨度</span><b>'+s.span+'</b></div>';
-  if(s._alpha){
+    +(on.col?'<span>占用格数（不含中心）</span><b style="color:var(--green)">'+s.cells+'</b>'
+      +'<span>碰撞量</span><b style="color:'+(s.col?'var(--red)':'var(--green)')+'">'+s.col+'</b>'
+      +'<span>覆盖率</span><b>'+trimNum(s.F?s.cells/s.F*100:0,1)+'%</b>':'')
+    +(on.span?'<span>格阵跨度</span><b>'+s.span+'</b>':'')+'</div>';
+  if(on.rel&&s._alpha){
     const terms=s._alpha.map((a,i)=>a===0?null:(a>0?'+':'−')+Math.abs(a)+'·v('+S.primes[i]+')').filter(Boolean).join(' ');
     h+='<div class="dsec">'+ic('weight',13)+(s.approx?'已找到的核关系（最小值上界）':'最小核关系（被抹平的逗号）')+'</div>'
       +'<div class="relbox">α = ('+s._alpha.join(', ')+')　Σw|α| = '+trimNum(rel,5)
       +'<br><span class="sm2">'+terms+' = (0,0)</span></div>'
       +'<div class="dnote">该 monzo 在此布局下落到原点：它就是这套 X 抹掉的逗号。只在非零列上求解；权重取自距离模块。</div>';
-  }else h+='<div class="dnote">非零列线性无关，不存在非全零核关系。</div>';
-  if(S.sch.pools){
+  }else if(on.rel)h+='<div class="dnote">非零列线性无关，不存在非全零核关系。</div>';
+  if(on.inv&&S.sch.pools){
     const ra=S.sch.pools.strict.indexOf(s),rb=S.sch.pools.ge.indexOf(s);
     h+='<div class="dsec">'+ic('swap',13)+'两榜排名</div><div class="dkv">'
       +'<span>&gt; 严格榜</span><b>'+(ra>=0?'#'+(ra+1):'未入榜')+'</b>'
@@ -2574,11 +2899,8 @@ function buildXlsx(){
     ['生成时间',new Date().toLocaleString('zh-CN')]);
   const s2=sheetXml(info,[22,52,12,14,8],false);
   const r3=[['排名(当前口径)','口径','碰撞量','占用格','F','逆序>','等长对','逆序≥','max|X|','max‖v‖₁','跨度','min Σw|α|','α'].concat(S.primes.map(p=>'v('+p+')'))];
-  S.sch.list.forEach((s,i)=>{
-    const rel=relOfSch(s);
-    r3.push([i+1,S.invGe?'≥':'＞',s.col,s.cells,s.F,s.inv,s.ties,s.invGe,s.mx,s.l1,s.span,
-      isFinite(rel)?(s.approx?'≤ '+rel:rel):'—',s._alpha?'('+s._alpha.join(',')+')':''].concat(s.cols.map(c=>'('+c[0]+','+c[1]+')')));
-  });
+  const on=activeMetrics();
+  S.sch.list.forEach((s,i)=>r3.push(schemeExportRow(s,i,on,false)));
   const s3=sheetXml(r3,[15,7,9,9,7,9,9,9,9,11,8,16,24].concat(S.primes.map(()=>12)),true);
   const r4=[['#','p','q','值','小数','音分','D','monzo','x','y','状态','频率 Hz']];
   S.results.forEach((it,i)=>{const m=S.meta[i];
@@ -2633,15 +2955,22 @@ function doCsv(){
   download(new Blob([rows.join('\r\n')],{type:'text/csv;charset=utf-8'}),'monzo_results.csv');
   toast('ok','已导出 CSV（'+grp(S.displayIdx.length)+' 行）');
 }
+// 保留原文件列序，关闭的指标整列留空，避免导出意外触发核关系搜索。
+function schemeExportRow(s,i,on,csv){
+  const rel=on.rel?relOfSch(s):null;
+  const pair=values=>(csv?'"(':'(')+values.join(',')+(csv?')"':')');
+  const mode=csv?(S.invGe?'ge':'gt'):(S.invGe?'≥':'＞');
+  return [i+1,on.inv?mode:'',on.col?s.col:'',on.col?s.cells:'',s.F,
+    on.inv?s.inv:'',on.inv?s.ties:'',on.inv?s.invGe:'',on.max?s.mx:'',on.l1?s.l1:'',on.span?s.span:'',
+    !on.rel?'':Number.isFinite(rel)?(s.approx?'≤ '+rel:rel):csv?'':'—',
+    on.rel&&s._alpha?pair(s._alpha):''].concat(s.cols.map(pair));
+}
 function doSchCsv(){
   if(!flushEdits())return;
   if(!S.sch.list.length){toast('info','先搜索方案');return;}
   let csv='\uFEFF排名,当前口径,碰撞量,占用格,F,逆序严格,等长对,逆序含相等,max|X|,maxL1,跨度,min加权核关系,alpha,'+S.primes.map(p=>'v('+p+')').join(',')+'\n';
-  S.sch.list.forEach((s,i)=>{
-    const rel=relOfSch(s);
-    csv+=[i+1,S.invGe?'ge':'gt',s.col,s.cells,s.F,s.inv,s.ties,s.invGe,s.mx,s.l1,s.span,
-      isFinite(rel)?(s.approx?'≤ ':'')+rel:'',s._alpha?'"('+s._alpha.join(',')+')"':''].concat(s.cols.map(c=>'"('+c[0]+','+c[1]+')"')).join(',')+'\n';
-  });
+  const on=activeMetrics();
+  S.sch.list.forEach((s,i)=>{csv+=schemeExportRow(s,i,on,true).join(',')+'\n';});
   download(new Blob([csv],{type:'text/csv;charset=utf-8'}),'monzo_schemes.csv');
   toast('ok','已导出方案 CSV（'+grp(S.sch.list.length)+' 行）');
 }
@@ -2691,44 +3020,69 @@ function setMode(m){
   $('res-toolbar').style.display=m==='sch'?'none':'';
   if(m==='text')renderText();if(m==='table')renderRows();if(m==='sch')renderSch();
 }
-function applyCfg(cfg,label){
+const CONFIG_PRIMES=new Set(sieve(1024));
+function validateConfig(cfg){
   const c={...DEFAULTS,...cfg};
-  // 普通预设只替换计算参数，保留用户当前的单音程、显示和试听设置。
   const {display,sound,probe}=cfg;
-  try{
-    if(!Number.isInteger(c.mp)||c.mp<2||c.mp>1024)throw new Error('无效的素数上限');
-    if(!Object.hasOwn(SORTS,c.sort))throw new Error('sort 不是可用的排序选项');
-    if(!Object.hasOwn(SEPS,c.sep))throw new Error('sep 不是可用的分隔符');
-    if(!Number.isInteger(c.rows)||c.rows<1)throw new Error('rows 须为正整数');
-    if(!Number.isFinite(c.dmin)||!Number.isFinite(c.dmax)||c.dmin<0||c.dmin>c.dmax)throw new Error('须满足 0 ≤ dmin ≤ dmax');
-    if(!Array.isArray(c.locks)||!c.locks.every(Number.isInteger))throw new Error('locks 须为素数数组');
-    for(const key of ['dup','frac','wzero','dist','invGe','lock2','nonpar','nozero','rank2','sym']){
-      if(typeof c[key]!=='boolean')throw new Error(key+' 应填 true 或 false，不加引号');
+  const record=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+  const primes=CONFIG_PRIMES;
+  for(const k of ['vecs','manual']){
+    if(!record(c[k])||Object.keys(c[k]).some(p=>String(+p)!==p||!primes.has(+p)))
+      throw new Error(k+' 的键必须是支持范围内的素数');
+  }
+  for(const k of ['min','max','r','probe']){
+    if(c[k]!==undefined&&typeof c[k]!=='string'&&!Number.isFinite(c[k]))throw new Error(k+' 需要输入分数或数值');
+  }
+  if(cmpF(parseFrac(c.min),parseFrac(c.max))>0||parseFrac(c.r).n<=0)throw new Error('请检查频率比范围和中心分数');
+  if(![c.pmin,c.pmax,c.qmin,c.qmax].every(Number.isSafeInteger)||c.pmin<0||c.pmax<1||c.qmin<1||
+     c.pmin>c.pmax||c.qmin>c.qmax||Math.max(c.pmax,c.qmax)>1e7)throw new Error('分子或分母范围无效');
+  checkSearchBounds(c);
+  if(c.crit!==undefined&&(!Array.isArray(c.crit)||c.crit.length!==CRIT_DEF.length||
+    !CRIT_DEF.every(d=>c.crit.some(v=>v?.id===d.id&&typeof v.on==='boolean'&&(v.dir===1||v.dir===-1)))))
+    throw new Error('排序准则不完整或存在重复项');
+  if((display!==undefined&&!record(display))||(sound!==undefined&&!record(sound)))throw new Error('显示或试听设置无效');
+  if(!Number.isInteger(c.mp)||c.mp<2||c.mp>1024)throw new Error('无效的素数上限');
+  if(typeof c.sort!=='string'||!Object.hasOwn(SORTS,c.sort))throw new Error('sort 不是可用的排序选项');
+  if(typeof c.sep!=='string'||!Object.hasOwn(SEPS,c.sep))throw new Error('sep 不是可用的分隔符');
+  if(!Number.isInteger(c.rows)||c.rows<1)throw new Error('rows 须为正整数');
+  if(!Number.isFinite(c.dmin)||!Number.isFinite(c.dmax)||c.dmin<0||c.dmin>c.dmax)throw new Error('须满足 0 ≤ dmin ≤ dmax');
+  if(!Array.isArray(c.locks)||!c.locks.every(p=>primes.has(p)))throw new Error('locks 须为素数数组');
+  for(const key of ['dup','frac','wzero','dist','invGe','lock2','nonpar','nozero','rank2','sym']){
+    if(typeof c[key]!=='boolean')throw new Error(key+' 应填 true 或 false，不加引号');
+  }
+  if(display){
+    if(!['status','prime','cents','dist'].includes(display.color))throw new Error('请检查 display.color');
+    for(const key of ['labels','grid','axes','fx']){
+      if(key==='fx'&&display.fx==null)continue;
+      if(typeof display[key]!=='boolean')throw new Error('请检查 display.'+key);
     }
-    if(display){
-      if(!['status','prime','cents','dist'].includes(display.color))throw new Error('请检查 display.color');
-      for(const key of ['labels','grid','axes','fx']){
-        if(key==='fx'&&display.fx==null)continue;
-        if(typeof display[key]!=='boolean')throw new Error('请检查 display.'+key);
-      }
+  }
+  if(sound){
+    if(!['sine','triangle','sawtooth','square'].includes(sound.wave))throw new Error('请检查 sound.wave');
+    for(const key of ['base','vol','step']){
+      // 早期的命名视图把音量存成了字符串。
+      const value=sound[key];
+      if(typeof value!=='number'&&!(key==='vol'&&typeof value==='string'&&/^\d+$/.test(value)))
+        throw new Error('请检查 sound.'+key+' 的类型');
+      const slider=$('rng-'+key),v=Number(value);
+      if(!Number.isInteger(v)||v<+slider.min||v>+slider.max||(v-slider.min)%slider.step!==0)
+        throw new Error('请检查 sound.'+key+' 的范围和步长');
     }
-    if(sound){
-      if(!['sine','triangle','sawtooth','square'].includes(sound.wave))throw new Error('请检查 sound.wave');
-      for(const key of ['base','vol','step']){
-        // 早期的命名视图把音量存成了字符串。
-        const slider=$('rng-'+key),v=Number(sound[key]);
-        if(!Number.isInteger(v)||v<+slider.min||v>+slider.max||(v-slider.min)%slider.step!==0)
-          throw new Error('请检查 sound.'+key+' 的范围和步长');
-      }
-    }
-    if(probe!==undefined&&parseFrac(probe).n<=0)throw new Error('probe 须为正频率比');
-    if(typeof c.wfn!=='string')throw new Error('wfn 须用引号包裹');
-    checkFormula(c.wfn,sieve(c.mp));
-    for(const pair of Object.values(c.vecs)){
-      if(!Array.isArray(pair)||pair.length!==2||pair.some(n=>!Number.isInteger(n)||Math.abs(n)>99))throw new Error('无效向量');
-    }
-    if(Object.values(c.manual||{}).some(v=>!Number.isFinite(v)||v<0||v>1e12))throw new Error('无效权重');
-  }catch(e){
+  }
+  if(probe!==undefined&&parseFrac(probe).n<=0)throw new Error('probe 须为正频率比');
+  if(typeof c.wfn!=='string')throw new Error('wfn 须用引号包裹');
+  checkFormula(c.wfn,sieve(c.mp));
+  for(const pair of Object.values(c.vecs)){
+    if(!Array.isArray(pair)||pair.length!==2||pair.some(n=>!Number.isInteger(n)||Math.abs(n)>99))throw new Error('无效向量');
+  }
+  if(Object.values(c.manual||{}).some(v=>!Number.isFinite(v)||v<0||v>1e12))throw new Error('无效权重');
+  return c;
+}
+function applyCfg(cfg,label){
+  let c;
+  const {display,sound,probe}=cfg;
+  try{c=validateConfig(cfg);}
+  catch(e){
     if(cfg===DEFAULTS)fatal('请检查文件开头的 DEFAULTS，'+e.message);
     else toast('err','无法应用视图，'+e.message);
     return false;
@@ -2739,12 +3093,9 @@ function applyCfg(cfg,label){
   S.search=$('in-search').value='';$('searchwrap').classList.remove('has');
   S.status=$('sel-status').value='all';
   S.sort=$('sel-sort').value=c.sort;S.sep=$('sel-sep').value=c.sep;
-  for(const k of ['xmin','xmax','ymin','ymax','topk','sample'])$('in-'+k).value=c[k];
+  for(const k of SEARCH_FIELDS)$('in-'+k).value=c[k];
   for(const k of ['nonpar','lock2','rank2','sym','nozero'])$('sw-'+k).checked=c[k];
-  S.crit=CRIT_DEF.map(item=>({...item}));
-  if(c.crit?.length===S.crit.length&&S.crit.every(d=>c.crit.some(x=>x.id===d.id))){
-    S.crit=c.crit.map(v=>({...CRIT_DEF.find(d=>d.id===v.id),dir:v.dir===-1?-1:1,on:!!v.on}));
-  }
+  S.crit=(c.crit||CRIT_DEF).map(v=>({...CRIT_DEF.find(d=>d.id===v.id),dir:v.dir,on:v.on}));
   if(display){
     S.view.color=$('sel-color').value=display.color;
     for(const k of ['grid','labels','axes','fx']){
@@ -2795,7 +3146,7 @@ function captureConfig(){
   }
   const {color,labels,grid,axes,fx}=S.view;
   const sound={base:S.audio.base,vol:+$('rng-vol').value,step:S.audio.step,wave:S.audio.wave};
-  return {...params,vecs,manual,locks:[...S.locks],sort:S.sort,sep:S.sep,
+  return {...params,vecs,manual,probe:S.probe?$('in-probe').value.trim():undefined,locks:[...S.locks],sort:S.sort,sep:S.sep,
     crit:S.crit.map(({id,on,dir})=>({id,on,dir})),display:{color,labels,grid,axes,fx},sound,
     min:$('in-min').value.trim(),max:$('in-max').value.trim(),r:$('in-r').value.trim(),
     pmin:S.params.pmin,pmax:S.params.pmax,qmin:S.params.qmin,qmax:S.params.qmax,mp:S.params.mp,rows:S.rows,
@@ -2823,6 +3174,81 @@ function renderWChips(){
     b.classList.toggle('on',WPRE[i].f.replace(/\s+/g,'')===cur&&(!!WPRE[i].z)===S.wzero);
   });
 }
+function defaultViewName(){
+  return S.params.mp+'-限 · '+S.wfn+' · '+(S.invGe?'≥':'＞');
+}
+function viewConfig(v){
+  return {...v.cfg,vecs:v.vecs??v.cfg.vecs??DEFAULTS.vecs};
+}
+function loadView(v){
+  if(v)applyCfg(viewConfig(v),'已载入视图「'+v.name+'」');
+}
+const PRESET_FORMAT='monzo-finder-presets';
+function exportPresets(views){
+  if(!views.length){toast('info','请先保存视图，或选择「导出当前」');return;}
+  const presets=views.map(v=>({name:v.name,cfg:viewConfig(v)}));
+  const json=JSON.stringify({format:PRESET_FORMAT,version:1,presets},null,2);
+  const name=views.length===1?'monzo_'+views[0].name.replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').slice(0,80):'monzo_presets';
+  download(new Blob([json],{type:'application/json;charset=utf-8'}),name+'.json');
+  toast('ok','已导出 '+views.length+' 个预设');
+}
+function parsePresets(text,filename){
+  let data;
+  try{data=JSON.parse(text.replace(/^\uFEFF/,''));}
+  catch{throw new Error('不是有效的 JSON 文件');}
+  if(data?.format!==undefined||data?.presets!==undefined){
+    if(data.format!==PRESET_FORMAT||data.version!==1||!Array.isArray(data.presets))
+      throw new Error('预设文件格式或版本不受支持');
+    data=data.presets;
+  }
+  // 同时接受本地保存的视图数组及单个纯 JSON 配置。
+  const entries=Array.isArray(data)?data:[data];
+  if(!entries.length)throw new Error('文件中没有预设');
+  return entries.map((entry,i)=>{
+    try{
+      if(!entry||typeof entry!=='object'||Array.isArray(entry))throw new Error('需要配置对象');
+      const {name=filename.replace(/\.json$/i,''),...rest}=entry;
+      if(typeof name!=='string'||!name.trim())throw new Error('请填写预设名称');
+      const raw=Object.hasOwn(entry,'cfg')?entry.cfg:rest;
+      if(!raw||typeof raw!=='object'||Array.isArray(raw)||(!Object.keys(raw).length&&!Object.hasOwn(entry,'vecs'))||
+         Object.keys(raw).some(k=>k!=='crit'&&!Object.hasOwn(DEFAULTS,k)))throw new Error('配置为空或包含未知字段');
+      const config={...raw};
+      if(Object.hasOwn(entry,'cfg')&&Object.hasOwn(entry,'vecs'))config.vecs=entry.vecs;
+      validateConfig(config);
+      const {vecs,...cfg}=config;
+      return {name:name.trim(),vecs,cfg};
+    }catch(e){throw new Error('第 '+(i+1)+' 个预设，'+e.message);}
+  });
+}
+async function importPresets(files){
+  const btn=$('preset-import');btn.disabled=true;
+  let filename='';
+  try{
+    // 所有文件校验成功后再一次性写入，避免只导入半个文件。
+    const added=[];
+    for(const file of files){
+      filename=file.name;
+      const entries=parsePresets(await file.text(),filename);
+      for(const v of entries)added.push(v);
+    }
+    const names=new Set([...PRESETS,...S.views].map(v=>v.name));
+    const suffix=new Map();
+    let renamed=0;
+    for(const v of added){
+      const base=v.name;
+      let n=suffix.get(base)||2;
+      while(names.has(v.name))v.name=base+' ('+(n++)+')';
+      if(v.name!==base)renamed++;
+      suffix.set(base,n);names.add(v.name);
+    }
+    const merged=S.views.concat(added);
+    if(!persistViews(merged))return;
+    S.views=merged;renderViews();
+    toast('ok','已导入 '+added.length+' 个预设'+(renamed?'，同名自动编号 '+renamed+' 个':''),
+      {label:added.length===1?'载入':'载入首个',fn:()=>loadView(added[0])});
+  }catch(e){toast('err','导入失败「'+filename+'」'+e.message);}
+  finally{btn.disabled=false;}
+}
 function loadViews(){
   try{
     const views=JSON.parse(localStorage.getItem('mf.views')||'[]');
@@ -2831,23 +3257,32 @@ function loadViews(){
   }catch(e){S.views=[];S.storageError=true;toast('warn','无法读取本地视图，已暂停保存');}
   renderViews();
 }
-function persistViews(){
+function persistViews(views=S.views){
   try{
     if(S.storageError)throw new Error();
-    localStorage.setItem('mf.views',JSON.stringify(S.views));return true;
+    localStorage.setItem('mf.views',JSON.stringify(views));return true;
   }catch(e){toast('err','无法写入本地存储，请检查浏览器权限或剩余空间');return false;}
 }
 function renderViews(){
-  const host=$('views');host.innerHTML='';
+  const host=$('views'),quick=$('quick-preset');host.innerHTML='';
+  $('preset-export-all').disabled=!S.views.length;
+  quick.querySelector('optgroup')?.remove();
+  if(S.views.length){
+    const group=document.createElement('optgroup');group.label='已保存的视图';
+    S.views.forEach((v,i)=>group.appendChild(new Option(v.name,'view-'+i)));
+    quick.appendChild(group);
+  }
   if(!S.views.length){host.innerHTML='<span style="font-size:10.5px;color:var(--faint)">尚无保存的视图（含向量、权重与逆序口径）</span>';return;}
   S.views.forEach((v,i)=>{
     const el=document.createElement('span');el.className='vchip';
-    el.innerHTML=ic('bookmark',12)+'<span>'+esc(v.name)+'</span><button>'+ic('x',11)+'</button>';
-    const load=el.querySelector('span'),del=el.querySelector('button');
-    load.tabIndex=0;load.setAttribute('role','button');
-    load.onclick=()=>applyCfg({...v.cfg,vecs:v.vecs||v.cfg.vecs||DEFAULTS.vecs},'已载入视图「'+v.name+'」');
+    el.innerHTML=ic('bookmark',12)+'<span>'+esc(v.name)+'</span><button class="export-view">'+ic('dl',12)+'</button><button class="delete-view">'+ic('x',11)+'</button>';
+    const load=el.querySelector('span'),del=el.querySelector('.delete-view'),save=el.querySelector('.export-view');
+    load.tabIndex=0;load.setAttribute('role','button');load.title=v.name;
+    load.onclick=()=>loadView(v);
+    save.title='导出预设 '+v.name;save.setAttribute('aria-label',save.title);
+    save.onclick=()=>exportPresets([v]);
     load.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();load.click();}};
-    del.title='删除视图 '+v.name;
+    del.title='删除视图 '+v.name;del.setAttribute('aria-label',del.title);
     del.onclick=e=>{
       e.stopPropagation();S.views.splice(i,1);
       if(!persistViews()){S.views.splice(i,0,v);return;}
@@ -2895,7 +3330,7 @@ function updateProbe(){
       return n;
     };
     const n=rest(f.n),d=rest(f.d);
-    const point=n===1&&d===1?project(e):null;
+    const point=n===1&&d===1?{...project(e),D:weightedDistance(e)}:null;
     const hz=fval(f)*S.audio.base,cent=cents(f).toFixed(3);
     const detail=point?monzoStr(e)+' · ('+point.x+', '+point.y+') · D = '+trimNum(point.D,5):'超出当前素数范围，剩余因子 '+fmtFrac({n,d});
     const term=(name,value)=>'<div><dt>'+name+'</dt><dd>'+value+'</dd></div>';
@@ -2993,7 +3428,9 @@ function bindPanels(){
     S.view.autoFit=true;
   };
   $('quick-preset').onchange=e=>{
-    if(e.target.value!=='')$('presets').children[+e.target.value].click();
+    const key=e.target.value;
+    if(key.startsWith('view-'))loadView(S.views[+key.slice(5)]);
+    else if(key!=='')$('presets').children[+key].click();
     e.target.value='';
   };
   $('in-probe').oninput=updateProbe;
@@ -3088,7 +3525,7 @@ function bind(){
     const id='in-d'+which,slider=$('rng-d'+which);
     $(id).addEventListener('change',()=>{
       const s=normalizeNumber($(id).value),v=Number(s);
-      if(!s||!Number.isFinite(v)||v<0){toast('err','距离须为非负数');buildHist();return;}
+      if(!s||!Number.isFinite(v)||v<0){toast('err','距离须为非负数');syncDistanceInputs();return;}
       if(which==='min')setDistance(v,Math.max(v,S.dist.max));
       else setDistance(Math.min(v,S.dist.min),v);
     });
@@ -3183,8 +3620,10 @@ function bind(){
   $('drawer-apply').addEventListener('click',()=>{if(S.sel)applyScheme(S.sel);});
   $('drawer-copy').addEventListener('click',()=>{
     if(!S.sel)return;
+    const on=activeMetrics();
     copyText('X = '+S.sel.cols.map((c,i)=>S.primes[i]+':('+c[0]+','+c[1]+')').join(' ')
-      +' | 碰撞='+S.sel.col+'/'+S.sel.F+' | inv>'+S.sel.inv+' ties='+S.sel.ties+' inv≥'+S.sel.invGe,'已复制该方案');
+      +(on.col?' | 碰撞='+S.sel.col+'/'+S.sel.F:'')
+      +(on.inv?' | inv>'+S.sel.inv+' ties='+S.sel.ties+' inv≥'+S.sel.invGe:''),'已复制该方案');
   });
   $('drawer-star').addEventListener('click',()=>{
     if(!S.sel)return;
@@ -3227,9 +3666,21 @@ function bind(){
   $('rng-vol').addEventListener('input',e=>{rangeFill(e.target);S.audio.vol=+e.target.value/100;$('vol-label').textContent=e.target.value+'%';if(master&&AC&&!S.audio.muted)master.gain.setTargetAtTime(S.audio.vol,AC.currentTime,.03);});
   $('rng-step').addEventListener('input',e=>{rangeFill(e.target);S.audio.step=+e.target.value;$('step-label').textContent=S.audio.step+' ms';});
   $('btn-seq').addEventListener('click',()=>S.seq.on?stopSeq():startSeq());
+  $('preset-import').onclick=()=>$('preset-files').click();
+  $('preset-files').onchange=async e=>{
+    const files=Array.from(e.target.files);
+    e.target.value='';
+    if(files.length)await importPresets(files);
+  };
+  $('preset-export').onclick=()=>{
+    const cfg=captureConfig();if(!cfg)return;
+    const name=($('save-row').style.display==='flex'&&$('in-view-name').value.trim())||defaultViewName();
+    exportPresets([{name,cfg}]);
+  };
+  $('preset-export-all').onclick=()=>exportPresets(S.views);
   $('btn-save-view').addEventListener('click',()=>{
     $('save-row').style.display='flex';
-    $('in-view-name').value=S.params.mp+'-限 · '+S.wfn+' · '+(S.invGe?'≥':'＞');
+    $('in-view-name').value=defaultViewName();
     $('in-view-name').focus();$('in-view-name').select();
   });
   $('btn-save-cancel').addEventListener('click',()=>{$('save-row').style.display='none';});
