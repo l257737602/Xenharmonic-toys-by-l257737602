@@ -4,6 +4,88 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>纯律向量计算器 · Monzo Finder</title>
+<script>
+'use strict';
+// #region 内置默认值 · 在 VS Code 中改这里，保存后刷新页面
+// 启动和「重置」共用这份配置。每行只改冒号右边的值，保留行尾逗号。
+// 分数、公式和选项用引号，整数和开关不用。true 开启，false 关闭。
+const DEFAULTS = {
+  // ── 筛选条件 ──
+  min: '1',        // 频率比下限，可填 '1/2' 或 '0.5'
+  max: '2',        // 频率比上限
+  pmin: 0,         // 分子下限，0 表示从 1 开始
+  pmax: 65535,       // 分子上限
+  qmin: 1,         // 分母下限，至少 1
+  qmax: 32768,       // 分母上限
+  mp: 7,           // 最大素因数上限，范围 2～1024
+  dup: false,      // 保留等值分数
+  frac: true,      // 显示分数，关闭后显示小数
+  probe: '3/2',    // 单音程计算框
+
+  // ── 向量 ──
+  r: '1/1',        // 占据原点的中心分数
+  rows: 9,         // 素数表最多显示的行数
+  locks: [2],      // 搜索时锁定的素数，例如 [2, 3]。不锁定填 []
+  vecs: {          // 素数: [x, y]，分量为 -99～99 的整数，未列出的默认为 [0, 0]
+     2: [ 0,  0],
+     3: [ 2,  1],
+     5: [ 1,  -2],
+     7: [ -2, 2]
+  },
+
+  // ── 加权距离 D ──
+  wfn: '1',        // 统一权重公式，例如 'ln(p)'、'log2(p)'、'1/p'
+  manual: {},      // 单独指定权重，例如 { 2: 0, 3: 1.5 }
+  wzero: false,    // 零向量强制权重为 0，优先于 manual
+  dist: false,     // 启用距离限制
+  dmin: 0,         // 距离下限
+  dmax: 16,        // 距离上限
+
+  // ── 方案搜索 ──
+  xmin: -2,        // x 下限
+  xmax:  2,        // x 上限
+  ymin: -2,        // y 下限
+  ymax:  2,        // y 上限
+  topk: 200,       // 每榜保留数，范围 1～10000
+  sample: 0,       // 采样上限，0 表示全量枚举
+  lock2: true,     // 强制 v(2) = [0, 0]。要枚举 2，需同时从 locks 移除 2
+  nonpar: true,    // 非零列两两不平行
+  nozero: true,    // 自由列禁止取零向量
+  rank2: true,     // 要求矩阵的秩为 2
+  sym: false,       // 搜索域对称时去除正负镜像
+  invGe: false,    // 逆序对口径，false 用 >，true 用 ≥
+
+  // ── 结果和格阵 ──
+  sort: 'q 升序',  // 'p/q'、'p'、'q' 或 'D'，加一个空格和「升序」或「降序」
+  sep: 'nl',       // nl 换行，cs 逗号加空格，c 逗号，sp 空格，tab 制表符，sc 分号，pipe 竖线，none 无
+  display: {
+    color: 'status', // status 碰撞状态，prime 素数光谱，cents 音分，dist 距离
+    labels: true,    // 显示格子标签
+    grid: true,      // 显示网格
+    axes: true,      // 显示坐标轴
+    fx: null,        // 光效，null 跟随系统的减少动态效果设置，也可填 true 或 false
+  },
+
+  // ── 试听 ──
+  sound: {
+    base: 256,       // 基准频率，55～880 Hz
+    wave: 'triangle', // sine 正弦，triangle 三角，sawtooth 锯齿，square 方波
+    vol: 70,         // 音量百分比，0～100
+    step: 240,       // 序列间隔，80～480 毫秒，按 10 递增
+  },
+};
+
+// 方案排序按从上到下的优先级。可整行移动，dir 为 1 时升序，-1 时降序，on 控制启用。
+const CRIT_DEF = [
+  {id:'col',  dir: 1, on:true, label:'碰撞量', sub:'F − 占用格数（与排序无关）'},
+  {id:'inv',  dir: 1, on:true, label:'素数长度逆序对', sub:''},
+  {id:'max',  dir: 1, on:true, label:'max|X 元素|', sub:'所有 xᵢ,yᵢ 绝对值的最大'},
+  {id:'l1',   dir: 1, on:true, label:'max‖v(p)‖₁', sub:'各列 |x|+|y| 的最大值'},
+  {id:'rel',  dir:-1, on:true, label:'最小核关系 Σw|α|', sub:'Σαᵢv(pᵢ)=0（仅非零列）'},
+  {id:'span', dir: 1, on:true, label:'格阵跨度', sub:'max(|px|+|py|)'},
+];
+// #endregion
+</script>
 <meta name="theme-color" content="#0c121d">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b1022'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%23ffb020'/%3E%3Ccircle cx='7' cy='9' r='2.4' fill='%2338e1ff'/%3E%3Ccircle cx='25' cy='9' r='2.4' fill='%23ff5c9e'/%3E%3Ccircle cx='7' cy='23' r='2.4' fill='%233ce08c'/%3E%3Ccircle cx='25' cy='23' r='2.4' fill='%238f7bff'/%3E%3C/svg%3E">
 <style>
@@ -64,12 +146,16 @@ header .sp{flex:1}
 .chipbtn.on .dot{opacity:1;box-shadow:0 0 7px currentColor}
 .chipbtn.star.on{color:var(--amber);border-color:rgba(255,176,32,.5);background:rgba(255,176,32,.09)}
 .app{display:grid;grid-template-columns:clamp(350px,27vw,406px) minmax(0,1fr);gap:14px;padding:14px;height:calc(100dvh - 62px);min-height:630px}
-aside{overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;gap:12px;min-height:0}
+aside{display:flex;flex-direction:column;gap:12px;min-height:0;min-width:0}
+#panel-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:12px}
+#panel-scroll .panel{flex:none}
+#panel-scroll .ph{padding-block:8px}
+#scale-info{padding-block:6px;line-height:1.55}
 aside>*{flex:none;min-width:0}
 main{display:flex;flex-direction:column;gap:14px;min-height:0;min-width:0}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 3px 10px rgba(2,7,13,.12)}
 main .panel{overflow:hidden}
-#panel-nav{display:flex;gap:3px;position:sticky;top:0;z-index:5;background:var(--surface);border:1px solid var(--line);padding:4px;border-radius:11px}
+#panel-nav{display:flex;gap:3px;background:var(--surface);border:1px solid var(--line);padding:4px;border-radius:11px}
 #panel-nav button{flex:1;min-height:34px;font:600 13px var(--sans);border:0;background:none;color:var(--faint);border-radius:7px;cursor:pointer}
 #panel-nav button:hover{color:var(--ink)}
 #panel-nav [aria-pressed=true]{background:#1b4046;color:#83f4de}
@@ -137,7 +223,7 @@ button,input,select{touch-action:manipulation}
 button svg,.ic{flex:none;vertical-align:middle}
 .ic{display:inline-flex}
 .win.invalid{border-color:var(--red)}
-#err-banner{position:sticky;top:46px;z-index:4;background:#41202c}
+#err-banner{background:#41202c}
 #tip .tr2 b,#inv-delta,.formula,.vchip{overflow-wrap:anywhere;min-width:0}
 #tip{max-height:80vh;overflow:hidden}
 #drawer:not(.show){visibility:hidden}
@@ -231,7 +317,7 @@ main.expanded .latpanel{flex:1}
 .latpanel .ph{padding:12px 16px}
 .latpanel .stats{margin-left:auto}
 .lat-toolbar #btn-png{margin-left:auto}
-.mobile-toggles,#panel-scroll{display:contents}
+.mobile-toggles{display:contents}
 .lat-toolbar #btn-expand{padding:7px}
 main.expanded #btn-expand{color:var(--cyan)}
 .lat-toolbar .chipbtn{padding:5px 8px;border-radius:7px;font-size:12px}
@@ -400,9 +486,8 @@ kbd{display:inline-block;border:1px solid var(--line2);border-bottom-width:2px;b
   #btn-side-done{display:flex;justify-content:center;position:sticky;bottom:0;z-index:5;min-height:40px}
   #controls{display:none;position:fixed;inset:54px auto 0 0;width:min(428px,100vw);z-index:65;background:var(--bg0);padding:0 10px 10px;overscroll-behavior:contain}
   .side-open #controls{display:flex;overflow:hidden;gap:8px}
-  #panel-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:10px}
-  #panel-scroll .panel{flex:none}
-  #err-banner,#btn-side-done{position:static}
+  #panel-scroll{gap:10px}
+  #btn-side-done{position:static}
   #panel-scroll .pb{padding:10px 12px}
   #panel-scroll .fgrid{row-gap:6px}
   #panel-scroll .ph{padding:8px 12px}
@@ -521,27 +606,27 @@ kbd{display:inline-block;border:1px solid var(--line2);border-bottom-width:2px;b
     <section class="panel">
       <div class="ph"><span class="pt" id="pt-filter">筛选条件</span><span class="sp"></span>
         <select id="quick-preset" class="tin" aria-label="应用预设"><option value="">选择预设</option></select>
-        <button class="btn icon" id="btn-reset" title="恢复默认参数"></button>
+        <button class="btn sm" id="btn-reset" title="恢复文件开头的内置默认值">重置</button>
       </div>
       <div class="pb">
         <div class="fgrid">
-          <div class="field"><label>频率比下限 p/q</label><input class="tin" id="in-min" placeholder="如 1/3" value="1" spellcheck="false"></div>
-          <div class="field"><label>频率比上限 p/q</label><input class="tin" id="in-max" placeholder="如 1.5" value="2" spellcheck="false"></div>
-          <div class="field"><label>分子下限 p</label><div class="step"><button data-d="-1">−</button><input id="in-pmin" value="0" spellcheck="false"><button data-d="1">+</button></div></div>
-          <div class="field"><label>分子上限 p</label><div class="step"><button data-d="-1">−</button><input id="in-pmax" value="686" spellcheck="false"><button data-d="1">+</button></div></div>
-          <div class="field"><label>分母下限 q</label><div class="step"><button data-d="-1">−</button><input id="in-qmin" value="1" spellcheck="false"><button data-d="1">+</button></div></div>
-          <div class="field"><label>分母上限 q</label><div class="step"><button data-d="-1">−</button><input id="in-qmax" value="343" spellcheck="false"><button data-d="1">+</button></div></div>
+          <div class="field"><label>频率比下限 p/q</label><input class="tin" id="in-min" placeholder="如 1/3" spellcheck="false"></div>
+          <div class="field"><label>频率比上限 p/q</label><input class="tin" id="in-max" placeholder="如 1.5" spellcheck="false"></div>
+          <div class="field"><label>分子下限 p</label><div class="step"><button data-d="-1">−</button><input id="in-pmin" spellcheck="false"><button data-d="1">+</button></div></div>
+          <div class="field"><label>分子上限 p</label><div class="step"><button data-d="-1">−</button><input id="in-pmax" spellcheck="false"><button data-d="1">+</button></div></div>
+          <div class="field"><label>分母下限 q</label><div class="step"><button data-d="-1">−</button><input id="in-qmin" spellcheck="false"><button data-d="1">+</button></div></div>
+          <div class="field"><label>分母上限 q</label><div class="step"><button data-d="-1">−</button><input id="in-qmax" spellcheck="false"><button data-d="1">+</button></div></div>
         </div>
         <div style="margin-top:11px">
-          <div class="rlab"><span>最大素因数上限</span><b id="mp-val">7 · 7-限</b></div>
+          <div class="rlab"><span>最大素因数上限</span><b id="mp-val"></b></div>
           <div style="display:flex;gap:8px;align-items:center">
-            <div class="step" style="width:112px"><button data-d="-1">−</button><input id="in-mp" value="7" spellcheck="false"><button data-d="1">+</button></div>
+            <div class="step" style="width:112px"><button data-d="-1">−</button><input id="in-mp" spellcheck="false"><button data-d="1">+</button></div>
             <div class="wchips" id="mp-chips" style="margin-top:0;flex:1"></div>
           </div>
         </div>
         <div style="display:flex;flex-direction:column;gap:9px;margin-top:12px">
           <label class="switch"><input type="checkbox" id="sw-dup"><span class="tr"></span>保留等值分数（如 1/2 和 2/4）</label>
-          <label class="switch"><input type="checkbox" id="sw-frac" checked><span class="tr"></span>以分数显示，关闭后显示小数</label>
+          <label class="switch"><input type="checkbox" id="sw-frac"><span class="tr"></span>以分数显示，关闭后显示小数</label>
         </div>
         <div class="formula" id="scale-info" style="margin:11px 0 0"></div>
       </div>
@@ -553,7 +638,7 @@ kbd{display:inline-block;border:1px solid var(--line2);border-bottom-width:2px;b
       </div>
       <div class="pb">
         <div class="probe-input">
-          <input class="tin" id="in-probe" aria-label="单独计算频率比" spellcheck="false" value="3/2" placeholder="如 81/80、1.5">
+          <input class="tin" id="in-probe" aria-label="单独计算频率比" spellcheck="false" placeholder="如 81/80、1.5">
           <button class="btn" id="probe-play">试听</button>
           <button class="btn" id="probe-find" title="定位到格阵中的对应坐标">定位</button>
         </div>
@@ -575,7 +660,7 @@ kbd{display:inline-block;border:1px solid var(--line2);border-bottom-width:2px;b
           <div class="sh">距离权重 w(p)<span class="sp"></span><span id="w-sum" style="font:600 10px var(--mono);color:var(--lime)"></span></div>
           <div class="field"><label>统一公式 w(p)　变量 p、idx；可用 ln log2 sqrt abs ^ …</label>
             <div style="display:flex;gap:7px">
-              <input class="tin sm" id="in-wfn" value="1" spellcheck="false" style="flex:1">
+              <input class="tin sm" id="in-wfn" spellcheck="false" style="flex:1">
               <button class="btn sm" id="btn-wfn">应用</button>
             </div>
           </div>
@@ -593,14 +678,14 @@ kbd{display:inline-block;border:1px solid var(--line2);border-bottom-width:2px;b
         <div class="sub d" style="margin-bottom:0">
           <div class="sh">限制区间<span class="sp"></span><span id="d-read" style="font:600 10px var(--mono);color:var(--cyan)">未启用</span></div>
           <div class="fgrid">
-            <div class="field"><label>D min</label><div class="step sm"><button data-d="-1">−</button><input id="in-dmin" value="0" spellcheck="false"><button data-d="1">+</button></div></div>
-            <div class="field"><label>D max</label><div class="step sm"><button data-d="-1">−</button><input id="in-dmax" value="16" spellcheck="false"><button data-d="1">+</button></div></div>
+            <div class="field"><label>D min</label><div class="step sm"><button data-d="-1">−</button><input id="in-dmin" spellcheck="false"><button data-d="1">+</button></div></div>
+            <div class="field"><label>D max</label><div class="step sm"><button data-d="-1">−</button><input id="in-dmax" spellcheck="false"><button data-d="1">+</button></div></div>
           </div>
           <div style="margin-top:8px">
-            <div class="rlab"><span>min 拖动</span><b id="dmin-lab">0</b></div>
-            <input type="range" id="rng-dmin" min="0" max="16" step="0.01" value="0">
-            <div class="rlab"><span>max 拖动</span><b id="dmax-lab">16</b></div>
-            <input type="range" id="rng-dmax" min="0" max="16" step="0.01" value="16">
+            <div class="rlab"><span>min 拖动</span><b id="dmin-lab"></b></div>
+            <input type="range" id="rng-dmin" min="0" max="16" step="0.01">
+            <div class="rlab"><span>max 拖动</span><b id="dmax-lab"></b></div>
+            <input type="range" id="rng-dmax" min="0" max="16" step="0.01">
           </div>
           <canvas id="hist"></canvas>
           <div class="histnote">柱状图 = 候选分数按 D 的分布（不受本限制影响）。点柱锁定该区间，双击回到全范围。</div>
@@ -622,9 +707,9 @@ kbd{display:inline-block;border:1px solid var(--line2);border-bottom-width:2px;b
         <div class="phead"><span>素数</span><span>向量 x</span><span>向量 y</span><span>w（距离）</span><span>锁</span></div>
         <div id="prime-rows"></div>
         <div class="fgrid" style="margin-top:9px">
-          <div class="field"><label>表内显示行数</label><div class="step sm"><button data-d="-1">−</button><input id="in-rows" value="9" spellcheck="false"><button data-d="1">+</button></div></div>
+          <div class="field"><label>表内显示行数</label><div class="step sm"><button data-d="-1">−</button><input id="in-rows" spellcheck="false"><button data-d="1">+</button></div></div>
           <div class="field"><label>中心分数 r（占据 (0,0)）</label>
-            <div style="display:flex;gap:6px"><input class="tin sm" id="in-r" value="1/1" spellcheck="false" style="flex:1"><button class="btn icon sm" id="btn-play-r" title="试听 r"></button></div>
+            <div style="display:flex;gap:6px"><input class="tin sm" id="in-r" spellcheck="false" style="flex:1"><button class="btn icon sm" id="btn-play-r" title="试听 r"></button></div>
           </div>
         </div>
         <p style="font-size:11.5px;color:var(--faint);margin-top:8px;line-height:1.6">锁定的素数在方案搜索中保持当前向量不参与枚举。隐藏行保留已设置的向量和权重。</p>
@@ -641,25 +726,25 @@ kbd{display:inline-block;border:1px solid var(--line2);border-bottom-width:2px;b
           在给定范围内遍历所有 X，按准则排优劣
         </div>
         <div class="f4">
-          <div class="field"><label>x min</label><div class="step sm"><button data-d="-1">−</button><input id="in-xmin" value="-2" spellcheck="false"><button data-d="1">+</button></div></div>
-          <div class="field"><label>x max</label><div class="step sm"><button data-d="-1">−</button><input id="in-xmax" value="2" spellcheck="false"><button data-d="1">+</button></div></div>
-          <div class="field"><label>y min</label><div class="step sm"><button data-d="-1">−</button><input id="in-ymin" value="-2" spellcheck="false"><button data-d="1">+</button></div></div>
-          <div class="field"><label>y max</label><div class="step sm"><button data-d="-1">−</button><input id="in-ymax" value="2" spellcheck="false"><button data-d="1">+</button></div></div>
+          <div class="field"><label>x min</label><div class="step sm"><button data-d="-1">−</button><input id="in-xmin" spellcheck="false"><button data-d="1">+</button></div></div>
+          <div class="field"><label>x max</label><div class="step sm"><button data-d="-1">−</button><input id="in-xmax" spellcheck="false"><button data-d="1">+</button></div></div>
+          <div class="field"><label>y min</label><div class="step sm"><button data-d="-1">−</button><input id="in-ymin" spellcheck="false"><button data-d="1">+</button></div></div>
+          <div class="field"><label>y max</label><div class="step sm"><button data-d="-1">−</button><input id="in-ymax" spellcheck="false"><button data-d="1">+</button></div></div>
         </div>
         <div style="margin-top:9px">
-          <div class="rlab"><span>快捷半径 R → x,y ∈ [−R, R]</span><b id="rad-lab">2</b></div>
-          <input type="range" id="rng-rad" min="1" max="6" step="1" value="2">
+          <div class="rlab"><span>快捷半径 R → x,y ∈ [−R, R]</span><b id="rad-lab"></b></div>
+          <input type="range" id="rng-rad" min="1" max="6" step="1">
         </div>
         <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
-          <label class="switch"><input type="checkbox" id="sw-lock2" checked><span class="tr"></span>强制 v(2) = (0,0)（优先于向量锁定）</label>
-          <label class="switch"><input type="checkbox" id="sw-nonpar" checked><span class="tr"></span>非零列两两不平行</label>
-          <label class="switch"><input type="checkbox" id="sw-nozero" checked><span class="tr"></span>禁止自由列取零向量</label>
-          <label class="switch"><input type="checkbox" id="sw-rank2" checked><span class="tr"></span>要求 rank(X) = 2</label>
-          <label class="switch"><input type="checkbox" id="sw-sym" checked><span class="tr"></span>去 ± 对称（仅整体正负对称时生效）</label>
+          <label class="switch"><input type="checkbox" id="sw-lock2"><span class="tr"></span>强制 v(2) = (0,0)（优先于向量锁定）</label>
+          <label class="switch"><input type="checkbox" id="sw-nonpar"><span class="tr"></span>非零列两两不平行</label>
+          <label class="switch"><input type="checkbox" id="sw-nozero"><span class="tr"></span>禁止自由列取零向量</label>
+          <label class="switch"><input type="checkbox" id="sw-rank2"><span class="tr"></span>要求 rank(X) = 2</label>
+          <label class="switch"><input type="checkbox" id="sw-sym"><span class="tr"></span>去 ± 对称（仅整体正负对称时生效）</label>
         </div>
         <div class="fgrid" style="margin-top:10px">
-          <div class="field"><label>保留前 K 名</label><div class="step sm"><button data-d="-50">−</button><input id="in-topk" value="200" spellcheck="false"><button data-d="50">+</button></div></div>
-          <div class="field"><label>采样上限（0=全量）</label><div class="step sm"><button data-d="-5000">−</button><input id="in-sample" value="0" spellcheck="false"><button data-d="5000">+</button></div></div>
+          <div class="field"><label>保留前 K 名</label><div class="step sm"><button data-d="-50">−</button><input id="in-topk" spellcheck="false"><button data-d="50">+</button></div></div>
+          <div class="field"><label>采样上限（0=全量）</label><div class="step sm"><button data-d="-5000">−</button><input id="in-sample" spellcheck="false"><button data-d="5000">+</button></div></div>
         </div>
         <div class="formula" id="search-info" style="margin:10px 0 0"></div>
         <div style="display:flex;gap:8px;margin-top:11px">
@@ -711,15 +796,15 @@ kbd{display:inline-block;border:1px solid var(--line2);border-bottom-width:2px;b
     <section class="panel">
       <div class="ph"><span class="pt" id="pt-sound">声音 · 谐音试听</span></div>
       <div class="pb">
-        <div class="rlab"><span>基准频率（r = 1/1）</span><b id="base-label">256 Hz</b></div>
-        <input type="range" id="rng-base" min="55" max="880" step="1" value="256">
+        <div class="rlab"><span>基准频率（r = 1/1）</span><b id="base-label"></b></div>
+        <input type="range" id="rng-base" min="55" max="880" step="1">
         <div class="fgrid" style="margin-top:9px">
-          <div class="field"><label>波形</label><select class="tin" id="sel-wave"><option value="sine">正弦 · 纯净</option><option value="triangle" selected>三角 · 柔和</option><option value="sawtooth">锯齿 · 泛音</option><option value="square">方波 · 空心</option></select></div>
-          <div class="field"><label>音量 <b id="vol-label" style="color:var(--amber);font-family:var(--mono)">70%</b></label><input type="range" id="rng-vol" min="0" max="100" step="1" value="70" style="margin-top:5px"></div>
+          <div class="field"><label>波形</label><select class="tin" id="sel-wave"><option value="sine">正弦 · 纯净</option><option value="triangle">三角 · 柔和</option><option value="sawtooth">锯齿 · 泛音</option><option value="square">方波 · 空心</option></select></div>
+          <div class="field"><label>音量 <b id="vol-label" style="color:var(--amber);font-family:var(--mono)"></b></label><input type="range" id="rng-vol" min="0" max="100" step="1" style="margin-top:5px"></div>
         </div>
         <div style="margin-top:9px">
-          <div class="rlab"><span>序列步进间隔</span><b id="step-label">240 ms</b></div>
-          <input type="range" id="rng-step" min="80" max="480" step="10" value="240">
+          <div class="rlab"><span>序列步进间隔</span><b id="step-label"></b></div>
+          <input type="range" id="rng-step" min="80" max="480" step="10">
         </div>
         <button class="btn" id="btn-seq" style="width:100%;justify-content:center;margin-top:11px;padding:9px"></button>
       </div>
@@ -767,10 +852,10 @@ kbd{display:inline-block;border:1px solid var(--line2);border-bottom-width:2px;b
           <option value="dist">着色 · 加权距离 D</option>
         </select>
         <div class="mobile-toggles">
-        <button class="chipbtn on" id="tg-labels"><span class="dot"></span>标签</button>
-        <button class="chipbtn on" id="tg-grid"><span class="dot"></span>网格</button>
-        <button class="chipbtn on" id="tg-axes"><span class="dot"></span>坐标轴</button>
-        <button class="chipbtn on" id="tg-fx"><span class="dot"></span>光效</button>
+        <button class="chipbtn" id="tg-labels"><span class="dot"></span>标签</button>
+        <button class="chipbtn" id="tg-grid"><span class="dot"></span>网格</button>
+        <button class="chipbtn" id="tg-axes"><span class="dot"></span>坐标轴</button>
+        <button class="chipbtn" id="tg-fx"><span class="dot"></span>光效</button>
         </div>
         <div class="sep"></div>
         <button class="btn" id="btn-png" title="导出 PNG"><span class="ic"></span><span class="lbl">PNG</span></button>
@@ -802,14 +887,14 @@ kbd{display:inline-block;border:1px solid var(--line2);border-bottom-width:2px;b
         <span class="fl">排序</span>
         <select class="tin" id="sel-sort" aria-label="分数排序">
           <option>p/q 升序</option><option>p/q 降序</option><option>p 升序</option><option>p 降序</option>
-          <option selected>q 升序</option><option>q 降序</option><option>D 升序</option><option>D 降序</option>
+          <option>q 升序</option><option>q 降序</option><option>D 升序</option><option>D 降序</option>
         </select>
         <select class="tin" id="sel-status" aria-label="分数状态">
           <option value="all">全部状态</option><option value="placed">已入格</option><option value="conflict">仅碰撞</option>
         </select>
         <span class="fl">分隔符</span>
         <select class="tin" id="sel-sep" aria-label="分隔符">
-          <option value="nl" selected>换行</option><option value="cs">,␣</option><option value="c">,</option>
+          <option value="nl">换行</option><option value="cs">,␣</option><option value="c">,</option>
           <option value="sp">空格</option><option value="tab">Tab</option><option value="sc">;</option>
           <option value="pipe">|</option><option value="none">无</option>
         </select>
@@ -872,6 +957,8 @@ kbd{display:inline-block;border:1px solid var(--line2);border-bottom-width:2px;b
     <h3>MONZO <em>FINDER</em> · 方案搜索与加权距离</h3>
     <div class="sub2">枚举 p/q · 自动找出所有备选向量方案 X 并排优劣 · 逆序口径可切换 · 加权 monzo 距离 · 格阵 · 试听 · 导出</div>
     <h4>快速使用</h4>
+    <p>第一次点入参数框即可直接改写，再点一次可移动光标。带加减按钮的输入框支持 <kbd>↑</kbd> <kbd>↓</kbd> 调整，按住 <kbd>Shift</kbd> 可一次调整 10 步。</p>
+    <p>要永久修改内置参数，在 VS Code 中打开本文件，编辑开头的 <code>const DEFAULTS</code>，保存后刷新页面。点「重置」可回到本次打开时读入的配置。</p>
     <p>在「筛选」输入比值范围或单个音程，点格子和分数行都可试听。分数、冒号比和小数均可用。纯律比值必须为正，分子下限 0 表示从 1 开始。原点由 r 单独预留，所以落在原点的候选（包括 r 自身）也计入碰撞。</p>
     <p>「向量」可改各素数的坐标和权重，「距离」按 D 筛选，「方案」比较不同布局，「更多」调整声音和保存视图。分数表中的状态和文字过滤仅影响列表、复制、播放与分数 CSV。XLSX 导出完整格阵与全部计算结果。</p>
     <p>分子和分母最大为 10,000,000，素因数上限为 1,024，向量分量为 −99 至 99 的整数。每侧最多支持 750,000 个光滑数，结果最多为 150,000 条，且条数乘维度不超过 4,000,000。超出时保留上次有效结果，缩小范围即可重新计算。</p>
@@ -887,7 +974,7 @@ kbd{display:inline-block;border:1px solid var(--line2);border-bottom-width:2px;b
       <b>&gt; 严格</b>　#{ (i,j) | i&lt;j, ‖v(pᵢ)‖² <b>&gt;</b> ‖v(pⱼ)‖² }<br>
       <b class="ge">≥ 含相等</b>　#{ (i,j) | i&lt;j, ‖v(pᵢ)‖² <b class="ge">≥</b> ‖v(pⱼ)‖² }
     </div>
-    <p>素数按升序排列，理想布局是「小素数配短向量」。严格口径只惩罚真正的逆序；<b>≥ 口径把长度相等的对也计入</b>，因此同长度不再免费——它偏好各列长度互异的方案。举例：默认 v(5)=(1,2)、v(7)=(2,−1) 的 ‖v‖² 都是 5，严格口径下这一对不计，≥ 口径下计 1。</p>
+    <p>素数按升序排列，理想布局是「小素数配短向量」。严格口径只惩罚真正的逆序；<b>≥ 口径把长度相等的对也计入</b>，因此同长度不再免费——它偏好各列长度互异的方案。例如，若 v(5)=(1,2)、v(7)=(2,−1) 的 ‖v‖² 都是 5，严格口径下这一对不计，≥ 口径下计 1。</p>
     <p>差值恰等于「等长对数」：<code>inv(≥) = inv(&gt;) + ties</code>。搜索时程序<b>同时维护两套前 K 名榜单</b>，所以拨动开关是换榜而非重搜，瞬时完成；方案卡上两个数字并列显示（当前口径高亮），详情里列出全部等长对。快捷键 <kbd>G</kbd>。</p>
     <h4><span class="ic"></span>排序准则</h4>
     <ol>
@@ -922,12 +1009,6 @@ kbd{display:inline-block;border:1px solid var(--line2);border-bottom-width:2px;b
 <script>
 'use strict';
 /* ===================== 常量 ===================== */
-const DEFAULTS={min:'1',max:'2',pmin:0,pmax:686,qmin:1,qmax:343,mp:7,r:'1/1',rows:9,
-  sort:'q 升序',sep:'nl',dup:false,frac:true,invGe:false,
-  vecs:{2:[0,0],3:[-1,1],5:[1,2],7:[2,-1],11:[1,-2],13:[2,2],17:[3,2],19:[1,4],23:[1,-4]},
-  wfn:'1',wzero:false,dist:false,dmin:0,dmax:16,
-  xmin:-2,xmax:2,ymin:-2,ymax:2,topk:200,sample:0,
-  lock2:true,nonpar:true,nozero:true,rank2:true,sym:true};
 const WPRE=[
   {n:'全 1',f:'1'},{n:'零向量→0，其余 1',f:'1',z:true},
   {n:'ln p',f:'ln(p)'},{n:'零向量→0，其余 ln p',f:'ln(p)',z:true},
@@ -941,17 +1022,9 @@ const compact=matchMedia('(max-width: 660px)');
 let ROW_H=compact.matches?52:40;
 const REL_NODES=9000;
 const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const CRIT_DEF=[
-  {id:'inv',label:'素数长度逆序对',sub:'',dir:1,on:true},
-  {id:'max',label:'max|X 元素|',sub:'所有 xᵢ,yᵢ 绝对值的最大',dir:1,on:true},
-  {id:'l1',label:'max‖v(p)‖₁',sub:'各列 |x|+|y| 的最大值',dir:1,on:true},
-  {id:'rel',label:'最小核关系 Σw|α|',sub:'Σαᵢv(pᵢ)=0（仅非零列）',dir:-1,on:true},
-  {id:'col',label:'碰撞量',sub:'F − 占用格数（与排序无关）',dir:1,on:true},
-  {id:'span',label:'格阵跨度',sub:'max(|px|+|py|)',dir:1,on:true}
-];
 const invSub=ge=>ge?'#{i<j : ‖v(pᵢ)‖² ≥ ‖v(pⱼ)‖²}（含等长）':'#{i<j : ‖v(pᵢ)‖² > ‖v(pⱼ)‖²}（严格）';
 const PRESETS=[
-  {name:'7-限 · 默认',cfg:{}},
+  {name:'内置默认',cfg:null},
   {name:'5-限菱形',cfg:{mp:5,pmax:81,qmax:80,vecs:{2:[0,0],3:[1,0],5:[0,1]}}},
   {name:'毕达哥拉斯 3-限',cfg:{mp:3,pmax:729,qmax:512,vecs:{2:[0,1],3:[1,0]}}},
   {name:'逗号动物园',cfg:{min:'1',max:'1.06',pmax:2000,qmax:2000,mp:7}},
@@ -1116,21 +1189,20 @@ function evalW(src,p,idx){
 }
 /* ===================== 状态 ===================== */
 const S={
-  primes:[],vecs:{},w:{},manual:{},locks:new Set([2]),wMan:new Set(),rows:9,
-  params:{min:F(1),max:F(2),pmin:0,pmax:686,qmin:1,qmax:343,mp:7,dup:false,frac:true},
-  r:F(1),wfn:'1',wzero:false,invGe:false,
-  dist:{on:false,min:0,max:16},hist:{bins:[],max:16,step:1,nb:0},
+  // 表单和运行状态由 applyCfg 统一填充。
+  primes:[],vecs:{},w:{},manual:{},locks:new Set(),wMan:new Set(),
+  params:{},dist:{},hist:{bins:[],max:1,step:1,nb:0},
   base:[],results:[],meta:[],grid:new Map(),conflicts:new Map(),bounds:{minx:0,maxx:0,miny:0,maxy:0},
-  cRange:[0,1200],dRange:[0,16],status:'all',displayIdx:[],search:'',sort:'q 升序',sep:'nl',
-  crit:CRIT_DEF.map(c=>Object.assign({},c)),
+  cRange:[0,1200],dRange:[0,16],status:'all',displayIdx:[],search:'',
+  crit:[],
   sch:{list:[],pools:null,running:false,gen:null,raf:0,t0:0,elapsed:0,total:0,done:0,pruned:0,
-    rootsDone:0,rootsTotal:1,topk:200,star:new Set(),starOnly:false,q:'',activeKey:null,lastRender:0,
+    rootsDone:0,rootsTotal:1,star:new Set(),starOnly:false,q:'',activeKey:null,lastRender:0,
     invDelta:null},
   sel:null,selKey:null,cleared:false,snapshot:null,appearT:0,fitted:false,mode:'table',
   views:[],undoVec:null,
-  view:{cell:40,camX:0,camY:0,tCell:40,tCamX:0,tCamY:0,labels:true,grid:true,axes:true,fx:!REDUCED,color:'status'},
+  view:{cell:40,camX:0,camY:0,tCell:40,tCamX:0,tCamY:0},
   hoverKey:null,
-  audio:{muted:false,base:256,wave:'triangle',vol:.7,step:240},
+  audio:{muted:false},
   seq:{on:false,i:0,timer:0,key:null}
 };
 let relVer=1;
@@ -1474,7 +1546,7 @@ function updateSelChip(){
 /* ===================== 直方图 ===================== */
 function buildHist(){
   let mx=0;for(const x of S.base)if(x.D>mx)mx=x.D;
-  if(!S.base.length)mx=16;
+  if(!S.base.length)mx=S.dist.max;
   const hi=mx||1,nb=44,step=Math.max(Number.MIN_VALUE,hi/nb);
   const bins=new Array(nb).fill(0);
   for(const x of S.base){let k=Math.floor(x.D/step);if(k>=nb)k=nb-1;if(k<0)k=0;bins[k]++;}
@@ -1965,7 +2037,9 @@ function searchInfo(){
   try{p=readSearchParams();}catch(e){$('search-info').textContent=e.message;return;}
   const rad=p.xmax===p.ymax&&p.xmin===p.ymin&&p.xmin===-p.xmax?p.xmax:null;
   $('rad-lab').textContent=rad??'自定';
-  if(rad!==null){$('rng-rad').value=rad;rangeFill($('rng-rad'));}
+  const slider=$('rng-rad');
+  slider.value=rad??Math.max(...[p.xmin,p.xmax,p.ymin,p.ymax].map(Math.abs));
+  rangeFill(slider);
   const free=S.primes.filter(q=>!(S.locks.has(q)||(p.lock2&&q===2)));
   const hasZero=p.xmin<=0&&p.xmax>=0&&p.ymin<=0&&p.ymax>=0;
   const opts=(p.xmax-p.xmin+1)*(p.ymax-p.ymin+1)-(p.nozero&&hasZero?1:0);
@@ -2618,16 +2692,48 @@ function setMode(m){
   if(m==='text')renderText();if(m==='table')renderRows();if(m==='sch')renderSch();
 }
 function applyCfg(cfg,label){
-  const c=Object.assign({},DEFAULTS,cfg);
+  const c={...DEFAULTS,...cfg};
+  // 普通预设只替换计算参数，保留用户当前的单音程、显示和试听设置。
+  const {display,sound,probe}=cfg;
   try{
     if(!Number.isInteger(c.mp)||c.mp<2||c.mp>1024)throw new Error('无效的素数上限');
+    if(!Object.hasOwn(SORTS,c.sort))throw new Error('sort 不是可用的排序选项');
+    if(!Object.hasOwn(SEPS,c.sep))throw new Error('sep 不是可用的分隔符');
+    if(!Number.isInteger(c.rows)||c.rows<1)throw new Error('rows 须为正整数');
+    if(!Number.isFinite(c.dmin)||!Number.isFinite(c.dmax)||c.dmin<0||c.dmin>c.dmax)throw new Error('须满足 0 ≤ dmin ≤ dmax');
+    if(!Array.isArray(c.locks)||!c.locks.every(Number.isInteger))throw new Error('locks 须为素数数组');
+    for(const key of ['dup','frac','wzero','dist','invGe','lock2','nonpar','nozero','rank2','sym']){
+      if(typeof c[key]!=='boolean')throw new Error(key+' 应填 true 或 false，不加引号');
+    }
+    if(display){
+      if(!['status','prime','cents','dist'].includes(display.color))throw new Error('请检查 display.color');
+      for(const key of ['labels','grid','axes','fx']){
+        if(key==='fx'&&display.fx==null)continue;
+        if(typeof display[key]!=='boolean')throw new Error('请检查 display.'+key);
+      }
+    }
+    if(sound){
+      if(!['sine','triangle','sawtooth','square'].includes(sound.wave))throw new Error('请检查 sound.wave');
+      for(const key of ['base','vol','step']){
+        // 早期的命名视图把音量存成了字符串。
+        const slider=$('rng-'+key),v=Number(sound[key]);
+        if(!Number.isInteger(v)||v<+slider.min||v>+slider.max||(v-slider.min)%slider.step!==0)
+          throw new Error('请检查 sound.'+key+' 的范围和步长');
+      }
+    }
+    if(probe!==undefined&&parseFrac(probe).n<=0)throw new Error('probe 须为正频率比');
+    if(typeof c.wfn!=='string')throw new Error('wfn 须用引号包裹');
     checkFormula(c.wfn,sieve(c.mp));
     for(const pair of Object.values(c.vecs)){
       if(!Array.isArray(pair)||pair.length!==2||pair.some(n=>!Number.isInteger(n)||Math.abs(n)>99))throw new Error('无效向量');
     }
     if(Object.values(c.manual||{}).some(v=>!Number.isFinite(v)||v<0||v>1e12))throw new Error('无效权重');
-  }catch(e){toast('err','无法应用视图，'+e.message);return;}
-  for(const fn of [recomputeSoon,replaceSoon,wSoon,distSoon])fn.cancel();
+  }catch(e){
+    if(cfg===DEFAULTS)fatal('请检查文件开头的 DEFAULTS，'+e.message);
+    else toast('err','无法应用视图，'+e.message);
+    return false;
+  }
+  for(const fn of [recomputeSoon,replaceSoon,wSoon,distSoon,rowsSoon])fn.cancel();
   discardSearch();S.undoVec=null;S.selKey=null;
   $('in-wfn').classList.remove('invalid');
   S.search=$('in-search').value='';$('searchwrap').classList.remove('has');
@@ -2639,19 +2745,21 @@ function applyCfg(cfg,label){
   if(c.crit?.length===S.crit.length&&S.crit.every(d=>c.crit.some(x=>x.id===d.id))){
     S.crit=c.crit.map(v=>({...CRIT_DEF.find(d=>d.id===v.id),dir:v.dir===-1?-1:1,on:!!v.on}));
   }
-  if(c.display){
-    S.view.color=$('sel-color').value=c.display.color;
+  if(display){
+    S.view.color=$('sel-color').value=display.color;
     for(const k of ['grid','labels','axes','fx']){
-      S.view[k]=!!c.display[k];$('tg-'+k).classList.toggle('on',S.view[k]);
+      S.view[k]=(k==='fx'&&display.fx==null) ? !REDUCED : !!display[k];
+      $('tg-'+k).classList.toggle('on',S.view[k]);
       $('tg-'+k).setAttribute('aria-pressed',S.view[k]);
     }
   }
-  if(c.sound){
+  if(sound){
     for(const [key,id] of [['base','rng-base'],['vol','rng-vol'],['step','rng-step']]){
-      $(id).value=c.sound[key];$(id).dispatchEvent(new Event('input'));
+      $(id).value=sound[key];$(id).dispatchEvent(new Event('input'));
     }
-    S.audio.wave=$('sel-wave').value=c.sound.wave;
+    S.audio.wave=$('sel-wave').value=sound.wave;
   }
+  if(probe!==undefined)$('in-probe').value=probe;
   $('in-min').value=c.min;$('in-max').value=c.max;
   $('in-pmin').value=c.pmin;$('in-pmax').value=c.pmax;
   $('in-qmin').value=c.qmin;$('in-qmax').value=c.qmax;
@@ -2661,14 +2769,41 @@ function applyCfg(cfg,label){
   $('sw-dist').checked=c.dist;S.dist.on=c.dist;S.dist.min=c.dmin;S.dist.max=c.dmax;
   S.invGe=!!c.invGe;updateInvUI();
   S.rows=c.rows;S.primes=sieve(c.mp);S.params.mp=c.mp;S.manual={...c.manual};S.wMan=new Set(Object.keys(S.manual).map(Number));S.vecs={};
-  const vv=c.vecs||DEFAULTS.vecs;
-  Object.keys(vv).forEach(k=>S.vecs[+k]=vv[k].slice());
-  S.locks=new Set(c.locks||[2]);
+  for(const [p,vec] of Object.entries(c.vecs))S.vecs[p]=vec.slice();
+  S.locks=new Set(c.locks);
   buildRows();renderWChips();renderCrit();
-  if(recompute({fit:true,hist:true})&&label)toast('ok',label);
+  if(!recompute({fit:true,hist:true}))return false;
+  if(label)toast('ok',label);
+  return true;
+}
+
+function captureConfig(){
+  rowsSoon.flush();
+  if(!flushEdits())return null;
+  if($('in-wfn').value.trim()!==S.wfn){
+    openPanel('dist');$('in-wfn').focus();
+    toast('warn','权重公式尚未应用，请先点「应用」再保存');
+    return null;
+  }
+  let params;
+  try{params=readSearchParams();}
+  catch(e){openPanel('search');toast('err',e.message);return null;}
+  const vecs={},manual={};
+  for(const p of S.primes){
+    vecs[p]=S.vecs[p].slice();
+    if(S.wMan.has(p))manual[p]=S.manual[p];
+  }
+  const {color,labels,grid,axes,fx}=S.view;
+  const sound={base:S.audio.base,vol:+$('rng-vol').value,step:S.audio.step,wave:S.audio.wave};
+  return {...params,vecs,manual,locks:[...S.locks],sort:S.sort,sep:S.sep,
+    crit:S.crit.map(({id,on,dir})=>({id,on,dir})),display:{color,labels,grid,axes,fx},sound,
+    min:$('in-min').value.trim(),max:$('in-max').value.trim(),r:$('in-r').value.trim(),
+    pmin:S.params.pmin,pmax:S.params.pmax,qmin:S.params.qmin,qmax:S.params.qmax,mp:S.params.mp,rows:S.rows,
+    dup:S.params.dup,frac:S.params.frac,wfn:S.wfn,wzero:S.wzero,dist:S.dist.on,
+    dmin:S.dist.min,dmax:S.dist.max,invGe:S.invGe};
 }
 function doReset(){
-  applyCfg({},'已恢复默认参数、向量与严格口径');
+  applyCfg(DEFAULTS,'已恢复内置默认值');
 }
 function renderWChips(){
   const host=$('w-chips');host.innerHTML='';
@@ -2741,7 +2876,7 @@ function openPanel(id){
     for(const name of group)$('pt-'+name).closest('section').hidden=!sections[id].includes(name);
   }
   for(const btn of $('panel-nav').children)btn.setAttribute('aria-pressed',btn.dataset.panel===id);
-  $('controls').scrollTop=$('panel-scroll').scrollTop=0;
+  $('panel-scroll').scrollTop=0;
   if(id==='dist')drawHist();
 }
 function setProbe(f){
@@ -2790,8 +2925,59 @@ function labelSteps(root){
     const input=el.querySelector('input');
     const label=input.getAttribute('aria-label')||el.closest('.field')?.querySelector('label')?.textContent||'最大素因数上限';
     input.setAttribute('aria-label',label);
-    for(const btn of el.querySelectorAll('button'))btn.setAttribute('aria-label',(btn.dataset.d<0?'减小':'增大')+label);
+    if(['in-pmin','in-pmax','in-qmin','in-qmax','in-mp','in-rows','in-topk','in-sample'].includes(input.id))input.inputMode='numeric';
+    if(input.id==='in-dmin'||input.id==='in-dmax')input.inputMode='decimal';
+    input.setAttribute('aria-keyshortcuts','ArrowUp ArrowDown Shift+ArrowUp Shift+ArrowDown');
+    for(const btn of el.querySelectorAll('button')){
+      btn.tabIndex=-1;
+      btn.setAttribute('aria-label',(btn.dataset.d<0?'减小':'增大')+label);
+    }
   }
+}
+function stepParameter(input,amount){
+  let value=Number(normalizeNumber(input.value));
+  if(!Number.isFinite(value))value=0;
+  const distance=input.id==='in-dmin'||input.id==='in-dmax';
+  const unit=distance?Math.max(S.hist.step,.01):1;
+  const limits={
+    'in-pmin':[0,1e7],'in-pmax':[1,1e7],'in-qmin':[1,1e7],'in-qmax':[1,1e7],
+    'in-mp':[2,1024],'in-rows':[1,Math.max(S.primes.length,64)],
+    'in-topk':[1,10000],'in-sample':[0,Number.MAX_SAFE_INTEGER]
+  };
+  const [lo,hi]=distance?[0,Infinity]:(limits[input.id]||[-99,99]);
+  input.value=trimNum(clamp(value+amount*unit,lo,hi),4);
+  input.dispatchEvent(new Event('input',{bubbles:true}));
+  input.dispatchEvent(new Event('change',{bubbles:true}));
+}
+function bindParameterInputs(){
+  const panel=$('controls');
+  const editable=el=>el instanceof HTMLInputElement&&el.type==='text'&&el.id!=='in-view-name';
+  // 鼠标或触屏进入时等单击结束再全选，保留拖选和二次点击定位。
+  let entering=null;
+  panel.addEventListener('pointerdown',e=>{
+    entering=editable(e.target)&&document.activeElement!==e.target&&e.button===0?e.target:null;
+  });
+  panel.addEventListener('pointercancel',()=>{entering=null;});
+  panel.addEventListener('focusin',e=>{
+    if(editable(e.target)&&entering!==e.target)e.target.select();
+  });
+  panel.addEventListener('focusout',e=>{if(e.target===entering)entering=null;});
+  panel.addEventListener('click',e=>{
+    const input=entering;
+    entering=null;
+    if(input&&e.target===input&&input.selectionStart===input.selectionEnd)input.select();
+    const b=e.target.closest('.step button[data-d]');
+    if(b)stepParameter(b.parentElement.querySelector('input'),Number(b.dataset.d)*(e.shiftKey?10:1));
+  });
+  panel.addEventListener('keydown',e=>{
+    if(e.isComposing||e.ctrlKey||e.altKey||e.metaKey||!e.target.matches('.step input'))return;
+    if(e.key!=='ArrowUp'&&e.key!=='ArrowDown')return;
+    e.preventDefault();
+    const buttons=e.target.parentElement.querySelectorAll('button');
+    const amount=Number(buttons[e.key==='ArrowUp'?1:0].dataset.d);
+    stepParameter(e.target,amount*(e.shiftKey?10:1));
+    e.target.select();
+  });
 }
 function bindPanels(){
   $('panel-nav').onclick=e=>{if(e.target.dataset.panel)openPanel(e.target.dataset.panel);};
@@ -2826,6 +3012,11 @@ function bindPanels(){
   labelSteps(document);openPanel('filter');
 }
 /* ===================== 绑定 ===================== */
+const rowsSoon=debounce(()=>{
+  const v=Number(normalizeNumber($('in-rows').value));
+  S.rows=Number.isInteger(v)?clamp(v,1,Math.max(S.primes.length,64)):DEFAULTS.rows;
+  if(flushEdits()){buildRows();$('in-rows').value=S.rows;}
+},200);
 const distSoon=debounce(()=>recompute(),100);
 const wSoon=debounce(()=>recompute(),180);
 function refreshFilter(){
@@ -2849,20 +3040,11 @@ function bind(){
   bindPanels();
   ['in-min','in-max','in-r'].forEach(id=>$(id).addEventListener('input',recomputeSoon));
   ['in-pmin','in-pmax','in-qmin','in-qmax','in-mp'].forEach(id=>$(id).addEventListener('input',recomputeSoon));
-  document.addEventListener('click',e=>{
-    const b=e.target.closest?e.target.closest('.step button'):null;if(!b)return;
-    const inp=b.parentElement.querySelector('input'),d=+b.dataset.d;
-    let cur=parseFloat(inp.value);if(!Number.isFinite(cur))cur=0;
-    const dec=(inp.id==='in-dmin'||inp.id==='in-dmax')?Math.max(S.hist.step||1,.01):1;
-    inp.value=trimNum(cur+d*dec,4);
-    inp.dispatchEvent(new Event('input',{bubbles:true}));
-    inp.dispatchEvent(new Event('change',{bubbles:true}));
-  });
+  bindParameterInputs();
   document.addEventListener('input',e=>{
     const t=e.target;if(!t.classList)return;
     if(t.classList.contains('vx')||t.classList.contains('vy'))replaceSoon();
     if(t.classList.contains('win')){
-      const row=t.closest('.prow'),p=+row.dataset.p;
       t.classList.add('man');wSoon();
     }
   });
@@ -2884,10 +3066,7 @@ function bind(){
     else{S.wMan.add(p);S.manual[p]=0;win.value='0';}
     recompute();
   });
-  $('in-rows').addEventListener('input',debounce(()=>{
-    const v=Number(normalizeNumber($('in-rows').value));S.rows=Number.isInteger(v)?clamp(v,1,Math.max(S.primes.length,64)):9;
-    if(flushEdits()){buildRows();$('in-rows').value=S.rows;}
-  },200));
+  $('in-rows').addEventListener('input',rowsSoon);
   $('btn-def-vec').addEventListener('click',()=>{
     S.primes.forEach(p=>S.vecs[p]=defVec(p).slice());
     buildRows();recompute({fit:true});
@@ -3057,17 +3236,10 @@ function bind(){
   $('btn-save-ok').addEventListener('click',()=>{
     const name=$('in-view-name').value.trim();
     if(!name){toast('warn','请给视图起个名字');return;}
-    if(!flushEdits())return;
-    let params;
-    try{params=readSearchParams();}catch(e){toast('err',e.message);return;}
-    const manual={};for(const p of S.primes)if(S.wMan.has(p))manual[p]=S.manual[p];
-    const {color,labels,grid,axes,fx}=S.view;
-    const sound={base:S.audio.base,vol:$('rng-vol').value,step:S.audio.step,wave:S.audio.wave};
-    const vecs={};S.primes.forEach(p=>vecs[p]=(S.vecs[p]||[0,0]).slice());
-    S.views.push({name,vecs,cfg:{...params,sort:S.sort,sep:S.sep,locks:[...S.locks],manual,
-      crit:S.crit.map(({id,on,dir})=>({id,on,dir})),display:{color,labels,grid,axes,fx},sound,min:$('in-min').value,max:$('in-max').value,pmin:S.params.pmin,pmax:S.params.pmax,
-      qmin:S.params.qmin,qmax:S.params.qmax,mp:S.params.mp,r:$('in-r').value,rows:S.rows,
-      dup:S.params.dup,frac:S.params.frac,wfn:S.wfn,wzero:S.wzero,dist:S.dist.on,dmin:S.dist.min,dmax:S.dist.max,invGe:S.invGe}});
+    const snapshot=captureConfig();
+    if(!snapshot)return;
+    const {vecs,...cfg}=snapshot;
+    S.views.push({name,vecs,cfg});
     if(!persistViews()){S.views.pop();return;}
     renderViews();$('save-row').style.display='none';
     toast('ok','已保存视图「'+name+'」');
@@ -3077,7 +3249,7 @@ function bind(){
     $('quick-preset').add(new Option(p.name,i));
     const b=document.createElement('button');b.className='preset';
     b.innerHTML=ic('spark',13)+esc(p.name);
-    b.addEventListener('click',()=>applyCfg(p.cfg,'已应用预设「'+p.name+'」'));
+    b.addEventListener('click',()=>applyCfg(p.cfg??DEFAULTS,'已应用预设「'+p.name+'」'));
     $('presets').appendChild(b);
   });
   const toggleHelp=show=>{
@@ -3122,7 +3294,7 @@ function injectIcons(){
   $('btn-expand').innerHTML=ic('expand',16);
   $('probe-play').innerHTML=ic('play',13)+'试听';
   $('err-icon').innerHTML=ic('alert',15);
-  $('btn-reset').innerHTML=ic('reset',15);
+  $('btn-reset').insertAdjacentHTML('afterbegin',ic('reset',13));
   $('btn-def-vec').innerHTML=ic('reset',15);
   $('btn-rand-vec').innerHTML=ic('dice',15);
   $('btn-play-r').innerHTML=ic('play',12);
@@ -3155,40 +3327,21 @@ function injectIcons(){
     'pt-search':['matrix','var(--amber)'],'pt-crit':['sigma','var(--violet)'],'pt-sound':['music','var(--amber)'],
     'pt-preset':['spark','var(--green)'],'pt-lat':['grid','var(--violet)'],'pt-res':['table','var(--blue)']};
   for(const id in pts)$(id).insertAdjacentHTML('afterbegin','<span style="color:'+pts[id][1]+';display:flex">'+ic(pts[id][0],15)+'</span>');
-  for(const btn of document.querySelectorAll('button[title]'))btn.setAttribute('aria-label',btn.title);
-  for(const k of ['grid','labels','axes','fx']){
-    $('tg-'+k).classList.toggle('on',S.view[k]);
-    $('tg-'+k).setAttribute('aria-pressed',S.view[k]);
-  }
+  for(const btn of document.querySelectorAll('button[title]'))if(!btn.textContent.trim())btn.setAttribute('aria-label',btn.title);
   const hicons=['matrix','swap','sigma','weight','grid','info','spark'];
   document.querySelectorAll('#help-modal h4 .ic').forEach((el,i)=>el.innerHTML=ic(hicons[i]||'info',14));
 }
-function seedUI(){
-  $('in-min').value=DEFAULTS.min;$('in-max').value=DEFAULTS.max;
-  $('in-pmin').value=DEFAULTS.pmin;$('in-pmax').value=DEFAULTS.pmax;
-  $('in-qmin').value=DEFAULTS.qmin;$('in-qmax').value=DEFAULTS.qmax;
-  $('in-mp').value=DEFAULTS.mp;$('in-r').value=DEFAULTS.r;$('in-rows').value=DEFAULTS.rows;
-  $('sel-sort').value=DEFAULTS.sort;$('sel-sep').value=DEFAULTS.sep;
-  $('sw-dup').checked=DEFAULTS.dup;$('sw-frac').checked=DEFAULTS.frac;
-  $('in-wfn').value=DEFAULTS.wfn;$('sw-wzero').checked=DEFAULTS.wzero;$('sw-dist').checked=DEFAULTS.dist;
-  $('in-dmin').value=DEFAULTS.dmin;$('in-dmax').value=DEFAULTS.dmax;
-  $('in-xmin').value=DEFAULTS.xmin;$('in-xmax').value=DEFAULTS.xmax;
-  $('in-ymin').value=DEFAULTS.ymin;$('in-ymax').value=DEFAULTS.ymax;
-  $('in-topk').value=DEFAULTS.topk;$('in-sample').value=DEFAULTS.sample;
-  S.rows=DEFAULTS.rows;S.wfn=DEFAULTS.wfn;S.wzero=DEFAULTS.wzero;S.invGe=DEFAULTS.invGe;
-  S.dist={on:DEFAULTS.dist,min:DEFAULTS.dmin,max:DEFAULTS.dmax};
-  S.sort=DEFAULTS.sort;S.sep=DEFAULTS.sep;S.params.mp=DEFAULTS.mp;
-  S.primes=sieve(DEFAULTS.mp);
-  Object.keys(DEFAULTS.vecs).forEach(k=>S.vecs[+k]=DEFAULTS.vecs[k].slice());
-}
 function init(){
   try{
-    injectIcons();seedUI();setMuted(false);renderCrit();renderWChips();updateInvUI();
-    ['rng-cell','rng-base','rng-vol','rng-step','rng-rad','rng-dmin','rng-dmax'].forEach(id=>rangeFill($(id)));
+    injectIcons();
+    if(typeof DEFAULTS==='undefined'||typeof CRIT_DEF==='undefined'){
+      fatal('文件开头的内置配置存在语法错误，请检查逗号、引号和括号');
+      return;
+    }
+    setMuted(false);
     bind();resizeCanvas();loadViews();
-    buildRows();refreshWeights();
     setMode('table');
-    recompute();
+    if(!applyCfg(DEFAULTS))return;
     seqLabel();renderSch();drawHist();updateInvDelta();
     invalidate();
   }catch(e){
