@@ -8,107 +8,39 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b1022'/%3E%3Cpath d='M16 3 28 10v12L16 29 4 22V10ZM4 10l24 12m0-12L4 22M16 3v26' stroke='%2366e1cf' stroke-width='1.8' fill='none'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23ffc16e'/%3E%3C/svg%3E">
 <script>
 'use strict';
-// #region 全局默认值 · 只需编辑这里。保存后重新打开，或在预设管理中恢复默认。
-// 字符串和表达式用引号，开关用 true / false，数组用方括号。
-// 三个模块各自读取一份副本，切换时保留尚未保存的输入与当前结果。
-const DEFAULTS = {
-  active: 'error', // 启动页 'monzo' 纯律向量，'error' 平均律误差，'vector' 平均律向量
-
-  // 平均律误差。原表自动使用凸包简式，替换 ratios 时自动改为逐项计算。
-  error: {
-    ratios: '2/1,3/2,4/3,5/3,5/4,7/4,6/5,7/5,8/5,9/5,7/6,8/7,9/7,10/7,12/7,9/8,15/8,10/9,14/9,16/9,15/14,25/14,27/14,16/15,28/15,21/16,25/16,27/16,25/18,35/18,21/20,27/20,25/21,32/21,40/21,25/24,35/24,27/25,28/25,32/25,36/25,42/25,48/25,49/25,28/27,32/27,35/27,40/27,49/27,50/27,45/28,49/30,35/32,45/32,49/32,63/32,36/35,48/35,54/35,64/35,49/36,49/40,63/40,49/45,56/45,64/45,49/48,50/49,54/49,60/49,64/49,72/49,75/49,80/49,81/49,90/49,96/49,63/50,81/50,75/56,81/56,64/63,80/63,100/63,125/63,75/64,81/64,105/64,125/64,81/70,125/72,98/75,112/75,128/75,81/80,147/80,98/81,100/81,112/81,125/81,128/81,140/81,160/81', mode: 'real', // 'real' 实数 EDO，'integer' 整数 EDO
-    lo: 12, hi: 120, step: 0.01, x: 57, // 扫描起点、终点、间隔和单点，可用 '200/13'
-    offsets: {},     // 素数步数相对就近取整的整数偏移，例如 {7:1}
-    optimize: false, // 同时查找误差最小的映射
-    unit: 'cents', log: true, grid: true
-  },
-
-  // 平均律向量。N、A 及权重公式可使用计算器支持的表达式。
-  vector: {
-    N: '57.000', A: '[33,18,46,26,40,5,14,30]',
-    ratios: '3/2 5/4 7/4 11/8 13/8 17/16 19/16 23/16',
-    relcap: 10, radius: 0, sample: 0, sep: 'nl',
-    wsrc: '3 5 7 11 13 17 19 23', wfn: 'ln(x)^t', wt: 1, wu: 0.5,
-    manual: {}, // 手动权重按 A 的下标设置，例 {0:'1', 2:'ln(7)'}
-    crit: [ // 按优先级排列，dir 为 1 升序、−1 降序，on 为启用
-      {id:'linv',dir:1,on:true}, {id:'max',dir:1,on:true},
-      {id:'l1',dir:1,on:true}, {id:'rel',dir:-1,on:true}
-    ]
-  },
-
-  // 纯律向量
-  monzo: {
-    // ── 筛选条件 ──
-    min: '1',        // 频率比下限，可填 '1/2' 或 '0.5'
-    max: '2',        // 频率比上限
-    pmin: 0,         // 分子下限，0 表示从 1 开始
-    pmax: 65535,       // 分子上限
-    qmin: 1,         // 分母下限，至少 1
-    qmax: 32768,       // 分母上限
-    mp: 7,           // 最大素因数上限，范围 2～1024
-    dup: false,      // 保留等值分数
-    frac: true,      // 显示分数，关闭后显示小数
-    probe: '3/2',    // 单音程计算框
-
-    // ── 向量 ──
-    r: '1/1',        // 占据原点的中心分数
-    rows: 9,         // 素数表最多显示的行数
-    locks: [2],      // 搜索时锁定的素数，例如 [2, 3]。不锁定填 []
-    vecs: {          // 素数: [x, y]，分量为 -99～99 的整数，未列出的默认为 [0, 0]
-       2: [ 0,  0],
-       3: [ 2,  1],
-       5: [ 1,  -2],
-       7: [ -2, 2]
-    },
-
-    // ── 加权距离 D ──
-    wfn: '1',        // 统一权重公式，例如 'ln(p)'、'log2(p)'、'1/p'
-    manual: {},      // 单独指定权重，例如 { 2: 0, 3: 1.5 }
-    wzero: false,    // 零向量强制权重为 0，优先于 manual
-    dist: false,     // 启用距离限制
-    dmin: 0,         // 距离下限
-    dmax: 16,        // 距离上限
-
-    // ── 方案搜索 ──
-    xmin: -2,        // x 下限
-    xmax:  2,        // x 上限
-    ymin: -2,        // y 下限
-    ymax:  2,        // y 上限
-    topk: 200,       // 每榜保留数，范围 1～10000
-    sample: 0,       // 采样上限，0 表示全量枚举
-    lock2: true,     // 强制 v(2) = [0, 0]。要枚举 2，需同时从 locks 移除 2
-    nonpar: true,    // 非零列两两不平行
-    nozero: true,    // 自由列禁止取零向量
-    rank2: true,     // 要求矩阵的秩为 2
-    sym: false,       // 搜索域对称时去除正负镜像
-    invGe: false,    // 逆序对口径，false 用 >，true 用 ≥
-
-    // ── 结果和格阵 ──
-    sort: 'q 升序',  // 'p/q'、'p'、'q' 或 'D'，加一个空格和「升序」或「降序」
-    sep: 'nl',       // nl 换行，cs 逗号加空格，c 逗号，sp 空格，tab 制表符，sc 分号，pipe 竖线，none 无
-    display: {
-      color: 'status', // status 碰撞状态，prime 素数光谱，cents 音分，dist 距离
-      labels: true,    // 显示格子标签
-      grid: true,      // 显示网格
-      axes: true,      // 显示坐标轴
-      fx: null,        // 光效，null 跟随系统的减少动态效果设置，也可填 true 或 false
-    },
-
-    // ── 试听 ──
-    sound: {
-      base: 256,       // 基准频率，55～880 Hz
-      wave: 'triangle', // sine 正弦，triangle 三角，sawtooth 锯齿，square 方波
-      vol: 70,         // 音量百分比，0～100
-      step: 240,       // 序列间隔，80～480 毫秒，按 10 递增
-    },
-    // 搜索方案排序，先后顺序即优先级
-    crit: [
-      {id:'col',dir:1,on:true}, {id:'inv',dir:1,on:true},
-      {id:'max',dir:1,on:true}, {id:'l1',dir:1,on:true},
-      {id:'rel',dir:-1,on:true}, {id:'span',dir:1,on:true}
-    ]
-  }
-};
+// #region 开屏预设 · 从「预设 → 复制或粘贴 JSON 文本」读取，或直接使用导出的 JSON 文件。
+// 替换下方等号与分号之间的整段 JSON，保存后刷新。多条预设取第一条，未列出的参数沿用基础值。
+// active 决定开屏页，monzo 为纯律向量，error 为平均律误差，vector 为平均律向量。
+const DEFAULTS =
+{
+  "format": "xenharmonic-suite",
+  "version": 1,
+  "presets": [
+    {
+      "name": "13PL × 65OL · 201 音程",
+      "active": "error",
+      "folder": "纯律音程集",
+      "tags": "13PL 65OL 实数EDO 一致映射",
+      "note": "素因数不超过 13，既约分子与分母去掉全部因子 2 后均不超过 65。取 (1, 2] 内的 100 对八度转位与 2/1。实数 EDO 从 12 扫至 120，间隔 0.01，各素数步数按就近取整。",
+      "tools": {
+        "error": {
+          "mode": "real",
+          "offsets": {},
+          "unit": "cents",
+          "log": true,
+          "grid": true,
+          "optimize": false,
+          "lo": 12,
+          "hi": 120,
+          "step": 0.01,
+          "x": 117.95,
+          "ratios": "2/1,4/3,3/2,5/4,8/5,6/5,5/3,8/7,7/4,7/6,12/7,7/5,10/7,9/8,16/9,10/9,9/5,9/7,14/9,11/8,16/11,12/11,11/6,11/10,20/11,14/11,11/7,11/9,18/11,16/13,13/8,13/12,24/13,13/10,20/13,14/13,13/7,18/13,13/9,13/11,22/13,16/15,15/8,15/14,28/15,15/11,22/15,15/13,26/15,21/16,32/21,21/20,40/21,22/21,21/11,26/21,21/13,32/25,25/16,25/24,48/25,28/25,25/14,25/18,36/25,25/22,44/25,26/25,25/13,25/21,42/25,32/27,27/16,27/20,40/27,28/27,27/14,27/22,44/27,27/26,52/27,27/25,50/27,33/32,64/33,40/33,33/20,33/28,56/33,33/26,52/33,33/25,50/33,35/32,64/35,48/35,35/24,36/35,35/18,44/35,35/22,35/26,52/35,35/27,54/35,35/33,66/35,39/32,64/39,40/39,39/20,39/28,56/39,44/39,39/22,50/39,39/25,39/35,70/39,45/32,64/45,56/45,45/28,45/44,88/45,52/45,45/26,64/49,49/32,49/48,96/49,49/40,80/49,49/36,72/49,49/44,88/49,52/49,49/26,60/49,49/30,50/49,49/25,54/49,49/27,66/49,49/33,49/39,78/49,49/45,90/49,64/55,55/32,55/48,96/55,56/55,55/28,72/55,55/36,55/52,104/55,55/42,84/55,55/54,108/55,55/39,78/55,55/49,98/55,64/63,63/32,80/63,63/40,88/63,63/44,63/52,104/63,63/50,100/63,63/55,110/63,65/64,128/65,65/48,96/65,65/56,112/65,72/65,65/36,88/65,65/44,84/65,65/42,65/54,108/65,66/65,65/33,65/49,98/65,65/63,126/65"
+        }
+      }
+    }
+  ]
+}
+;
 // #endregion
 </script>
 <style>
@@ -264,7 +196,7 @@ dialog label select,dialog label input:not([type=checkbox],[type=color]){width:1
   <div class="row div"><b>面板布局</b><span class="flex"></span><button id="resetLayout">还原当前布局</button></div>
   <div class="formpair"><label class="flat"><input type="checkbox" id="showSide">显示参数栏</label><label class="flat"><input type="checkbox" id="showResults">显示结果栏</label></div>
   <p class="note">拖动面板间的分隔条，双击恢复默认比例。窄屏下点击「参数」打开侧栏。按 Alt+1 / 2 / 3 切换工具。</p>
-  <div class="div formpair"><label>向量搜索线程<select data-setting="threads"><option value="0">自动</option><option>1</option><option>2</option><option>3</option><option>4</option><option>6</option><option>8</option></select></label><label>重新打开时<select data-setting="startup"><option value="default">使用 DEFAULTS</option><option value="last">恢复上次工作</option><option value="pin">使用指定预设</option></select></label></div>
+  <div class="div formpair"><label>向量搜索线程<select data-setting="threads"><option value="0">自动</option><option>1</option><option>2</option><option>3</option><option>4</option><option>6</option><option>8</option></select></label><label>重新打开时<select data-setting="startup"><option value="default">使用内置预设</option><option value="last">恢复上次工作</option><option value="pin">使用指定预设</option></select></label></div>
   <label class="flat"><input type="checkbox" data-setting="background">切换工具后继续后台搜索</label>
   <label class="flat"><input type="checkbox" data-setting="autosave">自动保存最近的有效参数与工作区</label>
   <p class="note" id="pref-note"></p>
@@ -306,14 +238,14 @@ dialog label select,dialog label input:not([type=checkbox],[type=color]){width:1
   <details id="json-tools">
    <summary>复制或粘贴 JSON 文本</summary>
    <textarea id="json-text" spellcheck="false" aria-label="预设 JSON 文本" placeholder="粘贴预设，或点「读取当前参数」生成 JSON"></textarea>
-   <div class="row"><button id="json-read">读取当前参数</button><button id="json-copy">复制文本</button><span class="flex"></span><button id="json-use">导入文本</button></div>
+   <div class="row"><button id="json-read">读取当前参数</button><button id="json-defaults">读取开屏预设</button><button id="json-copy">复制文本</button><span class="flex"></span><button id="json-use">导入文本</button></div>
    <p class="note" id="json-info" role="status"></p>
   </details>
   <div class="row div"><strong>本机预设</strong><span class="flex"></span><button id="export-all">全部导出</button></div>
 
   <div class="row"><input class="flex" id="query" type="search" aria-label="搜索预设" placeholder="搜索名称、标签或备注"><select id="folder-select" aria-label="按文件夹筛选"></select><button id="legacy">导入旧版视图</button></div>
   <div id="saved"></div>
-  <p class="note">本机预设仅保存在当前浏览器。可导出 JSON 备份，或直接编辑本文件开头的 <code>const DEFAULTS</code>。</p>
+  <p class="note">本机预设仅保存在当前浏览器。要修改开屏预设，用导出的整份 JSON 替换文件开头 <code>const DEFAULTS =</code> 和分号之间的内容。多条预设取第一条。</p>
  </div>
  <div class="notice" role="alert"></div>
 </dialog>
@@ -339,14 +271,112 @@ dialog label select,dialog label input:not([type=checkbox],[type=color]){width:1
 </dialog>
 <script>
 'use strict';
+// #region 各工具的基础参数 · 仅补齐开屏预设中省略的字段。修改开屏请编辑文件开头的 DEFAULTS。
+const TOOL_BASES = {
+  // 平均律误差。原表自动使用凸包简式，替换 ratios 时自动改为逐项计算。
+  error: {
+    ratios: '2/1,3/2,4/3,5/3,5/4,7/4,6/5,7/5,8/5,9/5,7/6,8/7,9/7,10/7,12/7,9/8,15/8,10/9,14/9,16/9,15/14,25/14,27/14,16/15,28/15,21/16,25/16,27/16,25/18,35/18,21/20,27/20,25/21,32/21,40/21,25/24,35/24,27/25,28/25,32/25,36/25,42/25,48/25,49/25,28/27,32/27,35/27,40/27,49/27,50/27,45/28,49/30,35/32,45/32,49/32,63/32,36/35,48/35,54/35,64/35,49/36,49/40,63/40,49/45,56/45,64/45,49/48,50/49,54/49,60/49,64/49,72/49,75/49,80/49,81/49,90/49,96/49,63/50,81/50,75/56,81/56,64/63,80/63,100/63,125/63,75/64,81/64,105/64,125/64,81/70,125/72,98/75,112/75,128/75,81/80,147/80,98/81,100/81,112/81,125/81,128/81,140/81,160/81', mode: 'real', // 'real' 实数 EDO，'integer' 整数 EDO
+    lo: 12, hi: 120, step: 0.01, x: 57, // 扫描起点、终点、间隔和单点，可用 '200/13'
+    offsets: {},     // 素数步数相对就近取整的整数偏移，例如 {7:1}
+    optimize: false, // 同时查找误差最小的映射
+    unit: 'cents', log: true, grid: true
+  },
+
+  // 平均律向量。N、A 及权重公式可使用计算器支持的表达式。
+  vector: {
+    N: '57.000', A: '[33,18,46,26,40,5,14,30]',
+    ratios: '3/2 5/4 7/4 11/8 13/8 17/16 19/16 23/16',
+    relcap: 10, radius: 0, sample: 0, sep: 'nl',
+    wsrc: '3 5 7 11 13 17 19 23', wfn: 'ln(x)^t', wt: 1, wu: 0.5,
+    manual: {}, // 手动权重按 A 的下标设置，例 {0:'1', 2:'ln(7)'}
+    crit: [ // 按优先级排列，dir 为 1 升序、−1 降序，on 为启用
+      {id:'linv',dir:1,on:true}, {id:'max',dir:1,on:true},
+      {id:'l1',dir:1,on:true}, {id:'rel',dir:-1,on:true}
+    ]
+  },
+
+  // 纯律向量
+  monzo: {
+    // ── 筛选条件 ──
+    min: '1',        // 频率比下限，可填 '1/2' 或 '0.5'
+    max: '2',        // 频率比上限
+    pmin: 0,         // 分子下限，0 表示从 1 开始
+    pmax: 65535,       // 分子上限
+    qmin: 1,         // 分母下限，至少 1
+    qmax: 32768,       // 分母上限
+    mp: 7,           // 最大素因数上限，范围 2～1024
+    dup: false,      // 保留等值分数
+    frac: true,      // 显示分数，关闭后显示小数
+    probe: '3/2',    // 单音程计算框
+
+    // ── 向量 ──
+    r: '1/1',        // 占据原点的中心分数
+    rows: 9,         // 素数表最多显示的行数
+    locks: [2],      // 搜索时锁定的素数，例如 [2, 3]。不锁定填 []
+    vecs: {          // 素数: [x, y]，分量为 -99～99 的整数，未列出的默认为 [0, 0]
+       2: [ 0,  0],
+       3: [ 2,  1],
+       5: [ 1,  -2],
+       7: [ -2, 2]
+    },
+
+    // ── 加权距离 D ──
+    wfn: '1',        // 统一权重公式，例如 'ln(p)'、'log2(p)'、'1/p'
+    manual: {},      // 单独指定权重，例如 { 2: 0, 3: 1.5 }
+    wzero: false,    // 零向量强制权重为 0，优先于 manual
+    dist: false,     // 启用距离限制
+    dmin: 0,         // 距离下限
+    dmax: 16,        // 距离上限
+
+    // ── 方案搜索 ──
+    xmin: -2,        // x 下限
+    xmax:  2,        // x 上限
+    ymin: -2,        // y 下限
+    ymax:  2,        // y 上限
+    topk: 200,       // 每榜保留数，范围 1～10000
+    sample: 0,       // 采样上限，0 表示全量枚举
+    lock2: true,     // 强制 v(2) = [0, 0]。要枚举 2，需同时从 locks 移除 2
+    nonpar: true,    // 非零列两两不平行
+    nozero: true,    // 自由列禁止取零向量
+    rank2: true,     // 要求矩阵的秩为 2
+    sym: false,       // 搜索域对称时去除正负镜像
+    invGe: false,    // 逆序对口径，false 用 >，true 用 ≥
+
+    // ── 结果和格阵 ──
+    sort: 'q 升序',  // 'p/q'、'p'、'q' 或 'D'，加一个空格和「升序」或「降序」
+    sep: 'nl',       // nl 换行，cs 逗号加空格，c 逗号，sp 空格，tab 制表符，sc 分号，pipe 竖线，none 无
+    display: {
+      color: 'status', // status 碰撞状态，prime 素数光谱，cents 音分，dist 距离
+      labels: true,    // 显示格子标签
+      grid: true,      // 显示网格
+      axes: true,      // 显示坐标轴
+      fx: null,        // 光效，null 跟随系统的减少动态效果设置，也可填 true 或 false
+    },
+
+    // ── 试听 ──
+    sound: {
+      base: 256,       // 基准频率，55～880 Hz
+      wave: 'triangle', // sine 正弦，triangle 三角，sawtooth 锯齿，square 方波
+      vol: 70,         // 音量百分比，0～100
+      step: 240,       // 序列间隔，80～480 毫秒，按 10 递增
+    },
+    // 搜索方案排序，先后顺序即优先级
+    crit: [
+      {id:'col',dir:1,on:true}, {id:'inv',dir:1,on:true},
+      {id:'max',dir:1,on:true}, {id:'l1',dir:1,on:true},
+      {id:'rel',dir:-1,on:true}, {id:'span',dir:1,on:true}
+    ]
+  }
+};
+// #endregion
 const $=id=>document.getElementById(id);
 const titles={monzo:'纯律向量',error:'平均律误差',vector:'平均律向量'};
 const keys=Object.keys(titles), modules=new Map();
 const clone=x=>JSON.parse(JSON.stringify(x));
 const record=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const isKey=x=>keys.includes(x);
-let active,serial=0,toastTimer,undo=null;
-function defaultsFor(key){return clone(DEFAULTS[key])}
+let builtin,active,serial=0,toastTimer,undo=null;
+function defaultsFor(key){return clone(builtin.tools[key])}
 function toast(msg){
   clearTimeout(toastTimer);$('toast').textContent=msg;
   toastTimer=setTimeout(()=>$('toast').textContent='',3400);
@@ -422,19 +452,42 @@ function persist(){
   try{localStorage.setItem(storageKey,JSON.stringify(saved));return true}
   catch{return false}
 }
-function encodePresets(entries,one=false){
-  const p=entries[0],k=p.active;
-  let data={format:'xenharmonic-suite',version:1,presets:entries};
-  if(one&&!p.part&&Object.keys(p.tools).length===1){
-    const item={name:p.name,cfg:p.tools[k],...metadata(p)};
-    if(k==='monzo')data={format:'monzo-finder-presets',version:1,presets:[item]};
-    else data={kind:k==='error'?'edo-error-explorer':'edo-vector-lab',version:1,...item};
-  }
-  return JSON.stringify(data,null,2);
+// 开屏、文件和文本共用同一种预设格式。转义小于号，避免备注中的 HTML 提前结束脚本。
+const presetFormat='xenharmonic-suite',presetVersion=1;
+function encodePresets(entries){
+  const presets=entries.map(p=>({
+    name:p.name,active:p.active,...metadata(p),...(p.part?{part:p.part}:{}),tools:p.tools
+  }));
+  return JSON.stringify({format:presetFormat,version:presetVersion,presets},null,2).replaceAll('<','\\u003c');
 }
-function download(entries,one=false){
+function suiteEntries(raw){
+  if(raw?.format!==presetFormat||raw.version!==presetVersion)throw Error('不支持的合集预设格式或版本。');
+  if(!Array.isArray(raw.presets)||!raw.presets.length||!raw.presets.every(record))throw Error('预设列表为空或格式有误。');
+  return raw.presets;
+}
+function checkEntry(active,tools,part){
+  if(!record(tools)||!isKey(active)||!Object.hasOwn(tools,active)||!Object.keys(tools).every(isKey))throw Error('预设包含未知模块。');
+  if(part){
+    const spec=Object.hasOwn(fragments,part)&&fragments[part];
+    if(!spec||Object.keys(tools).length!==1||spec[1]!==active)throw Error('未知的预设分组。');
+    checkKeys(tools[active],{},spec[2]);
+  }
+}
+function openingPreset(raw){
+  const [p]=suiteEntries(raw);
+  checkEntry(p.active,p.tools,p.part);
+  // 先补齐三个工具的参数，首次打开和重置都使用这份配置，仍按需加载各页。
+  const tools={};
+  for(const k of keys){
+    const patch=p.tools[k];
+    if(Object.hasOwn(p.tools,k))checkKeys(patch,TOOL_BASES[k],k==='error'?['xText']:[]);
+    tools[k]={...TOOL_BASES[k],...patch};
+  }
+  return {active:p.active,tools};
+}
+function download(entries){
   const p=entries[0];
-  const url=URL.createObjectURL(new Blob([encodePresets(entries,one)],{type:'application/json;charset=utf-8'}));
+  const url=URL.createObjectURL(new Blob([encodePresets(entries)],{type:'application/json;charset=utf-8'}));
   const a=document.createElement('a');a.href=url;
   a.download=(entries.length===1?p.name:'音律计算器预设集').replace(/[\\/:*?"<>|\x00-\x1F]/g,'_')+'.json';
   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),25000);
@@ -448,7 +501,7 @@ $('save').onclick=task(()=>{
   const ok=persist();renderSaved();$('title').value='';
   $('manager').querySelector('.notice').textContent=ok?'':'无法写入本地存储，请导出 JSON 备份。';
 });
-$('export').onclick=task(()=>download([current()],true));
+$('export').onclick=task(()=>download([current()]));
 $('export-all').onclick=task(()=>download(saved));
 $('restore').onclick=task(async()=>{
   const part=$('scope').value;
@@ -459,22 +512,20 @@ $('restore').onclick=task(async()=>{
   }
   const scope=part==='all'?keys:[active];
   const tools=Object.fromEntries(scope.map(k=>[k,defaultsFor(k)]));
-  await applyEntry({active:scope.length===keys.length?DEFAULTS.active:active,tools});undo=null;$('manager').close();toast('已恢复文件开头的默认值');
+  await applyEntry({active:scope.length===keys.length?builtin.active:active,tools});undo=null;$('manager').close();toast('已恢复文件开头的默认值');
 });
 $('load-file').onclick=()=>$('input').click();
 async function decode(file){
   if(file.size>10000000)throw Error('预设文件超过 10 MB。');
-  const raw=JSON.parse((await file.text()).replace(/^\uFEFF/,''));
+  // 也接受直接从源码复制的整条声明，只解析 JSON，不执行粘贴的代码。
+  const text=(await file.text()).trim().replace(/^const\s+DEFAULTS\s*=\s*/,'').replace(/;\s*$/,'');
+  const raw=JSON.parse(text);
   const stem=file.name.replace(/\.json$/i,'');
   const out=[];
   async function add(name,active,tools,meta={}){
-    if(!record(tools)||!isKey(active)||!Object.hasOwn(tools,active)||!Object.keys(tools).every(isKey))throw Error('预设包含未知模块。');
+    checkEntry(active,tools,meta.part);
     const valid={};
-
     if(meta.part){
-      const part=Object.hasOwn(fragments,meta.part)&&fragments[meta.part];
-      if(!part||Object.keys(tools).length!==1||part[1]!==active)throw Error('未知的预设分组。');
-      checkKeys(tools[active],{},part[2]);
       let base;
       try{base=snapshot(active,true)}catch{base=defaultsFor(active)}
       if(meta.part==='vectorWeights'){
@@ -486,8 +537,8 @@ async function decode(file){
     }else for(const k of Object.keys(tools))valid[k]=await validated(k,tools[k]);
     out.push({name:typeof name==='string'&&name.trim()?name.trim().slice(0,80):stem,active,tools:valid,...metadata(meta),...(meta.part?{part:meta.part}:{})});
   }
-  if(raw?.format==='xenharmonic-suite'&&raw.version===1&&Array.isArray(raw.presets)){
-    for(const p of raw.presets)await add(p.name,p.active,p.tools,p);
+  if(raw?.format===presetFormat){
+    for(const p of suiteEntries(raw))await add(p.name,p.active,p.tools,p);
   }else if(raw?.kind==='edo-error-explorer'||raw?.kind==='edo-vector-lab'){
     if(raw.version!==1)throw Error('不支持的预设版本。');
     const k=raw.kind==='edo-error-explorer'?'error':'vector';
@@ -531,14 +582,17 @@ $('input').onchange=task(async e=>{
   const files=Array.from(e.target.files);e.target.value='';
   await importPresets(files);
 });
-$('json-read').onclick=task(()=>{
-  $('json-text').value=encodePresets([current()],true);
-  $('json-info').textContent='已生成当前范围的预设，可复制或编辑后重新导入。';
-  $('json-text').focus();$('json-text').select();
-});
+function showPresetJSON(entries,message){
+  const el=$('json-text');
+  el.value=encodePresets(entries);
+  $('json-info').textContent=message;
+  el.focus();el.select();
+}
+$('json-read').onclick=task(()=>showPresetJSON([current()],'已生成当前范围的预设，可直接复制到文件开头的 DEFAULTS。'));
+$('json-defaults').onclick=task(()=>showPresetJSON(DEFAULTS.presets,'已读取文件开头的开屏预设。编辑文本不会改动源文件。'));
 $('json-copy').onclick=task(async()=>{
   const el=$('json-text');
-  if(!el.value.trim())el.value=encodePresets([current()],true);
+  if(!el.value.trim())el.value=encodePresets([current()]);
   el.focus();el.select();
   let copied=false;
   try{await navigator.clipboard.writeText(el.value);copied=true}
@@ -899,6 +953,8 @@ $('timeline').onclick=()=>{
   openBox('hist');
 };
 async function startStudio(){
+  try{builtin=openingPreset(DEFAULTS)}
+  catch(e){throw Error('请检查文件开头的开屏预设 DEFAULTS。'+e.message)}
   keys.forEach(k=>latest[k]=defaultsFor(k));
   configure();
   const last=prefs.startup==='last'&&prefs.autosave?readLocal(workspaceKey+'.last',null):null;
@@ -908,7 +964,7 @@ async function startStudio(){
     try{await applyEntry(expandEntry(start),{panes:layout})}
     catch(e){toast('未能恢复上次参数，已使用内置配置。'+e.message)}
   }
-  if(!active)await show(DEFAULTS.active);
+  if(!active)await show(builtin.active);
   booted=true;addHistory(start?'恢复工作区':'打开工作区',active);
   refreshStatus();
 }
@@ -1008,7 +1064,7 @@ function makeRecord(p,preview=false){
       });
       $('title').focus();
     });
-    button('导出','',()=>download([p],true));
+    button('导出','',()=>download([p]));
     button('删除','danger',()=>{
       if(!confirm('删除「'+p.name+'」？'))return;
       if(prefs.pin===p.name){prefs.pin='';if(prefs.startup==='pin')prefs.startup='default';savePrefs()}
@@ -1062,7 +1118,7 @@ $('legacy').onclick=task(async()=>{
     }
   }
   if(!list.length)throw Error('当前浏览器下没有旧版视图。也可以通过 JSON 文件导入。');
-  const json=JSON.stringify({format:'xenharmonic-suite',version:1,presets:list});
+  const json=encodePresets(list);
   await importPresets([{name:'旧版视图.json',size:json.length,text:async()=>json}]);
 });
 
@@ -5601,7 +5657,7 @@ window.suiteAPI={
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b1022'/%3E%3Cpath d='M4 22L10 10L16 19L26 5' stroke='%2366e1cf' stroke-width='2.5' fill='none'/%3E%3Ccircle cx='16' cy='19' r='3.5' fill='%23ffc16e'/%3E%3C/svg%3E">
 <x-suite-script>
 'use strict';
-// 原表与下方凸包简式配套。要更换目标音程，在 DEFAULTS.ratios 填新的分数列表。
+// 原表与下方凸包简式配套。开屏音程集在文件开头的 DEFAULTS.presets[0].tools.error.ratios 中设置。
 const ORIGINAL = '2/1,3/2,4/3,5/3,5/4,7/4,6/5,7/5,8/5,9/5,7/6,8/7,9/7,10/7,12/7,9/8,15/8,10/9,14/9,16/9,15/14,25/14,27/14,16/15,28/15,21/16,25/16,27/16,25/18,35/18,21/20,27/20,25/21,32/21,40/21,25/24,35/24,27/25,28/25,32/25,36/25,42/25,48/25,49/25,28/27,32/27,35/27,40/27,49/27,50/27,45/28,49/30,35/32,45/32,49/32,63/32,36/35,48/35,54/35,64/35,49/36,49/40,63/40,49/45,56/45,64/45,49/48,50/49,54/49,60/49,64/49,72/49,75/49,80/49,81/49,90/49,96/49,63/50,81/50,75/56,81/56,64/63,80/63,100/63,125/63,75/64,81/64,105/64,125/64,81/70,125/72,98/75,112/75,128/75,81/80,147/80,98/81,100/81,112/81,125/81,128/81,140/81,160/81';
 const DEFAULTS=parent.defaultsFor('error');
 </x-suite-script>
@@ -6031,7 +6087,7 @@ dialog kbd{font:13px var(--mono);background:var(--field);padding:2px 5px;border:
       </div>
       <div id="ratios" hidden>
         <section class="panel">
-          <div class="ph"><span class="pt" data-icon="music">目标音程</span><span class="sp"></span><button id="restore-ratios" class="btn sm" data-icon="reset">原表</button></div>
+          <div class="ph"><span class="pt" data-icon="music">目标音程</span><span class="sp"></span><button id="restore-ratios" class="btn sm" data-icon="reset">内置音程</button></div>
           <div class="pb">
             <select class="tin" id="ratio-presets" aria-label="载入频率比列表">
               <option value="">选择音程集…</option>
@@ -7493,7 +7549,7 @@ on('controls','click',e=>{
 let ratioTimer;
 on('ratios-text','input',()=>{clearTimeout(ratioTimer);ratioTimer=setTimeout(previewRatios,125)});
 click('ratio-copy',()=>clipboard($('ratios-text').value));
-click('restore-ratios',()=>fillRatios(ORIGINAL));
+click('restore-ratios',()=>fillRatios(DEFAULTS.ratios));
 click('ratio-cancel',()=>fillRatios(state.cfg.ratios));
 click('apply-ratios',()=>{
   if(update({ratios:$('ratios-text').value},{refill:true})){openTab('settings');notify('已应用音程集')}
